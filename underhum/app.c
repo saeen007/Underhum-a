@@ -76,7 +76,9 @@ static const put_t VBEDF_[] = {{S_KELP2, 646, 306, 0, 4}, {S_KELP2, 800, 342, 0,
 static const put_t VNEAR_[] = {{S_NEARLEAF, -20, -20, 0, 103}, {S_NEARFROND, 330, 256, 1, 3}, {S_NEARLEAF, 1900, -90, 1, 103}, {S_NEARLEAF, 2260, -30, 0, 103}, {S_NEARTRUNK, 2420, -40, 0, 0}, {S_NEARTRUNK, 2420, 288, 0, 0}};
 
 #define SET_MAGIC 0x55484D32u            /* "UHM2" */
-static struct { uint32_t magic; uint8_t reached, last; uint16_t found; } set;        /* the furthest place reached; the one last played */
+static struct { uint32_t magic; uint8_t reached, last, found, move; } set;        /* the furthest place reached; the one last played; carvings; how he is moved */
+enum { MOVE_TWIST, MOVE_TURN, MOVE_KEYS, NMOVE };
+static struct { int on, was; } menu;     /* the settings: open; what they opened over */
 
 #define NPLACE 8
 /* the way he goes. 0 the village, 1 the Green, 2 the Steps; from 3 the rooms made of pieces */
@@ -198,12 +200,22 @@ static void knob(float dt, int32_t d)
 {
     int way = d > 0 ? 1 : -1, n = d > 0 ? (int)d : -(int)d, fresh;
     g.kn_ago += dt;
+    if (set.move == MOVE_KEYS) d = 0;
     if (N.st == N_ROPE) {                /* a lean lasts until the swing turns */
         float w = ropes[on_rope].w;
         if (d) { g.go = way; g.with = 0; }
         if (g.go && (float)g.go * w > 0.12f) g.with = 1;
         if (g.go && g.with && (float)g.go * w < 0.02f) g.go = g.with = 0;
         g.kn_ago = d ? 0.0f : g.kn_ago; g.twist = d ? way : g.twist; g.clicks = 99;
+        return;
+    }
+    if (set.move == MOVE_TURN) {         /* he goes while it turns, and stops with it; turned faster, he runs */
+        static float rate;
+        if (d) {
+            float now_ = (float)n / fm_clampf(g.kn_ago, 0.016f, 0.4f);
+            rate = way != g.twist || g.kn_ago > 0.3f ? 0.0f : rate + (now_ - rate) * 0.3f;
+            g.go = rate > (g.go == 2 * way ? 11.0f : 15.0f) ? 2 * way : way; g.twist = way; g.kn_ago = 0.0f; g.hop = 0;
+        } else if (g.go && !g.hop && N.st != N_AIR && g.kn_ago > 0.3f) g.go = 0;   /* (a jump, once begun, carries on) */
         return;
     }
     if (!d) return;
@@ -229,12 +241,14 @@ static void village_tip(const char **t)
     int k = N.x < 200.0f ? 0 : !V.shell ? (N.st == N_SWIM ? 2 : 1) : ferry.tied ? 3 : ferry.x < 1110.0f ? 4 : 5;
     if (N.x > 1200.0f) k = 0;
     for (int i = 0; i < 4; i++) t[i] = W[k][i];
+    if (!k && set.move == MOVE_TURN) { t[0] = "SELECT: KEEP TURNING TO WALK,"; t[1] = "FASTER TO RUN"; }
+    if (!k && set.move == MOVE_KEYS) { t[0] = "WHITE KEYS, LEFT END: 1ST LEFT,"; t[1] = "3RD RIGHT. TAP TWICE: RUN"; }
 }
 static void green_tip(const char **t)
 {
     static const struct { int16_t x; const char *t[4]; } W[8] = {
         {0, {"THE PATH GOES EAST", "THROUGH THE WATER", "AT A LEDGE: JUMP, KEEP GOING,", "AND HE CLIMBS UP"}}, {676, {"TOO LOW TO WALK UNDER", "", "HOLD THE DUCK KEY", "AND CRAWL"}}, {890, {"THE CLIFF IS TOO HIGH", "WHAT COULD HE STAND ON?", "HOLD GRAB AT THE LOG", "AND PUSH IT TO THE CLIFF"}},
-        {1184, {"THE FLOWERS ARE LISTENING", "", "HOLD D, F, G, A OR C", "AND CROSS WHILE THEY'RE OPEN"}}, {1490, {"A VINE", "", "HOLD GRAB: CLIMB UP", "THEN JUMP OFF TO THE RIGHT"}}, {1645, {"TOO WIDE TO JUMP", "", "RUN, JUMP AT THE VINE, TWIST", "WITH THE SWING, THEN JUMP"}},
+        {1184, {"THE FLOWERS ARE LISTENING", "", "HOLD D, F, G, A OR C", "AND CROSS WHILE THEY'RE OPEN"}}, {1490, {"A VINE", "", "HOLD GRAB: CLIMB UP", "THEN JUMP OFF TO THE RIGHT"}}, {1645, {"TOO WIDE TO JUMP", "", "RUN, JUMP AT THE VINE, LEAN", "WITH THE SWING, THEN JUMP"}},
         {1970, {"THE STONE SINGS", "SING IT BACK", "HUM D, G, A", "ONE AFTER THE OTHER"}}, {2250, {"THE PATH GOES EAST", "", "WALK ON", ""}}};
     int k = 0;
     for (int i = 0; i < 8; i++) if (N.x > (float)W[i].x) k = i;
@@ -269,7 +283,7 @@ static void hint(void)
 }
 
 static void next_place(void) { if (!g.to_next && path_at() < NPLACE - 1) { g.to_next = 1; g.go = 0; } }
-static void keep_it(void) { set.found = found; (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
+static void keep_it(void) { set.found = (uint8_t)found; (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
 static void leave(float dt)              /* the picture goes dark, and it is the next place */
 {
     int at;
@@ -292,7 +306,7 @@ static void voice_play(float dt)
     } else if (!g.voice) g.wedge = fm_maxf(0.0f, g.wedge - dt * 0.5f);
     if (g.voice) {
         g.done_t += dt; g.ribbon = fm_minf(1.0f, g.ribbon + dt * 0.22f);
-        if (g.done_t > 7.0f && g.done_t - dt <= 7.0f) app_say(place == 2 ? "THE SECOND VOICE SINGS" : "THE FIRST VOICE SINGS", place == 2 ? "END OF TEST 9" : "THE PATH GOES ON, EAST");
+        if (g.done_t > 7.0f && g.done_t - dt <= 7.0f) app_say(place == 2 ? "THE SECOND VOICE SINGS" : "THE FIRST VOICE SINGS", place == 2 ? "END OF TEST 10" : "THE PATH GOES ON, EAST");
         if (g.done_t > 9.0f) horn_on = 0;
     }
 }
@@ -485,11 +499,17 @@ static void input(float dt)
     int32_t d;
     poll();
     b = g.hit_b; k = g.hit_k; g.hit_b = g.hit_k = 0;
+    if (menu.on) {
+        d = plat_enc(EN_SELECT); if (!d) d = ((k & K_RIGHT) ? 1 : 0) - ((k & K_LEFT) ? 1 : 0);
+        if (d) set.move = (uint8_t)clamp((int)set.move + (d > 0 ? 1 : -1), 0, NMOVE - 1);
+        if (b & (1u << B_SEL | 1u << B_PLAY | 1u << B_HOME)) { menu.on = 0; g.st = menu.was; g.go = g.twist = g.running = 0; g.kn_ago = 9.0f; keep_it(); }
+        if (!(b >> B_HOME & 1u)) return;
+    } else if (b >> B_SEL & 1u) { menu.on = 1; menu.was = g.st; if (g.st == ST_PLAY) g.st = ST_PAUSE; hum_note = -1; closer(0); return; }
     if (b >> B_PLAY & 1u) {
         if (g.st == ST_TITLE) { go_to(PATH[g.start]); begin(); g.st = ST_PLAY; closer_off(); set.last = (uint8_t)g.start; keep_it(); app_say(TITLES[g.start].name, ""); g.msg_until = plat_ms() + 2600u; }
         else { g.st = g.st == ST_PLAY ? ST_PAUSE : ST_PLAY; hum_note = -1; }
     }
-    if ((b >> B_GLO & 1u) && g.st == ST_PLAY && g.gone <= 0.0f && V.cine <= 0.0f) hint();
+    if ((b >> B_GLO & 1u) && g.st != ST_TITLE && g.gone <= 0.0f && V.cine <= 0.0f) hint();
     if ((b >> B_HOME & 1u) && g.st != ST_TITLE) { g.start = path_at(); keep_it(); go_to(place); begin(); g.fade = 0.0f; g.st = ST_TITLE; g.msg_until = 0; hum_note = -1; }
     if (g.st == ST_TITLE && (k & (K_LEFT | K_RIGHT))) { g.start = clamp(g.start + ((k & K_RIGHT) ? 1 : -1), 0, NPLACE - 1); if (PATH[g.start] != place) { go_to(PATH[g.start]); begin(); g.fade = 0.0f; g.st = ST_TITLE; } }
     d = plat_enc(EN_SELECT); if (g.st == ST_PLAY) knob(dt, d);
@@ -1125,7 +1145,8 @@ static void hud(void)
 {
     Z = 1.0f;
     uint32_t now = plat_ms();
-    if (g.st == ST_TITLE) {
+    if (g.st == ST_TITLE && menu.on) ;
+    else if (g.st == ST_TITLE) {
         dim_rows(28, 98, 9, place == 2 ? RGB(40, 62, 58) : place ? RGB(6, 44, 42) : RGB(40, 26, 64));
         title_word(44);
         limb(120.0f, 84.0f, 1.8f, 120.0f, 84.0f, 1.8f, RGB(255, 140, 40), RGB(255, 190, 90));
@@ -1135,10 +1156,10 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SELECT: PLACE   GLO: HINT   TEST 8", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 10", RGB(150, 190, 186));
         }
     } else {
-        if (now < g.msg_until && g.msg[0][0] && g.fade < 0.5f) {
+        if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
             dim_rows(8, 50, 17, RGB(2, 28, 30));
             mid(13, &FONT_S, g.msg[0], RGB(255, 246, 220)); mid(31, &FONT_S, g.msg[1], RGB(255, 190, 100));
         }
@@ -1146,7 +1167,20 @@ static void hud(void)
             uint32_t a = (uint32_t)(g.fade * 32.0f);
             for (int i = by0 * SCR; i < by1 * SCR; i++) cv_px[i] = mixs(cv_px[i], spread(RGB(0, 8, 10)), a);
         }
-        if (g.st == ST_PAUSE) { dim_rows(94, 146, 22, RGB(2, 22, 26)); mid(108, &FONT_M, "PAUSED", RGB(255, 246, 220)); }
+        if (g.st == ST_PAUSE && !menu.on) { dim_rows(88, 156, 24, RGB(2, 22, 26)); mid(100, &FONT_M, "PAUSED", RGB(255, 246, 220)); mid(130, &FONT_XS, "GLO: HINT   SEL BUTTON: SETTINGS", RGB(170, 206, 200)); }
+    }
+    if (menu.on) {
+        static const char *const W[NMOVE][3] = {{"KNOB: TWIST TO GO", "ONE TWIST AND HE WALKS, ONE MORE", "AND HE RUNS. TWIST BACK TO STOP"},
+            {"KNOB: KEEP TURNING", "HE WALKS WHILE YOU TURN SELECT.", "FASTER: HE RUNS. STOP: HE STOPS"}, {"KEYS", "WHITE KEYS, LEFT END: 1ST LEFT,", "2ND DUCK, 3RD RIGHT. TAP TWICE: RUN"}};
+        dim_rows(0, 240, 27, RGB(4, 24, 30));
+        mid(22, &FONT_M, "SETTINGS", RGB(255, 246, 220)); mid(54, &FONT_XS, "HOW NILO MOVES", RGB(150, 190, 186));
+        for (int i = 0; i < NMOVE; i++) {
+            int on = i == set.move, y = 78 + i * 26;
+            if (on) { limb(30.0f, (float)y + 8.0f, 11.0f, 210.0f, (float)y + 8.0f, 11.0f, RGB(196, 92, 24), RGB(236, 122, 36)); }
+            mid(y, &FONT_S, W[i][0], on ? RGB(255, 250, 230) : RGB(150, 170, 172));
+        }
+        mid(164, &FONT_XS, W[set.move][1], RGB(255, 206, 130)); mid(180, &FONT_XS, W[set.move][2], RGB(255, 206, 130));
+        mid(212, &FONT_XS, "TURN SELECT TO CHOOSE   PLAY: DONE", RGB(150, 190, 186));
     }
 #ifndef PLAT_HOST
     if (g.numbers) {                     /* what this FM-1 manages: pictures a second, and ms to draw one */
@@ -1210,7 +1244,7 @@ void app_frame(void)
     }
     g.us_draw = g.us_draw ? g.us_draw + ((int32_t)(us - g.us_draw) >> 3) : us;
     plat_glow(1);
-    plat_leds((g.st == ST_TITLE ? 1u << B_PLAY : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? 1u << 23 | K_JUMP | K_CLOSE | K_GRAB | K_HUM : 0u);
+    plat_leds((menu.on ? 1u << B_PLAY | 1u << B_SEL : g.st == ST_TITLE ? 1u << B_PLAY | 1u << B_SEL : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? (set.move == MOVE_KEYS ? K_LEFT | K_RIGHT : 0u) | 1u << 23 | K_JUMP | K_CLOSE | K_GRAB | K_HUM : 0u);
     ann_tick(plat_ms());
     if (ann_on() && ann_where()) ann_say(g.st == ST_TITLE ? TITLES[g.start].name : g.spoken, 0, ANN_NOW);
 }
@@ -1218,7 +1252,7 @@ void app_frame(void)
 /* =================================================================== start === */
 void app_init(void)
 {
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC || set.last >= NPLACE) { set.magic = SET_MAGIC; set.reached = set.last = 0; set.found = 0; }
+    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC || set.last >= NPLACE || set.move >= NMOVE) { set.magic = SET_MAGIC; set.reached = set.last = 0; set.found = set.move = 0; }
 }
 void app_ui_init(void)
 {
@@ -1237,7 +1271,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "toX", 3) || !strncmp(what, "runX", 4)) { au_run = what[0] == 'r'; au_x = (float)atoi(what + 3 + au_run); *got = 1; return 1; }
     if (!strncmp(what, "jumpX", 5)) { au_j = (float)atoi(what + 5); *got = 1; return 1; }
