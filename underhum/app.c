@@ -47,7 +47,8 @@ enum { ST_TITLE, ST_PLAY, ST_PAUSE };
 static struct {
     int st, hits, spoken_hint, voice, talls;                                 /* voice: 0 still jammed, 1 it sings */
     uint32_t btn, keys, hit_b, hit_k, last, frame_at, us_draw, us_frame, tap_at[2];
-    int tap_key, running, numbers;
+    int tap_key, running, numbers, kn_dir, kn_run;                           /* kn_: the knob: which way, and is it quick */
+    float kn_ago, kn_gap, kn_go;         /* since its last click, between clicks, how long that click still walks him */
     float t, camx, camy, panx, pany, fade, gone, wedge, ribbon, done_t, tall_x, tall_v, tall_stop, hum_t, ring[3], ringx, ringy;
     float mx[NMOTE], my[NMOTE], mz[NMOTE];
     float sx, sy;                        /* where he is put back */
@@ -82,10 +83,10 @@ void app_say(const char *a, const char *b)
 }
 
 /* ================================================================== input === */
-/* the left hand: three white keys, left, duck, right, and any black key between them to run. The right hand: the two highest
- * white keys, grab and jump. In the middle, his voice: D F G A C */
+/* the left hand: SELECT. Turning it walks him, turning it faster runs. The right hand: the three highest white keys, duck,
+ * grab and jump. In the middle, his voice: D F G A C. (Three low white keys walk and duck too, for whoever likes keys) */
 #define K_LEFT (1u << 0)
-#define K_DUCK (1u << 2)
+#define K_DUCK (1u << 23 | 1u << 2)
 #define K_RIGHT (1u << 4)
 #define K_RUN (1u << 1 | 1u << 3 | 1u << 5)
 #define K_GRAB (1u << 24)
@@ -105,7 +106,7 @@ static void begin(void)
     nilo_put(52.0f, ground(52.0f), 1);
     wood.x = 985.0f; wood.y = ground(985.0f);
     pods[0].open = pods[1].open = 0.0f;
-    g.sx = 52.0f; g.voice = 0; g.wedge = g.ribbon = g.done_t = 0.0f; g.fade = 1.0f; g.gone = 0.0f; g.spoken_hint = 0; horn_on = 0;
+    g.kn_dir = g.kn_run = 0; g.kn_go = 0.0f; g.sx = 52.0f; g.voice = 0; g.wedge = g.ribbon = g.done_t = 0.0f; g.fade = 1.0f; g.gone = 0.0f; g.spoken_hint = 0; horn_on = 0;
     g.tall_x = 250.0f; g.tall_v = 5.0f; g.camx = 0.0f; g.camy = 60.0f;
 }
 
@@ -113,6 +114,27 @@ static void lift_wedge(void)
 {
     g.voice = 1; horn_on = 1; g.done_t = 0.0f;
     snd(SND_NOISE, 700.0f, 0.4f, 90.0f, 0.0f); snd(SND_TRI, 146.8f, 0.3f, 900.0f, 0.0f); snd(SND_SINE, 293.7f, 0.25f, 1600.0f, 0.0f); snd(SND_SINE, 440.0f, 0.16f, 2200.0f, 0.0f);
+}
+
+/* the knob: each click walks him for a moment, so steady turning is a steady walk, one click is one small step, and quick
+ * turning is a run. In the air he keeps going the way he jumped until the knob says otherwise */
+static void knob(float dt, int32_t d)
+{
+    int way = d > 0 ? 1 : -1, n = d > 0 ? (int)d : -(int)d;
+    g.kn_ago += dt;
+    if (d) {
+        float gap = fm_minf(g.kn_ago / (float)n, 0.5f);
+        if (way != g.kn_dir || g.kn_ago > 0.45f) { g.kn_gap = 0.5f; g.kn_run = 0; if (n > 1) g.kn_gap = 0.12f; }
+        else if (g.kn_gap >= 0.45f) g.kn_gap = fm_maxf(gap, 0.08f);          /* the second click already says how quick */
+        else g.kn_gap += (gap - g.kn_gap) * 0.5f;
+        if (g.kn_gap < 0.075f) g.kn_run = 1;
+        else if (g.kn_gap > 0.14f) g.kn_run = 0;
+        g.kn_dir = way; g.kn_ago = 0.0f;
+        g.kn_go = g.kn_gap >= 0.45f ? 0.17f : fm_clampf(g.kn_gap * 1.8f, 0.20f, 0.36f);
+    } else if (N.st != N_AIR) {
+        g.kn_go -= dt;
+        if (g.kn_go <= 0.0f) { g.kn_go = 0.0f; g.kn_run = 0; if (N.st != N_HANG) g.kn_dir = 0; }
+    }
 }
 
 static void play(float dt, uint32_t hit)
@@ -126,13 +148,20 @@ static void play(float dt, uint32_t hit)
         if (hit & k) { if (g.tap_key == i && now - g.tap_at[i] < 330u) g.running = 1; g.tap_key = i; g.tap_at[i] = now; }
     }
     if (!mv) { if (now - g.tap_at[g.tap_key] > 330u) g.running = 0; }
+    if (!mv && g.kn_dir && (g.kn_go > 0.0f || N.st == N_AIR || (N.st == N_HANG && N.t < 0.5f))) mv = g.kn_dir;
     for (i = 0; i < 5; i++) if (g.keys >> HUMK[i] & 1u) note = HUMK[i];
     if (g.gone > 0.0f) { mv = 0; jump = 0; note = -1; }
     N.humming = note >= 0;
     hum_note = note;
+    {                                    /* a jump pressed a moment before he lands still counts */
+        static float early;
+        early = jump ? 0.13f : early - dt;
+        if (early > 0.0f && N.st == N_GROUND) jump = 1;
+        if (jump && N.st == N_GROUND) early = 0.0f;
+    }
     while (left > 1e-4f) {
         float s = left > 0.0125f ? 0.0125f : left;
-        if (N.st != N_GONE) nilo_step(s, mv, g.running || (g.keys & K_RUN), (g.keys & K_DUCK) != 0, jump, (g.keys & K_GRAB) != 0);
+        if (N.st != N_GONE) nilo_step(s, mv, g.running || g.kn_run || (g.keys & K_RUN), (g.keys & K_DUCK) != 0, jump, (g.keys & K_GRAB) != 0);
         jump = 0; left -= s;
     }
     if (N.vx * (float)N.dir < 0.0f && N.st == N_GROUND && mv) N.vx *= 0.7f;
@@ -198,8 +227,8 @@ static void play(float dt, uint32_t hit)
             {940, "HOLD X, OR GRAB", "PUSH OR PULL THE LOG"}, {1258, "HOLD 1 TO 5, OR D F G A C", "HUM TO THE FLOWERS"}, {1624, "HOLD X, OR GRAB", "PULL THE WEDGE OUT"}};
 #else
         static const struct { float x; const char *a, *b; } H[] = {
-            {60, "LIT WHITE KEYS, LEFT END", "WALK - TAP TWICE TO RUN"}, {262, "HIGHEST WHITE KEY", "JUMP"}, {606, "JUMP AT THE LEDGE", "KEEP GOING: HE CLIMBS UP"}, {690, "THE WHITE KEY BETWEEN", "DUCK, AND CRAWL UNDER"},
-            {940, "HOLD THE KEY NEXT TO JUMP", "PUSH OR PULL THE LOG"}, {1258, "KEYS IN THE MIDDLE", "HUM TO THE FLOWERS"}, {1624, "HOLD THE KEY NEXT TO JUMP", "PULL THE WEDGE OUT"}};
+            {60, "TURN SELECT TO WALK", "TURN IT FASTER TO RUN"}, {262, "HIGHEST WHITE KEY", "JUMP"}, {606, "JUMP AT THE LEDGE", "KEEP GOING: HE CLIMBS UP"}, {690, "HOLD THE THIRD WHITE KEY", "FROM THE RIGHT: DUCK"},
+            {940, "HOLD THE KEY NEXT TO JUMP", "AND TURN: MOVE THE LOG"}, {1258, "KEYS IN THE MIDDLE", "HUM TO THE FLOWERS"}, {1624, "HOLD THE KEY NEXT TO JUMP", "PULL THE WEDGE OUT"}};
 #endif
         if (g.spoken_hint < 7 && N.x > H[g.spoken_hint].x && N.st != N_GONE) { app_say(H[g.spoken_hint].a, H[g.spoken_hint].b); g.spoken_hint++; }
     }
@@ -216,10 +245,11 @@ static void input(float dt)
         else { g.st = g.st == ST_PLAY ? ST_PAUSE : ST_PLAY; hum_note = -1; }
     }
     if ((b >> B_HOME & 1u) && g.st != ST_TITLE) { begin(); g.st = ST_TITLE; g.msg_until = 0; hum_note = -1; }
-    d = plat_enc(EN_SELECT); if (d) g.panx = fm_clampf(g.panx + (float)d * 9.0f, -90.0f, 90.0f);
+    d = plat_enc(EN_SELECT); if (g.st == ST_PLAY) knob(dt, d);
+    d = plat_enc(EN_K2); if (d) g.panx = fm_clampf(g.panx + (float)d * 9.0f, -90.0f, 90.0f);
     d = plat_enc(EN_K1); if (d) g.pany = fm_clampf(g.pany - (float)d * 7.0f, -60.0f, 40.0f);
     d = plat_enc(EN_PRESET); if (d) g.numbers = d > 0;
-    (void)plat_enc(EN_K2); (void)plat_enc(EN_K3); (void)plat_enc(EN_K4); (void)plat_enc(EN_ALGO);
+    (void)plat_enc(EN_K3); (void)plat_enc(EN_K4); (void)plat_enc(EN_ALGO);
     if (g.st == ST_PLAY) play(dt, k);
 }
 
@@ -413,7 +443,7 @@ static void hud(void)
         limb(120.0f, 84.0f, 1.8f, 120.0f, 84.0f, 1.8f, RGB(255, 140, 40), RGB(255, 190, 90));
         dim_rows(196, 240, 20, RGB(2, 22, 26));
         mid(203, &FONT_M, "PRESS PLAY", RGB(255, 236, 190));
-        mid(224, &FONT_XS, "THE GREEN - TEST 1", RGB(150, 200, 176));
+        mid(224, &FONT_XS, "THE GREEN - TEST 2", RGB(150, 200, 176));
     } else {
         if (now < g.msg_until && g.msg[0][0] && g.fade < 0.5f) {
             dim_rows(8, 50, 17, RGB(2, 28, 30));
@@ -478,7 +508,7 @@ void app_frame(void)
     }
     g.us_draw = g.us_draw ? g.us_draw + ((int32_t)(us - g.us_draw) >> 3) : us;
     plat_glow(1);
-    plat_leds((g.st == ST_TITLE ? 1u << B_PLAY : 0u) | g.btn, g.st == ST_PLAY ? K_LEFT | K_RIGHT | K_DUCK | K_JUMP | K_GRAB | K_HUM : 0u);
+    plat_leds((g.st == ST_TITLE ? 1u << B_PLAY : 0u) | g.btn, g.st == ST_PLAY ? 1u << 23 | K_JUMP | K_GRAB | K_HUM : 0u);
     ann_tick(plat_ms());
     if (ann_on() && ann_where()) ann_say(g.st == ST_TITLE ? "UNDERHUM. PRESS PLAY" : g.spoken, 0, ANN_NOW);
 }
@@ -500,7 +530,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"gap", (int)(g.kn_gap * 1000.0f)}, {"still", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, WORLD_W - SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 7; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }

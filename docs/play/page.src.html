@@ -25,7 +25,7 @@ small{color:#a9c9b4;font-size:15px;display:block}
 <div class="pad" id="pad"></div><div class="hum" id="hum"><span>Hum</span></div></div>
 <div><h1>Underhum</h1><p>The first scene. Nilo has left his silent village and walked into the Green. Find a way through to the first Voice, and let it sing.</p>
 <button id="go">Play</button>
-<dl><dt>Left, Right</dt><dd>walk (tap twice, or hold Shift, to run)</dd><dt>Space</dt><dd>jump; keep going at a ledge to climb it</dd><dt>Down</dt><dd>duck and crawl</dd><dt>X</dt><dd>hold to push, pull or take hold</dd><dt>1 to 5</dt><dd>hum D, F, G, A, C</dd><dt>Drag</dt><dd>look around</dd><dt>P, H</dt><dd>pause, title page</dd></dl>
+<dl><dt>Left, Right</dt><dd>walk (tap twice, or hold Shift, to run)</dd><dt>Mouse wheel</dt><dd>walk with the FM-1's knob: roll it quicker to run</dd><dt>Space</dt><dd>jump; keep going at a ledge to climb it</dd><dt>Down</dt><dd>duck and crawl</dd><dt>X</dt><dd>hold to push, pull or take hold</dd><dt>1 to 5</dt><dd>hum D, F, G, A, C</dd><dt>Drag</dt><dd>look around</dd><dt>P, H</dt><dd>pause, title page</dd></dl>
 <small id="s">This is the FM-1's own program and its real 240 × 240 picture, with sound. Your device is much faster than an FM-1, so this doesn't show how smoothly the FM-1 will run it.</small></div></main>
 <script>
 {
@@ -72,10 +72,11 @@ const mk=(p,n,t)=>{const b=document.createElement("button");b.id="b-"+n;b.textCo
   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);hold(n,1)};b.onpointerup=b.onpointercancel=()=>hold(n,0);b.oncontextmenu=e=>e.preventDefault()};
 for(const [n,t] of [["left","Left"],["right","Right"],["run","Run"],["duck","Duck"],["grab","Grab"],["jump","Jump"]])mk("pad",n,t);
 ["D","F","G","A","C"].forEach((t,i)=>mk("hum","h"+i,t));
-let drag=null;const c=$("c");
+let drag=null,wh=0;const c=$("c");
+c.addEventListener("wheel",e=>{if(!ex)return;e.preventDefault();wh+=e.deltaMode?e.deltaY*33:e.deltaY;const n=Math.trunc(wh/60);if(n){ex.web_enc(0,n);wh-=n*60}},{passive:false});
 c.onpointerdown=e=>{if(!ex){start();return}drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
 c.onpointermove=e=>{if(!drag)return;const x=Math.trunc((e.clientX-drag[0])/14),y=Math.trunc((e.clientY-drag[1])/12);
-  if(x){ex.web_enc(0,-x);drag[0]+=x*14}if(y){ex.web_enc(3,y);drag[1]+=y*12}};
+  if(x){ex.web_enc(4,-x);drag[0]+=x*14}if(y){ex.web_enc(3,y);drag[1]+=y*12}};
 c.onpointerup=c.onpointercancel=()=>drag=null;
 const p=new Image();p.onload=()=>{if(!ex)cv.drawImage(p,0,0)};p.src="data:image/png;base64,@@PNG@@";
 }

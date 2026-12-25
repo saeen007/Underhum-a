@@ -36,7 +36,7 @@ static float floor_at(float x, float y)
     N.on_log = N.on_pod = 0;
     if (in_wood(x) && y <= wood.y - LOG_H + 7.0f && wood.y - LOG_H < g_) { g_ = wood.y - LOG_H; N.on_log = 1; }
     for (int k = 0; k < 2; k++)
-        if (pods[k].open > 0.7f && fm_fabsf(x - pods[k].x) < 27.0f && y <= pods[k].y + 7.0f && pods[k].y < g_) { g_ = pods[k].y; N.on_pod = k + 1; }
+        if (pods[k].open > 0.7f && fm_fabsf(x - pods[k].x) < 29.0f && y <= pods[k].y + 7.0f && pods[k].y < g_) { g_ = pods[k].y; N.on_pod = k + 1; }
     return g_;
 }
 static int blocked(float x, float y, float high, int wood_too)               /* no room for him with his feet at (x, y) */
@@ -132,7 +132,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
     } else {
         float g_, was = N.y;
         N.air += dt;
-        if (jump && N.air < 0.10f && N.vy >= 0.0f) { N.vy = -248.0f; N.air = 1.0f; }     /* a step past the edge still jumps */
+        if (jump && N.air < 0.15f && N.vy >= 0.0f) { N.vy = -248.0f; N.air = 1.0f; }     /* a step past the edge still jumps */
         N.vy += 760.0f * dt; N.y += N.vy * dt;
         if ((mv == N.dir || grab) && N.vy > -70.0f && try_ledge()) return;
         g_ = floor_at(N.x, was);
