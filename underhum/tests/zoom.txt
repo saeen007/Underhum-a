@@ -1,0 +1,36 @@
+# UNDERHUM: the closer look, in the Green, where the picture is wide (0.88)
+expect goto3 1
+wait 4000
+expect at1000 1
+wait 6000
+shot z0.png
+expect zoom100 88
+# held
+key 25 down 100
+wait 2500
+shot z1.png
+expect zoom100 200
+key 25 up
+wait 7000
+expect zoom100 88
+# a tap keeps it; it stays while he walks and jumps; another tap lets go
+key 25 down 100
+wait 80
+key 25 up
+wait 2500
+expect zoom100 200
+key 4 down 100
+wait 300
+key 26 down 100
+wait 60
+key 26 up
+wait 1200
+key 4 up
+wait 300
+shot z2.png
+expect zoom100 200
+key 25 down 100
+wait 80
+key 25 up
+wait 7000
+expect zoom100 88

@@ -26,6 +26,7 @@ static float voice_x = 2170.0f, voice_g = 126.0f;                            /* 
 #define K_RIGHT (1u << 4)
 #define K_RUN (1u << 1 | 1u << 3 | 1u << 5)
 #define K_GRAB (1u << 24)
+#define K_CLOSE (1u << 25)                /* the black key between them: a closer look */
 #define K_JUMP (1u << 26)
 #define K_HUM (1u << 9 | 1u << 12 | 1u << 14 | 1u << 16 | 1u << 19)
 #include "nilo.h"
@@ -291,7 +292,7 @@ static void voice_play(float dt)
     } else if (!g.voice) g.wedge = fm_maxf(0.0f, g.wedge - dt * 0.5f);
     if (g.voice) {
         g.done_t += dt; g.ribbon = fm_minf(1.0f, g.ribbon + dt * 0.22f);
-        if (g.done_t > 7.0f && g.done_t - dt <= 7.0f) app_say(place == 2 ? "THE SECOND VOICE SINGS" : "THE FIRST VOICE SINGS", place == 2 ? "END OF TEST 8" : "THE PATH GOES ON, EAST");
+        if (g.done_t > 7.0f && g.done_t - dt <= 7.0f) app_say(place == 2 ? "THE SECOND VOICE SINGS" : "THE FIRST VOICE SINGS", place == 2 ? "END OF TEST 9" : "THE PATH GOES ON, EAST");
         if (g.done_t > 9.0f) horn_on = 0;
     }
 }
@@ -477,6 +478,7 @@ static void play(float dt, uint32_t hit)
     leave(dt);
 }
 
+static void closer(uint32_t hit), closer_off(void);
 static void input(float dt)
 {
     uint32_t b, k;
@@ -484,7 +486,7 @@ static void input(float dt)
     poll();
     b = g.hit_b; k = g.hit_k; g.hit_b = g.hit_k = 0;
     if (b >> B_PLAY & 1u) {
-        if (g.st == ST_TITLE) { go_to(PATH[g.start]); begin(); g.st = ST_PLAY; set.last = (uint8_t)g.start; keep_it(); app_say(TITLES[g.start].name, ""); g.msg_until = plat_ms() + 2600u; }
+        if (g.st == ST_TITLE) { go_to(PATH[g.start]); begin(); g.st = ST_PLAY; closer_off(); set.last = (uint8_t)g.start; keep_it(); app_say(TITLES[g.start].name, ""); g.msg_until = plat_ms() + 2600u; }
         else { g.st = g.st == ST_PLAY ? ST_PAUSE : ST_PLAY; hum_note = -1; }
     }
     if ((b >> B_GLO & 1u) && g.st == ST_PLAY && g.gone <= 0.0f && V.cine <= 0.0f) hint();
@@ -496,11 +498,20 @@ static void input(float dt)
     d = plat_enc(EN_K1); if (d) g.pany = fm_clampf(g.pany - (float)d * 7.0f, -60.0f, 40.0f);
     d = plat_enc(EN_PRESET); if (d) g.numbers = d > 0;
     d = plat_enc(EN_K3); if (d) g.zuser = fm_clampf(g.zuser + (float)d * 0.04f, 0.7f, 1.5f); (void)plat_enc(EN_K4); (void)plat_enc(EN_ALGO);
+    closer(g.st == ST_PLAY ? k : 0u);
     if (g.st == ST_PLAY) play(dt, k);
 }
 
 /* ================================================================ the world === */
 /* how close to look: close on him and on faces, wide where there is something to work out or to see */
+static struct { int on, was, held; uint32_t at; } close_;                    /* held: while it is held; a quick tap: until the next one */
+static void closer(uint32_t hit)
+{
+    uint32_t now = plat_ms();
+    if (hit & K_CLOSE) { close_.was = close_.on; close_.on = close_.held = 1; close_.at = now; }
+    if (close_.held && !(g.keys & K_CLOSE)) { close_.held = 0; if (close_.was || now - close_.at > 300u) close_.on = 0; }
+}
+static void closer_off(void) { close_.on = close_.held = 0; }
 static float want_zoom(void)
 {
     float x = N.x;
@@ -541,8 +552,9 @@ static void camera(float dt)
     if (g.st == ST_TITLE) { tx = (place == 2 ? 270.0f : place == 1 ? 236.0f : place ? 330.0f : 150.0f) + 60.0f * fm_sinf(g.t * 0.11f); ty = 60.0f; g.camx = tx; g.camy = ty; cam_z = 1.0f; return; }
     zt = want_zoom();
     if (zt > 1.35f && (N.vx > 95.0f || N.vx < -95.0f)) zt = 1.35f;           /* running, he needs to see further */
-    zt = fm_clampf(zt * g.zuser, 0.72f, 2.2f);
-    if (N.st != N_GONE) cam_z += (zt - cam_z) * fm_minf(1.0f, dt * (V.cine > 0.0f ? 1.9f : 1.35f));
+    { int c = close_.on && V.cine <= 0.0f;
+    zt = fm_clampf(c ? fm_maxf(2.0f, zt * 1.25f) : zt * g.zuser, 0.72f, 2.2f);
+    if (N.st != N_GONE) cam_z += (zt - cam_z) * fm_minf(1.0f, dt * (c ? 4.0f : V.cine > 0.0f ? 1.9f : 1.35f)); }
     if (fm_fabsf(zt - cam_z) < 0.0015f) cam_z = zt;
     if (N.vx > 8.0f || N.vx < -8.0f) { g.panx *= 1.0f - fm_minf(1.0f, dt * 2.0f); g.pany *= 1.0f - fm_minf(1.0f, dt * 2.0f); }
     N.look = g.panx * (float)N.dir * (1.0f / 60.0f);
@@ -1198,7 +1210,7 @@ void app_frame(void)
     }
     g.us_draw = g.us_draw ? g.us_draw + ((int32_t)(us - g.us_draw) >> 3) : us;
     plat_glow(1);
-    plat_leds((g.st == ST_TITLE ? 1u << B_PLAY : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? 1u << 23 | K_JUMP | K_GRAB | K_HUM : 0u);
+    plat_leds((g.st == ST_TITLE ? 1u << B_PLAY : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? 1u << 23 | K_JUMP | K_CLOSE | K_GRAB | K_HUM : 0u);
     ann_tick(plat_ms());
     if (ann_on() && ann_where()) ann_say(g.st == ST_TITLE ? TITLES[g.start].name : g.spoken, 0, ANN_NOW);
 }
@@ -1225,7 +1237,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "toX", 3) || !strncmp(what, "runX", 4)) { au_run = what[0] == 'r'; au_x = (float)atoi(what + 3 + au_run); *got = 1; return 1; }
     if (!strncmp(what, "jumpX", 5)) { au_j = (float)atoi(what + 5); *got = 1; return 1; }

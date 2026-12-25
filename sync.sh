@@ -96,7 +96,7 @@ case "${1:-}" in
   host)  check_fm1; pull; copy
          (cd "$FM1" && python3 tools/build.py underhum --host)
          mkdir -p "$APP/build/host/out"
-         for t in village reeds mill play hollow canopy court knob steps; do "$APP/build/host/underhum_host" "$APP/tests/$t.txt" "$APP/build/host/out"; done ;;
+         for t in village reeds mill play hollow canopy court knob steps zoom; do "$APP/build/host/underhum_host" "$APP/tests/$t.txt" "$APP/build/host/out"; done ;;
   watch) check_fm1
          echo "watching github.com/saeen007/Underhum every ${EVERY:-60} s (Ctrl+C to stop)"
          pull; copy; build && push_build || true

@@ -2,7 +2,7 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 8**: three chapters in eight places. SELECT on the title page chooses where to start.
+This is **test 9**: three chapters in eight places. SELECT on the title page chooses where to start.
 
 | | Place | What is there |
 |---|---|---|
@@ -23,6 +23,7 @@ The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives th
 |---|---|
 | SELECT | A twist and he walks, hands free. The same way again: he runs. A twist back: he stops |
 | Highest white key | Jump. Keep going at a ledge and he climbs it. In the river: swim up |
+| The black key between those two | A closer look: hold it, or tap to keep it and tap again to let go |
 | Second highest white key | Hold to push, pull or take hold. On a vine: climb up |
 | Third highest white key | Hold to duck and crawl. On a vine: slide down. In the river: dive |
 | SELECT on a vine | Swing: a twist with each swing, back and forth, then jump |
