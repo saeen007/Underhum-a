@@ -17,30 +17,33 @@ static float rf(void) { return (float)(rnd() >> 8) * (1.0f / 16777216.0f); }   /
 #define POOL1_X0 1319.0f
 #define POOL1_X1 1482.0f
 #define POOL1_Y 254.0f
-#define VOICE_X 1690.0f
+#define POOL2_X0 1799.0f
+#define POOL2_X1 1967.0f
+#define VOICE_X 2170.0f
 #include "nilo.h"
 
 /* ================================================================ the scene === */
 typedef struct { uint8_t id; int16_t x, y; uint8_t flip, sway; } put_t;      /* sway: pixels at its free end; +100: it hangs */
 static const put_t FAR_[] = {
     {S_CROWN, -40, -26, 0, 0}, {S_THIN, 22, 4, 0, 0}, {S_CROWN, 40, -34, 1, 0}, {S_THIN, 92, -8, 1, 0}, {S_CLIFF, 214, 34, 0, 0}, {S_THIN, 176, 0, 0, 0}, {S_CROWN, 150, -38, 0, 0},
-    {S_THIN, 292, -4, 1, 0}, {S_CROWN, 262, -30, 1, 0}, {S_THIN, 352, 6, 0, 0}, {S_CROWN, 350, -36, 0, 0}, {S_THIN, 420, -6, 1, 0}, {S_CROWN, 446, -28, 1, 0}, {S_THIN, 498, 2, 0, 0}, {S_CROWN, 540, -34, 0, 0},
-    {S_BANK, -20, 160, 0, 0}, {S_BANK, 170, 164, 1, 0}, {S_BANK, 350, 158, 0, 0}, {S_BANK, 520, 164, 1, 0}};
+    {S_THIN, 292, -4, 1, 0}, {S_CROWN, 262, -30, 1, 0}, {S_THIN, 352, 6, 0, 0}, {S_CROWN, 350, -36, 0, 0}, {S_THIN, 420, -6, 1, 0}, {S_CROWN, 446, -28, 1, 0}, {S_THIN, 498, 2, 0, 0}, {S_CROWN, 540, -34, 0, 0}, {S_THIN, 590, -4, 1, 0}, {S_CROWN, 640, -30, 1, 0},
+    {S_BANK, -20, 160, 0, 0}, {S_BANK, 170, 164, 1, 0}, {S_BANK, 350, 158, 0, 0}, {S_BANK, 520, 164, 1, 0}, {S_BANK, 640, 160, 0, 0}};
 static const put_t MID_[] = {
-    {S_GIANT, 34, -44, 0, 0}, {S_ELDER, 186, -40, 0, 0}, {S_GIANT, 316, -46, 1, 0}, {S_ELDER, 470, -44, 1, 0}, {S_GIANT, 560, -40, 0, 0}, {S_ELDER, 716, -48, 0, 0}, {S_GIANT, 850, -44, 1, 0},
-    {S_BOUGH, -60, -50, 0, 2}, {S_BOUGH, 90, -66, 1, 2}, {S_BOUGH, 268, -56, 0, 2}, {S_BOUGH, 424, -62, 1, 2}, {S_BOUGH, 560, -58, 0, 2}, {S_BOUGH, 740, -64, 1, 2}, {S_BOUGH, 880, -56, 0, 2},
-    {S_BANK, -30, 178, 0, 0}, {S_BROAD, 128, 160, 0, 2}, {S_BANK, 160, 184, 1, 0}, {S_BANK, 346, 180, 0, 0}, {S_FERN, 330, 164, 0, 2}, {S_BANK, 530, 176, 1, 0}, {S_BROAD, 640, 150, 1, 2}, {S_BANK, 716, 172, 0, 0}, {S_BANK, 900, 176, 1, 0}};
+    {S_GIANT, 34, -44, 0, 0}, {S_ELDER, 186, -40, 0, 0}, {S_GIANT, 316, -46, 1, 0}, {S_ELDER, 470, -44, 1, 0}, {S_GIANT, 560, -40, 0, 0}, {S_ELDER, 716, -48, 0, 0}, {S_GIANT, 850, -44, 1, 0}, {S_ELDER, 960, -46, 1, 0}, {S_GIANT, 1080, -44, 0, 0},
+    {S_BOUGH, -60, -50, 0, 2}, {S_BOUGH, 90, -66, 1, 2}, {S_BOUGH, 268, -56, 0, 2}, {S_BOUGH, 424, -62, 1, 2}, {S_BOUGH, 560, -58, 0, 2}, {S_BOUGH, 740, -64, 1, 2}, {S_BOUGH, 880, -56, 0, 2}, {S_BOUGH, 1040, -62, 1, 2},
+    {S_BANK, -30, 178, 0, 0}, {S_BROAD, 128, 160, 0, 2}, {S_BANK, 160, 184, 1, 0}, {S_BANK, 346, 180, 0, 0}, {S_FERN, 330, 164, 0, 2}, {S_BANK, 530, 176, 1, 0}, {S_BROAD, 640, 150, 1, 2}, {S_BANK, 716, 172, 0, 0}, {S_BANK, 900, 176, 1, 0}, {S_BROAD, 1010, 156, 0, 2}, {S_BANK, 1080, 180, 0, 0}};
 static const put_t BACK_[] = {                                               /* behind the ground he walks on */
     {S_ELDER, -30, -60, 0, 0}, {S_BROAD, 84, 184, 0, 2}, {S_FERN, 30, 192, 0, 2}, {S_BELLS, 216, 110, 0, 1}, {S_REEDS, 300, 186, 0, 2}, {S_REEDS, 556, 184, 1, 2}, {S_REEDS, 578, 188, 0, 2},
     {S_GIANT, 742, -122, 1, 0}, {S_FERN, 654, 136, 1, 2}, {S_BROAD, 690, 124, 0, 2}, {S_FERN2, 866, 146, 0, 2},
     {S_FERN, 912, 194, 0, 2}, {S_BROAD, 1040, 184, 1, 2}, {S_ELDER, 1070, -60, 1, 0}, {S_FERN2, 1140, 206, 0, 2}, {S_BELLS, 1206, 6, 0, 1}, {S_FERN, 1282, 88, 1, 2},
-    {S_REEDS, 1492, 80, 0, 2}, {S_BROAD, 1520, 84, 0, 2}, {S_FERN, 1580, 94, 1, 2}, {S_GIANT, 1770, -170, 0, 0}, {S_BROAD, 1756, 82, 1, 2}};
+    {S_REEDS, 1492, 80, 0, 2}, {S_BROAD, 1520, 84, 0, 2}, {S_FERN2, 1598, 104, 1, 2}, {S_ELDER, 1660, -261, 1, 0}, {S_FERN, 1690, -1, 0, 2}, {S_BROAD, 1744, -13, 1, 2},
+    {S_REEDS, 1974, 80, 1, 2}, {S_FERN, 2060, 94, 1, 2}, {S_GIANT, 2250, -170, 0, 0}, {S_BROAD, 2236, 82, 1, 2}};
 static const put_t FRONT_[] = {                                              /* just in front of him: low things only */
     {S_MEADOW, 8, 213, 0, 1}, {S_GRASS, 120, 216, 0, 1}, {S_MEADOW, 176, 206, 1, 1}, {S_GRASS, 252, 218, 1, 1}, {S_FERN2, 282, 216, 0, 2}, {S_MEADOW, 592, 213, 0, 1}, {S_GRASS, 660, 159, 0, 1}, {S_MEADOW, 700, 156, 1, 1},
-    {S_GRASS, 868, 157, 1, 1}, {S_MEADOW, 1020, 216, 0, 1}, {S_GRASS, 1090, 218, 0, 1}, {S_MEADOW, 1240, 108, 0, 1}, {S_GRASS, 1500, 118, 0, 1}, {S_MEADOW, 1556, 115, 1, 1}, {S_GRASS, 1600, 116, 0, 1}, {S_MEADOW, 1742, 114, 0, 1}};
+    {S_GRASS, 868, 157, 1, 1}, {S_MEADOW, 1020, 216, 0, 1}, {S_GRASS, 1090, 218, 0, 1}, {S_MEADOW, 1240, 108, 0, 1}, {S_GRASS, 1500, 118, 0, 1}, {S_MEADOW, 1556, 115, 1, 1}, {S_GRASS, 1600, 116, 0, 1}, {S_MEADOW, 1650, 19, 0, 1}, {S_GRASS, 1744, 21, 1, 1}, {S_GRASS, 1984, 118, 0, 1}, {S_MEADOW, 2050, 115, 1, 1}, {S_GRASS, 2090, 116, 0, 1}, {S_MEADOW, 2222, 114, 0, 1}};
 static const put_t NEAR_[] = {
     {S_NEARLEAF, -10, -16, 0, 103}, {S_NEARFROND, 330, 256, 1, 3}, {S_NEARTRUNK, 640, -40, 0, 0}, {S_NEARTRUNK, 640, 288, 0, 0}, {S_NEARLEAF, 800, -30, 1, 103}, {S_NEARFROND, 1010, 262, 0, 3}, {S_NEARLEAF, 1190, -84, 0, 103},
-    {S_NEARTRUNK, 950, -60, 1, 0}, {S_NEARTRUNK, 950, 268, 1, 0}, {S_NEARFROND, 1520, 262, 1, 3}, {S_NEARLEAF, 1800, -88, 1, 103}, {S_NEARFROND, 1980, 104, 0, 3}, {S_NEARLEAF, 2110, -88, 0, 103}, {S_NEARTRUNK, 2240, -140, 0, 0}, {S_NEARTRUNK, 2240, 188, 0, 0}, {S_NEARLEAF, 2500, -130, 1, 103}};
+    {S_NEARTRUNK, 950, -60, 1, 0}, {S_NEARTRUNK, 950, 268, 1, 0}, {S_NEARFROND, 1520, 262, 1, 3}, {S_NEARLEAF, 1800, -88, 1, 103}, {S_NEARFROND, 1980, 104, 0, 3}, {S_NEARLEAF, 2110, -88, 0, 103}, {S_NEARTRUNK, 2235, -140, 0, 0}, {S_NEARTRUNK, 2235, 188, 0, 0}, {S_NEARFROND, 2620, 40, 0, 3}, {S_NEARLEAF, 2790, -152, 1, 103}, {S_NEARFROND, 2960, 90, 1, 3}, {S_NEARLEAF, 3260, -130, 1, 103}};
 
 enum { ST_TITLE, ST_PLAY, ST_PAUSE };
 #define NMOTE 26
@@ -106,6 +109,7 @@ static void begin(void)
     nilo_put(52.0f, ground(52.0f), 1);
     wood.x = 985.0f; wood.y = ground(985.0f);
     pods[0].open = pods[1].open = 0.0f;
+    on_rope = was_rope = -1; for (int k = 0; k < NROPE; k++) ropes[k].a = ropes[k].w = ropes[k].tail = ropes[k].tw = 0.0f;
     g.kn_dir = g.kn_run = 0; g.kn_go = 0.0f; g.sx = 52.0f; g.voice = 0; g.wedge = g.ribbon = g.done_t = 0.0f; g.fade = 1.0f; g.gone = 0.0f; g.spoken_hint = 0; horn_on = 0;
     g.tall_x = 250.0f; g.tall_v = 5.0f; g.camx = 0.0f; g.camy = 60.0f;
 }
@@ -164,6 +168,7 @@ static void play(float dt, uint32_t hit)
         if (N.st != N_GONE) nilo_step(s, mv, g.running || g.kn_run || (g.keys & K_RUN), (g.keys & K_DUCK) != 0, jump, (g.keys & K_GRAB) != 0);
         jump = 0; left -= s;
     }
+    ropes_step(dt);
     if (N.vx * (float)N.dir < 0.0f && N.st == N_GROUND && mv) N.vx *= 0.7f;
     /* footsteps */
     {
@@ -191,7 +196,9 @@ static void play(float dt, uint32_t hit)
     /* the last safe place; the deep water puts him back there */
     if (N.st == N_GROUND && !N.on_pod && !N.wade) {
         if (N.x > 1190.0f && N.x < 1290.0f) g.sx = 1262.0f;
-        else if (N.x > 1500.0f) g.sx = 1520.0f;
+        else if (N.x > 1980.0f) g.sx = 2000.0f;
+        else if (N.x > 1650.0f) g.sx = 1724.0f;
+        else if (N.x > 1500.0f) g.sx = 1540.0f;
         else if (N.x < 1180.0f) g.sx = 52.0f;
     }
     if (N.st == N_AIR && N.y > POOL1_Y + 12.0f && g.gone <= 0.0f) {
@@ -203,7 +210,7 @@ static void play(float dt, uint32_t hit)
         g.gone += dt;
         g.fade = fm_clampf(g.gone * 1.6f - 0.5f, 0.0f, 1.0f);
         if (g.gone > 1.9f) {             /* somebody tall put him down here. Leaves, and he wakes */
-            g.gone = 0.0f; nilo_put(g.sx, ground(g.sx), 1); N.land = 2.6f; N.idle = 0.0f; g.talls = 1; g.tall_x = g.sx * 0.45f + 120.0f; g.tall_v = 11.0f; g.tall_stop = 0.0f;
+            g.gone = 0.0f; nilo_put(g.sx, ground(g.sx), 1); N.land = 2.6f; N.idle = 0.0f; on_rope = -1; g.talls = 1; g.tall_x = g.sx * 0.45f + 120.0f; g.tall_v = 11.0f; g.tall_stop = 0.0f;
             snd(SND_SINE, 293.7f, 0.10f, 700.0f, 0.0f); snd(SND_SINE, 349.2f, 0.07f, 1500.0f, 0.0f);
         }
     } else g.fade = fm_maxf(0.0f, g.fade - dt * 0.8f);
@@ -224,13 +231,13 @@ static void play(float dt, uint32_t hit)
 #ifdef PLAT_WEB
         static const struct { float x; const char *a, *b; } H[] = {
             {60, "LEFT AND RIGHT: WALK", "TAP TWICE TO RUN"}, {262, "SPACE, OR THE JUMP BUTTON", "JUMP"}, {606, "JUMP AT THE LEDGE", "KEEP GOING: HE CLIMBS UP"}, {690, "HOLD DOWN, OR DUCK", "CRAWL UNDER"},
-            {940, "HOLD X, OR GRAB", "PUSH OR PULL THE LOG"}, {1258, "HOLD 1 TO 5, OR D F G A C", "HUM TO THE FLOWERS"}, {1624, "HOLD X, OR GRAB", "PULL THE WEDGE OUT"}};
+            {940, "HOLD X, OR GRAB", "PUSH OR PULL THE LOG"}, {1258, "HOLD 1 TO 5, OR D F G A C", "HUM TO THE FLOWERS"}, {1530, "AT THE VINE, HOLD X OR GRAB", "CLIMB UP, THEN JUMP OFF"}, {1650, "JUMP TO THE VINE: SWING", "LEFT, RIGHT, THEN JUMP"}, {2104, "HOLD X, OR GRAB", "PULL THE WEDGE OUT"}};
 #else
         static const struct { float x; const char *a, *b; } H[] = {
             {60, "TURN SELECT TO WALK", "TURN IT FASTER TO RUN"}, {262, "HIGHEST WHITE KEY", "JUMP"}, {606, "JUMP AT THE LEDGE", "KEEP GOING: HE CLIMBS UP"}, {690, "HOLD THE THIRD WHITE KEY", "FROM THE RIGHT: DUCK"},
-            {940, "HOLD THE KEY NEXT TO JUMP", "AND TURN: MOVE THE LOG"}, {1258, "KEYS IN THE MIDDLE", "HUM TO THE FLOWERS"}, {1624, "HOLD THE KEY NEXT TO JUMP", "PULL THE WEDGE OUT"}};
+            {940, "HOLD THE KEY NEXT TO JUMP", "AND TURN: MOVE THE LOG"}, {1258, "KEYS IN THE MIDDLE", "HUM TO THE FLOWERS"}, {1530, "AT THE VINE, HOLD THE KEY", "NEXT TO JUMP: CLIMB UP"}, {1650, "SWING: TURN SELECT", "BACK, FORTH, THEN JUMP"}, {2104, "HOLD THE KEY NEXT TO JUMP", "PULL THE WEDGE OUT"}};
 #endif
-        if (g.spoken_hint < 7 && N.x > H[g.spoken_hint].x && N.st != N_GONE) { app_say(H[g.spoken_hint].a, H[g.spoken_hint].b); g.spoken_hint++; }
+        if (g.spoken_hint < 9 && N.x > H[g.spoken_hint].x && N.st != N_GONE) { app_say(H[g.spoken_hint].a, H[g.spoken_hint].b); g.spoken_hint++; }
     }
 }
 
@@ -261,10 +268,11 @@ static void camera(float dt)
     if (N.vx > 8.0f || N.vx < -8.0f) { g.panx *= 1.0f - fm_minf(1.0f, dt * 2.0f); g.pany *= 1.0f - fm_minf(1.0f, dt * 2.0f); }
     N.look = g.panx * (float)N.dir * (1.0f / 60.0f);
     tx = N.x - 112.0f + (float)N.dir * 16.0f + N.vx * 0.22f + g.panx;
+    if (N.st == N_ROPE) tx = ropes[on_rope].x - 112.0f + (N.x - ropes[on_rope].x) * 0.35f + (float)N.dir * 14.0f + g.panx;
     ty = (N.st == N_AIR ? fm_minf(N.y, g.camy + 190.0f) : N.y) - 168.0f + g.pany;
     if (g.voice) { ty -= 26.0f * fm_minf(1.0f, g.done_t * 0.5f); }
     if (N.st == N_GONE) { tx = g.camx; ty = g.camy; }
-    tx = fm_clampf(tx, 0.0f, (float)(WORLD_W - SCR)); ty = fm_clampf(ty, -90.0f, 62.0f);
+    tx = fm_clampf(tx, 0.0f, (float)(WORLD_W - SCR)); ty = fm_clampf(ty, -96.0f, 62.0f);
     if (fm_fabsf(tx - g.camx) > 260.0f) { g.camx = tx; g.camy = ty; }
     g.camx += (tx - g.camx) * a; g.camy += (ty - g.camy) * a * 0.9f;
 }
@@ -331,7 +339,7 @@ static void ribbon(void)                 /* light from the Voice's mouth to the 
     float x0 = VOICE_X + 6.0f - g.camx, y0 = 2.0f - g.camy, x1 = 206.0f - g.camx * PAR[L_OUM], y1 = 62.0f;
     int i, n = (int)(g.ribbon * 90.0f);
     for (i = 0; i < n; i++) {
-        float k = (float)i / 89.0f, q = 1.0f - k, x = q * q * x0 + 2.0f * q * k * (x0 - 60.0f) + k * k * x1, y = q * q * y0 + 2.0f * q * k * (y0 - 90.0f) + k * k * y1;
+        float k = (float)i / 89.0f, q = 1.0f - k, x = q * q * x0 + 2.0f * q * k * ((x0 + x1) * 0.5f) + k * k * x1, y = q * q * y0 + 2.0f * q * k * (y0 - 64.0f) + k * k * y1;
         y += 5.0f * fm_sinf(k * 9.0f - g.t * 2.0f) * (1.0f - k * 0.6f);
         glow(x, y, 9.0f - 5.0f * k, RGB(255, 226, 140), 0.24f);
         ell(x, y, 1.5f - 0.7f * k, 1.5f - 0.7f * k, RGB(255, 250, 214), 24);
@@ -408,10 +416,11 @@ static void scene(void)                  /* the band by0 .. by1, back to front *
             float r = 8.0f + g.ring[i] * 46.0f, a = (1.0f - g.ring[i]) * fm_minf(1.0f, g.hum_t * 2.0f);
             for (int k = 0; k < 26; k++) { float an = (float)k * 0.2417f + (float)i; ell(g.ringx - cx + r * fm_cosf(an), g.ringy - cy + r * fm_sinf(an), 0.9f, 0.9f, RGB(255, 236, 176), (uint32_t)(26.0f * a)); }
         }
+    ropes_draw(cx, cy);
     if (g.st != ST_TITLE) nilo_draw(cx, cy);
     MANY(FRONT_, L_PLAY);
-    for (i = 0; i < 2; i++) {            /* the pools: everything drawn so far, upside down */
-        float x0 = i ? POOL1_X0 : POOL0_X0, x1 = i ? POOL1_X1 : POOL0_X1;
+    for (i = 0; i < 3; i++) {            /* the pools: everything drawn so far, upside down */
+        float x0 = i == 2 ? POOL2_X0 : i ? POOL1_X0 : POOL0_X0, x1 = i == 2 ? POOL2_X1 : i ? POOL1_X1 : POOL0_X1;
         int wy = (int)((i ? POOL1_Y : POOL0_Y) - cy + 0.5f);
         if (x1 < cx || x0 > cx + 240.0f || wy >= SCR) continue;
         water((int)(x0 - cx + 4096.0f) - 4096, (int)(x1 - cx + 4096.0f) - 4096, wy, i);
@@ -443,7 +452,7 @@ static void hud(void)
         limb(120.0f, 84.0f, 1.8f, 120.0f, 84.0f, 1.8f, RGB(255, 140, 40), RGB(255, 190, 90));
         dim_rows(196, 240, 20, RGB(2, 22, 26));
         mid(203, &FONT_M, "PRESS PLAY", RGB(255, 236, 190));
-        mid(224, &FONT_XS, "THE GREEN - TEST 2", RGB(150, 200, 176));
+        mid(224, &FONT_XS, "THE GREEN - TEST 3", RGB(150, 200, 176));
     } else {
         if (now < g.msg_until && g.msg[0][0] && g.fade < 0.5f) {
             dim_rows(8, 50, 17, RGB(2, 28, 30));
@@ -491,7 +500,7 @@ void app_frame(void)
         if (g.tall_stop > 0.0f) g.tall_stop -= dt; else g.tall_x += g.tall_v * dt;
         if (g.tall_x > 900.0f) g.tall_x = -60.0f;
         {
-            float a = N.x - 447.0f, b = N.x - 1400.0f, w = 1.0f / (1.0f + a * a * 0.00004f) + 1.0f / (1.0f + b * b * 0.00006f);
+            float a = N.x - 447.0f, b = N.x - (N.x > 1640.0f ? 1882.0f : 1400.0f), w = 1.0f / (1.0f + a * a * 0.00004f) + 1.0f / (1.0f + b * b * 0.00006f);
             mx_water = fm_minf(1.0f, w); mx_music = g.st == ST_TITLE ? 0.9f : 0.75f; mx_warm = g.ribbon; mx_leaves = 0.6f;
         }
     }
@@ -530,8 +539,8 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"gap", (int)(g.kn_gap * 1000.0f)}, {"still", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
-    if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, WORLD_W - SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 7; *got = 1; return 1; }
+    struct { const char *n; int v; } E[] = {{"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"gap", (int)(g.kn_gap * 1000.0f)}, {"still", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.kn_dir = 0; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, WORLD_W - SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
     if (!strncmp(what, "past", 4)) { *got = N.x > (float)atoi(what + 4); return 1; }

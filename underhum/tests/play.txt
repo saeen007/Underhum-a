@@ -98,10 +98,61 @@ wait 900
 key 5 up
 expect past1484 1
 expect gone 0
-# to the Voice
-wait 2100
+# up the vine: the cliff is too high to jump
+wait 1600
+key 26 down 100
+wait 60
+key 26 up
+wait 1500
+expect past1642 0
 key 4 up
-expect past1636 1
+expect at1611 1
+wait 200
+key 24 down 100
+wait 200
+expect rope 0
+shot vine.png
+wait 3000
+expect hands 104
+key 24 up
+shot vinetop.png
+key 4 down 100
+wait 100
+key 26 down 100
+wait 60
+key 26 up
+wait 900
+expect past1645 1
+expect rope -1
+key 4 up
+wait 500
+# across the gap: a running jump, the vine, and off at the far end of the swing
+expect at1722 1
+wait 300
+key 4 down 100
+key 5 down 100
+wait 560
+key 26 down 100
+wait 60
+key 26 up
+wait 620
+expect rope 1
+wait 300
+shot swing.png
+key 26 down 100
+wait 60
+key 26 up
+wait 300
+shot fly.png
+wait 1100
+key 5 up
+expect gone 0
+expect past1966 1
+# to the Voice
+wait 2600
+key 4 up
+expect at2122 1
+expect past2110 1
 wait 300
 shot voice.png
 key 24 down 100

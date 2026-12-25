@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * UNDERHUM: Nilo. How he moves (the ground, ledges, pushing) and how he is drawn: a small skeleton, posed and never a sprite,
  * so every step meets the ground it is on. Positions are the play layer's pixels; y goes down; (x, y) is where he stands. */
-enum { N_GROUND, N_AIR, N_HANG, N_CLIMB, N_PULL, N_GONE };
+enum { N_GROUND, N_AIR, N_HANG, N_CLIMB, N_PULL, N_ROPE, N_GONE };
 enum { P_HIPX, P_HIPY, P_LEAN, P_HEADX, P_HEADY, P_F0X, P_F0Y, P_F1X, P_F1Y, P_H0X, P_H0Y, P_H1X, P_H1Y, NP };
 static struct {
     float x, y, vx, vy, phase, t, air, idle, edge_x, edge_y, hold, land, duck, look;
@@ -9,6 +9,11 @@ static struct {
     float pose[NP];
     float px[7], py[7], qx[7], qy[7];    /* the scarf's end: now, and a moment ago */
 } N;
+/* the vines: they hang from high in the trees. a: the angle, w: how fast it turns, tail: the angle of what hangs below him */
+#define NROPE 2
+static struct { float x, y, len, top, a, w, tail, tw; } ropes[NROPE] = {{1617.0f, -130.0f, 232.0f, 104.0f, 0, 0, 0, 0}, {1868.0f, -134.0f, 208.0f, 62.0f, 0, 0, 0, 0}};
+static int on_rope = -1, was_rope = -1;
+static float rope_s, rope_off, rope_up;  /* how far down it his hands are; since he let go of one; climbing */
 #define TALL 36.0f
 #define LOW 18.0f
 #define LOG_W 50.0f
@@ -72,6 +77,35 @@ static int try_ledge(void)               /* the edge of something, in reach of h
     return 1;
 }
 
+static void ropes_step(float dt)         /* each a pendulum; a breath of wind keeps the empty ones alive */
+{
+    for (int k = 0; k < NROPE; k++) {
+        float l = on_rope == k ? rope_s + 14.0f : ropes[k].len * 0.8f;
+        if (on_rope != k) ropes[k].w += 0.05f * fm_sinf(draw_t * 0.9f + (float)k * 2.0f) * dt;
+        ropes[k].w -= (760.0f / l * fm_sinf(ropes[k].a) + ropes[k].w * (on_rope == k ? 0.28f : 0.5f)) * dt;
+        ropes[k].w = fm_clampf(ropes[k].w, -2.4f, 2.4f);
+        ropes[k].a += ropes[k].w * dt;
+        if (fm_fabsf(ropes[k].a) > 0.92f) { ropes[k].a = ropes[k].a > 0.0f ? 0.92f : -0.92f; ropes[k].w *= -0.1f; }
+        ropes[k].tw += ((ropes[k].a * 0.55f - ropes[k].tail) * 42.0f - ropes[k].tw * 3.2f) * dt; ropes[k].tail += ropes[k].tw * dt;
+    }
+}
+static int try_rope(float reach)         /* a vine in front of his hands: he takes it */
+{
+    for (int k = 0; k < NROPE; k++) {
+        float hy = N.y - 35.0f, sn = fm_sinf(ropes[k].a), cs = fm_cosf(ropes[k].a), s = (hy - ropes[k].y) / cs, x;
+        if (k == was_rope && rope_off < 0.55f) continue;
+        if (s < ropes[k].top - 30.0f || s > ropes[k].len + 14.0f) continue;
+        s = fm_clampf(s, ropes[k].top, ropes[k].len - 6.0f);
+        x = ropes[k].x + sn * s;
+        if (fm_fabsf(x - (N.x + (float)N.dir * 4.0f)) > reach) continue;
+        on_rope = k; rope_s = s; rope_up = 0.0f; N.st = N_ROPE; N.t = 0.0f;
+        ropes[k].w += N.vx * cs / s * 0.9f;
+        snd(SND_NOISE, 2600.0f, 0.13f, 70.0f, -1500.0f); snd(SND_TRI, 130.0f, 0.10f, 60.0f, 0.0f);
+        return 1;
+    }
+    return 0;
+}
+
 /* move: -1..1; jump, grab: just pressed or held; one short step of time */
 static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
 {
@@ -91,6 +125,36 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
         else if (duck) { N.st = N_AIR; N.vy = 20.0f; N.x -= (float)N.dir * 3.0f; N.air = 0.3f; }
         return;
     }
+    if (N.st == N_ROPE) {
+        int k = on_rope;
+        float sn, cs, hx, hy, oa = ropes[k].a, os = rope_s;
+        if (mv) {                        /* he leans into it: with the swing it grows, against it, it slows a little */
+            ropes[k].w += (float)mv * ((float)mv * ropes[k].w >= -0.05f ? 1.5f : 0.45f) * dt;
+            if ((float)mv * ropes[k].w > 0.0f) N.dir = mv;
+        }
+        rope_up = grab ? 46.0f : duck ? -64.0f : 0.0f;
+        rope_s = fm_clampf(rope_s - rope_up * dt, ropes[k].top, ropes[k].len - 6.0f);
+        if (rope_s == os) rope_up = 0.0f;
+        N.phase += (os - rope_s) * (1.0f / 22.0f);
+        for (int t = 0; t < 2; t++) {
+            sn = fm_sinf(ropes[k].a); cs = fm_cosf(ropes[k].a);
+            hx = ropes[k].x + sn * rope_s; hy = ropes[k].y + cs * rope_s;
+            if (!blocked(hx - 6.0f, hy + 37.0f, 30.0f, 0) && !blocked(hx + 6.0f, hy + 37.0f, 30.0f, 0)) break;
+            ropes[k].a = oa - (oa > 0.0f ? 0.004f : -0.004f); ropes[k].w *= -0.25f; rope_s = os;     /* the cliff is in the way */
+        }
+        N.x = hx - (float)N.dir * 2.5f; N.y = hy + 37.0f;
+        N.vx = ropes[k].w * rope_s * cs; N.vy = -ropes[k].w * rope_s * sn;
+        if (jump) {                      /* off, with all the swing there is */
+            float v = N.vx * 1.12f;
+            if (mv) { N.dir = mv; if ((float)mv * v < 92.0f) v = (float)mv * 92.0f; }
+            else if (v > 20.0f || v < -20.0f) N.dir = v > 0.0f ? 1 : -1;
+            N.vx = fm_clampf(v, -235.0f, 235.0f); N.vy = fm_minf(N.vy, 0.0f) * 0.7f - 205.0f;
+            N.st = N_AIR; N.air = 1.0f; N.t = 0.0f; was_rope = k; on_rope = -1; rope_off = 0.0f;
+            snd(SND_NOISE, 1500.0f, 0.12f, 120.0f, 2500.0f);
+        }
+        return;
+    }
+    rope_off += dt;
     if (N.st == N_PULL) {                /* hands on the log */
         float nx, d;
         if (!grab || fm_fabsf(N.y - wood.y) > 9.0f) { N.st = N_GROUND; wood.vx = 0.0f; }
@@ -107,10 +171,11 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
     N.ducked = N.st == N_GROUND && (duck || (N.ducked && blocked(N.x, N.y, TALL, 0)));
     want = (float)mv * (N.ducked ? 32.0f : N.wade ? 46.0f : run ? 122.0f : 66.0f);
     if (N.humming && N.st == N_GROUND && !run) want *= 0.5f;
-    f = N.st == N_AIR ? 5.0f : 11.0f;
+    f = N.st == N_AIR ? (fm_fabsf(N.vx) > 125.0f && (float)mv * N.vx >= 0.0f ? 0.5f : 5.0f) : 11.0f;   /* a good swing carries him */
     N.vx += (want - N.vx) * fm_minf(1.0f, dt * f);
     if (mv) N.dir = mv;
     N.run = run && mv;
+    if (grab && N.st == N_GROUND && !N.ducked && fm_fabsf(N.vx) < 130.0f && try_rope(12.0f)) return;
     if (grab && N.st == N_GROUND && !N.ducked) {
         float d = wood.x - N.x;
         if (fm_fabsf(d) < LOG_W * 0.5f + 11.0f && fm_fabsf(d) > LOG_W * 0.5f - 3.0f && fm_fabsf(N.y - wood.y) < 7.0f) {
@@ -134,6 +199,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
         N.air += dt;
         if (jump && N.air < 0.15f && N.vy >= 0.0f) { N.vy = -248.0f; N.air = 1.0f; }     /* a step past the edge still jumps */
         N.vy += 760.0f * dt; N.y += N.vy * dt;
+        if (try_rope(grab ? 13.0f : 9.0f)) return;
         if ((mv == N.dir || grab) && N.vy > -70.0f && try_ledge()) return;
         g_ = floor_at(N.x, was);
         if (N.vy > 0.0f && N.y >= g_) {
@@ -194,6 +260,11 @@ static void nilo_pose(float dt)
         if (fm_fabsf(a) < 4.0f) { w[P_F0X] = 4.0f; w[P_F1X] = -5.0f; w[P_F0Y] = w[P_F1Y] = 0.0f; }
         w[P_F0X] -= a > 4.0f ? 5.0f : -2.0f; w[P_F1X] -= a > 4.0f ? 5.0f : -2.0f;
         w[P_HIPX] = a > 4.0f ? -3.5f : -1.5f; w[P_HIPY] = -13.2f; w[P_LEAN] = ln; w[P_H0X] = 8.4f; w[P_H0Y] = -20.0f; w[P_H1X] = 8.2f; w[P_H1Y] = -17.0f; rate = 22.0f;
+    } else if (N.st == N_ROPE) {
+        float d = (float)N.dir, lag = fm_clampf(ropes[on_rope].w * d, -1.6f, 1.6f), c2 = fm_sinf(N.phase * 6.28318f), sl = fm_sinf(ropes[on_rope].a) * d;
+        w[P_H0X] = 2.5f; w[P_H0Y] = -39.0f + 3.0f * c2; w[P_H1X] = 2.5f - sl * 6.0f * 0.0f + sl * 5.0f; w[P_H1Y] = -33.0f - 3.0f * c2;
+        w[P_HIPX] = -1.0f - lag * 2.6f + sl * 14.0f; w[P_HIPY] = -14.5f; w[P_LEAN] = 0.06f + lag * 0.16f - sl * 0.45f; w[P_HEADX] = 0.8f; w[P_HEADY] = -0.6f;
+        w[P_F0X] = 4.0f - lag * 5.5f + sl * 22.0f; w[P_F0Y] = -3.4f + 2.0f * c2; w[P_F1X] = 1.0f - lag * 6.5f + sl * 22.0f; w[P_F1Y] = -0.6f - 2.0f * c2; rate = 24.0f;
     } else if (N.humming) { w[P_H0X] = 4.6f; w[P_H0Y] = -21.0f; w[P_HEADY] = -0.7f; w[P_HEADX] = 0.2f; w[P_LEAN] = -0.06f; }
     if (N.st == N_GROUND && N.land > 0.0f) { w[P_HIPY] += 5.0f * N.land; w[P_LEAN] += 0.25f * N.land; N.land -= dt * 5.0f; rate = 30.0f; }
     if (N.st == N_GROUND && !N.ducked) { w[P_HEADX] += N.look * 0.8f; }
@@ -264,4 +335,26 @@ static void nilo_draw(float ox, float oy)                                    /* 
     joint(sx, sy + 0.6f, X + d * p[P_H0X], Y + p[P_H0Y], 5.9f, d, &kx, &ky);
     limb(sx, sy + 0.8f, 1.9f, (sx + kx) * 0.5f, (sy + ky) * 0.5f + 0.4f, 1.8f, tun, tunl); limb((sx + kx) * 0.5f, (sy + ky) * 0.5f + 0.4f, 1.4f, kx, ky, 1.4f, skin, skinl);
     limb(kx, ky, 1.4f, X + d * p[P_H0X], Y + p[P_H0Y], 1.3f, skin, skinl);
+}
+
+static void ropes_draw(float ox, float oy)
+{
+    for (int k = 0; k < NROPE; k++) {
+        float x = ropes[k].x - ox, y = ropes[k].y - oy, held = on_rope == k ? rope_s : ropes[k].len * 0.55f, d = 0.0f;
+        int i;
+        if (x < -190.0f || x > 430.0f) continue;
+        for (i = 0; d < ropes[k].len; i++) {
+            float st = 7.0f, a = ropes[k].a, nx, ny;
+            if (d > held) { float q = fm_minf(1.0f, (d - held) * 0.02f); a += (ropes[k].tail - ropes[k].a) * q; }
+            nx = x + fm_sinf(a) * st; ny = y + fm_cosf(a) * st;
+            if (ny > (float)by0 - 6.0f && y < (float)by1 + 6.0f) {
+                float tw = i & 1 ? 0.6f : -0.6f;
+                limb(x + tw, y, 1.45f, nx - tw, ny, 1.45f, i & 1 ? RGB(70, 84, 38) : RGB(92, 78, 44), RGB(204, 196, 108));
+                if (i % 6 == 3) limb(nx - 1.3f, ny, 1.5f, nx + 1.3f, ny + 0.5f, 1.5f, RGB(214, 138, 34), RGB(255, 222, 128));      /* gold: he can use it */
+                if (i % 5 == 1) { float s = i % 10 == 1 ? 1.0f : -1.0f; limb(nx, ny, 1.4f, nx + s * 5.5f, ny + 2.6f, 0.3f, RGB(28, 112, 48), RGB(170, 224, 92)); }
+            }
+            x = nx; y = ny; d += st;
+        }
+        limb(x, y, 2.6f, x, y + 2.0f, 2.2f, RGB(214, 138, 34), RGB(255, 222, 128));
+    }
 }

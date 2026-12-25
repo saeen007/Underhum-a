@@ -3,7 +3,7 @@
  * layer has its own colours for those, sixteen depths of mist of them, so one tree can be near, far, or half gone. */
 #define SCR 240
 enum { L_OUM, L_HILLS, L_DIST, L_MID, L_PLAY, L_NEAR, NLAYER };
-static const float PAR[NLAYER] = {0.06f, 0.07f, 0.20f, 0.45f, 1.0f, 1.5f};
+static const float PAR[NLAYER] = {0.049f, 0.056f, 0.20f, 0.45f, 1.0f, 1.5f};
 #define MISTS 16
 static uint16_t tints[NLAYER][MISTS][256] __attribute__((aligned(4))) PLAT_POOL;
 #define SKY_H 200

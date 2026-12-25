@@ -226,13 +226,14 @@ def near_trunk():
 add('NEARTRUNK', near_trunk())
 
 # ================================================================== the ground
-W, H = 1860, 320
-POOLS = [(316, 578, 234), (1320, 1480, 254)]
+W, H = 2340, 320
+POOLS = [(316, 578, 234), (1320, 1480, 254), (1800, 1965, 254)]
 key = [(0,224),(90,228),(180,221),(262,227),(300,232),(330,243),(560,243),(584,230),(640,227),   # shore, pool, shore
        (640.5,170),(700,172),(800,168),(899.5,171),                                              # a shelf
        (900,229),(1000,231),(1100,229),(1179.5,230),                                             # a hollow
        (1180,122),(1250,124),(1319.5,121),(1320,300),(1480,300),(1480.5,128),                    # a high shelf, a drop
-       (1560,130),(1640,126),(1740,129),(1860,124)]
+       (1560,130),(1639.5,127),(1640,33),(1720,36),(1799.5,33),(1800,300),(1965,300),(1965.5,128),   # a cliff with a vine, a gap with a vine
+       (2040,131),(2120,126),(2220,129),(2340,124)]
 kx, ky = zip(*key)
 x = np.arange(W); top = np.interp(x, kx, ky)
 sm = ndi.gaussian_filter1d(top, 6); jump = ndi.maximum_filter1d(np.abs(np.gradient(top)), 26) > 6
@@ -252,7 +253,7 @@ def ground():
     moss = np.clip((thick * np.clip(up * 1.5 - .35, 0, 1) - d) / 1.5, 0, 1)
     rock = .52 * np.exp(-d / 26) * (.55 + .6 * right + .3 * up) + (n2 - .5) * .28 * np.exp(-d / 30) + .05 + .10 * (n3 - .4) * np.exp(-d / 60)
     # boulders under the skin
-    cells = np.random.default_rng(5).random((900, 2)) * (W, H); from scipy.spatial import cKDTree
+    cells = np.random.default_rng(5).random((1130, 2)) * (W, H); from scipy.spatial import cKDTree
     q = np.stack([xx.ravel(), yy.ravel() * 1.35], 1); dd, _ = cKDTree(cells * (1, 1.35)).query(q, k=2)
     crack = np.clip((dd[:, 1] - dd[:, 0]).reshape(H, W) / 5, 0, 1)
     rock = rock * (.45 + .55 * crack)
@@ -261,7 +262,7 @@ def ground():
     A.put((moss * s).astype(np.float32), MOSS, ms.astype(np.float32))
     r = random.Random(33)
     for x0, y0, pts, w0 in ((640, 172, [(0, 4), (-7, 24), (-3, 44), (-12, 62)], 8), (650, 172, [(0, 6), (4, 30), (-2, 60)], 6), (1180, 124, [(2, 4), (-8, 34), (-4, 70), (-14, 108)], 9),
-                            (1190, 124, [(0, 6), (3, 44), (-3, 90)], 6), (898, 174, [(0, 2), (8, 24), (5, 44), (14, 60)], 8), (1318, 124, [(0, 2), (7, 40), (2, 80), (10, 128)], 8), (1482, 130, [(0, 2), (-7, 40), (-3, 82), (-9, 124)], 8)):
+                            (1190, 124, [(0, 6), (3, 44), (-3, 90)], 6), (898, 174, [(0, 2), (8, 24), (5, 44), (14, 60)], 8), (1318, 124, [(0, 2), (7, 40), (2, 80), (10, 128)], 8), (1482, 130, [(0, 2), (-7, 40), (-3, 82), (-9, 124)], 8), (1640, 36, [(2, 2), (-5, 30), (-1, 56), (-8, 80)], 8), (1799, 36, [(0, 2), (7, 50), (2, 100), (9, 136)], 9), (1967, 130, [(0, 2), (-7, 40), (-2, 82), (-9, 124)], 8)):
         # roots over the edges of the shelves
         sub = Art(60, 150); tube(sub, [(28 + a, 8 + b) for a, b in pts], w0, 3, BARK, .2, .85, x0, moss=.35)
         ox, oy = x0 - 28, y0 - 8; hh = min(150, H - oy); B = np.s_[oy:oy + hh, ox:ox + 60]; m = sub.a[:hh]
@@ -314,7 +315,7 @@ def pack(A):
 def main():
     CH = 93; chunks = []
     for i, x0 in enumerate(range(0, W, CH)):
-        B = Art(CH, H - 100); B.mat, B.sh, B.a = G.mat[100:, x0:x0 + CH], G.sh[100:, x0:x0 + CH], G.a[100:, x0:x0 + CH]; chunks.append(('GROUND%d' % i, B))
+        B = Art(CH, H - 24); B.mat, B.sh, B.a = G.mat[24:, x0:x0 + CH], G.sh[24:, x0:x0 + CH], G.a[24:, x0:x0 + CH]; chunks.append(('GROUND%d' % i, B))
     allst = stamps + chunks; data = bytearray(); rows = []; meta = []
     for n, A in allst:
         r_, d = pack(A); meta.append((n, A.w, A.h, len(rows), len(data))); rows += r_; data += d
@@ -326,7 +327,7 @@ def main():
         f.write('enum { %s, NSTAMP };\n' % ', '.join('S_' + m[0] for m in meta))
         f.write('typedef struct { uint16_t w, h, row; uint32_t at; } stamp_t;\nstatic const stamp_t STAMPS[NSTAMP] = {%s};\n' % ', '.join('{%d,%d,%d,%d}' % m[1:] for m in meta))
         f.write('static const uint16_t STAMP_ROWS[%d] = {%s};\n' % (len(rows), ','.join(map(str, rows))))
-        f.write('#define GROUND_CH %d\n#define GROUND_N %d\n#define GROUND_Y 100\n#define WORLD_W %d\n' % (CH, len(chunks), W))
+        f.write('#define GROUND_CH %d\n#define GROUND_N %d\n#define GROUND_Y 24\n#define WORLD_W %d\n' % (CH, len(chunks), W))
         f.write('static const uint8_t WALK[%d] = {%s};   /* the ground, every 2 pixels; 255: none */\n' % (W // 2, ','.join(str(int(255 if v > 250 else round(v))) for v in walk[::2])))
         f.write('static const uint8_t STAMP_DATA[%d] = {\n' % len(data))
         for i in range(0, len(data), 32): f.write(','.join(map(str, data[i:i + 32])) + ',\n')

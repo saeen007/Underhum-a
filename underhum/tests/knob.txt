@@ -74,3 +74,38 @@ turn SELECT 30 45
 wait 700
 expect gone 0
 expect past1484 1
+# the vines on the knob: climb, step off; then swing from a standstill, back and forth, and let go
+expect at1611 1
+wait 200
+key 24 down 100
+wait 3200
+expect rope 0
+key 24 up
+turn SELECT 2 60
+key 26 down 100
+turn SELECT 1 60
+key 26 up
+wait 900
+expect past1645 1
+expect at1746 1
+wait 200
+turn SELECT 9 45
+key 26 down 100
+turn SELECT 1 60
+key 26 up
+wait 650
+expect rope 1
+# left alone it comes nearly to rest; the knob, with the swing, brings it back; and off
+wait 12000
+turn SELECT 9 90
+turn SELECT -9 90
+turn SELECT 9 90
+turn SELECT -9 90
+turn SELECT 9 90
+shot swing2.png
+key 26 down 100
+turn SELECT 1 60
+key 26 up
+wait 1700
+expect gone 0
+expect past1966 1
