@@ -2,11 +2,20 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 7**, with three places. SELECT on the title page chooses where to start:
+This is **test 8**: three chapters in eight places. SELECT on the title page chooses where to start.
 
-1. **The Still Village**: dusk, a river to swim and dive in, a lamp-shell on its bed, and the moment the hum stops.
-2. **The Green**: the jungle. Climb, crawl, push a log, hum to the flowers, swing on vines, and free the first Voice.
-3. **The Drowned Steps**: a flooded temple. Two wheels move the water, fish follow the lamp in the dark, three bells ring in the order the wall shows, and the second Voice keeps a clue.
+| | Place | What is there |
+|---|---|---|
+| 1.1 | The Still Village | A river to dive in, a lamp-shell on its bed, and the moment the hum stops |
+| 1.2 | The Reed Beds | A weir with a gate under water, the first Tall One close to, a crate that floats |
+| 1.3 | The Old Mill | Plates, lifts and crates, and somebody tall on the ground floor |
+| 2.1 | The Green | Climb, crawl, push a log, hum to the flowers, swing, and answer a stone that sings |
+| 2.2 | The Hollow | A tree that keeps a sound, flowers that each know one note |
+| 2.3 | The Canopy | Vines over nothing, a longer song, and the first Voice |
+| 3.1 | The Sunken Court | Water that lifts what floats, a song that calls the wrong listener |
+| 3.2 | The Drowned Steps | Two wheels, fish that follow the lamp, three bells, and the second Voice |
+
+The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives the answer. Eight carvings are hidden along the way; together they tell the other half of the story.
 
 ## Controls
 
@@ -20,6 +29,7 @@ This is **test 7**, with three places. SELECT on the title page chooses where to
 | D, F, G, A, C in the middle | Hum |
 | K2, K1 | Look along, look up and down |
 | K3 | Closer or wider. The camera also zooms by itself: close for people and big moments, wide for puzzles and views |
+| GLO | A hint, only when you ask. Again: the answer |
 | PLAY, HOME | Start or pause, title page |
 | PRESET | The FPS line on or off |
 

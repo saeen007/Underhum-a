@@ -1,0 +1,125 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * UNDERHUM: the places that are made of pieces. The ground is a line of letters, 96 pixels each:
+ * 0-3 A-D flat, u d up and down 36, [ ] the ends of a cliff, a b e f a river's bed, y h its slopes, ( ) its cliffs, a space: nothing.
+ * + and - lift and lower what follows by 24. */
+typedef struct { int16_t x; uint16_t done; const char *n0, *n1, *a0, *a1; } tip_t;   /* past x, until these signals: a nudge, then the answer */
+typedef struct { int16_t x0, x1; uint8_t z; } look_t;                        /* how close to look there, in 50ths */
+typedef struct { int16_t x, y; uint8_t note; uint8_t hold; } poddef_t;       /* note: 0-4, 9 any */
+typedef struct { int16_t x, y, len, top; } vine_t;
+typedef struct {
+    const char *name, *ground;
+    uint8_t col, theme;                  /* colours; whose trees and hills */
+    int16_t river, voice;                /* the water's face (0 none); a Voice (0 none) */
+    const box_t *box; uint8_t nbox;
+    const odef_t *obj; uint8_t nobj;
+    const poddef_t *pod; uint8_t npod;
+    const vine_t *vine; uint8_t nvine;
+    const int16_t *safe; uint8_t nsafe;
+    const tip_t *tip; uint8_t ntip;
+    const look_t *look; uint8_t nlook;
+} room_t;
+
+/* ---- the Reed Beds: a weir with a gate under water; the first Tall One close to; a crate that floats */
+static const odef_t RB_O[] = {
+    {O_LEVER, 420, 320, 1, 0, 0, 1}, {O_DOOR, 724, 322, 48, 0, 1, 0}, {O_CARVE, 880, 320, 5, 0, 0, 0},
+    {O_TALL, 1180, 226, 1640, 34, 0, 0}, {O_HIDE, 1212, 0, 74, 0, 0, 0}, {O_HIDE, 1398, 0, 74, 0, 0, 0}, {O_HIDE, 1576, 0, 74, 0, 0, 0}, {O_CRATE, 1706, 0, 0, 0, 0, 0},
+    {O_LEVER, 2330, 0, 1, 0, 0, 2}, {O_DOOR, 2700, 166, 96, 0, 2, 0}, {O_CARVE, 2240, 0, 0, 0, 0, 0}};
+static const box_t RB_B2[] = {{352, 226, 126, 6, B_DECK}, {700, 154, 48, 120, B_STONE}, {2036, 186, 54, 6, B_DECK}, {2676, -26, 48, 96, B_STONE}};
+static const int16_t RB_S[] = {60, 1000, 1700, 2170};
+static const tip_t RB_T[] = {
+    {0, 1, "THE WEIR HAS A GATE", "DOWN IN THE DARK", "A LEVER ON THE RIVERBED", "BACK UNDER THE PIER"}, {960, 0, "IT SEES WHAT STANDS", "IT CAN'T SEE INTO LEAVES", "DUCK IN THE BIG LEAVES", "GO WHEN IT TURNS AWAY"},
+    {1660, 0, "THE BANK IS TOO HIGH", "WHAT FLOATS?", "PUSH THE CRATE IN, SWIM IT", "OVER, CLIMB THE DECK"}, {2120, 2, "THE STONE HAS A LEVER", "LOOK AROUND", "PULL THE LEVER", "ON THE HIGH BANK"}};
+static const look_t RB_L[] = {{340, 960, 48}, {960, 1720, 44}, {1720, 2140, 41}, {2560, 2760, 50}};
+
+/* ---- the Old Mill: plates, crates, lifts; two weights for one door; and somebody tall on the ground floor */
+static const box_t MI_B[] = {{644, 168, 70, 6, B_DECK}, {800, 106, 48, 120, B_STONE}, {1160, 138, 142, 6, B_DECK}, {1436, -38, 48, 168, B_STONE}, {1744, 70, 240, 24, B_STONE}, {2176, -38, 48, 168, B_STONE}};
+static const odef_t MI_O[] = {
+    {O_PLATE, 470, 0, 0, 0, 0, 1}, {O_CRATE, 590, 0, 0, 0, 0, 0}, {O_LIFT, 762, 224, 104, 58, 1, 0},
+    {O_PLATE, 960, 0, 0, 0, 0, 2}, {O_PLATE, 1366, 0, 0, 0, 0, 4}, {O_CRATE, 1070, 0, 0, 0, 0, 0}, {O_CRATE, 1236, 138, 0, 0, 0, 0}, {O_DOOR, 1460, 226, 96, 0, 6, 0}, {O_CARVE, 1184, 138, 1, 0, 0, 0},
+    {O_LEVER, 1612, 0, 0, 0, 0, 8}, {O_LIFT, 1712, 224, 70, 58, 8, 0}, {O_CRATE, 1880, 70, 0, 0, 0, 0}, {O_PLATE, 2090, 0, 0, 0, 0, 16}, {O_DOOR, 2200, 226, 96, 0, 16, 0},
+    {O_TALL, 1640, 226, 2130, 36, 0, 0}, {O_HIDE, 1636, 0, 74, 0, 0, 0}, {O_HIDE, 1850, 0, 74, 0, 0, 0}, {O_HIDE, 2020, 0, 74, 0, 0, 0}};
+static const int16_t MI_S[] = {60, 880, 1510, 2260};
+static const tip_t MI_T[] = {
+    {0, 1, "THE LIFT GOES UP", "ONLY WITH WEIGHT ON THE PLATE", "CRATE ON THE PLATE, THEN UP", "BY THE DECK TO THE LIFT"}, {850, 6, "TWO PLATES, ONE DOOR", "ONE CRATE IS ABOVE YOU", "STAND ON THE LOW CRATE, CLIMB,", "PUSH THE OTHER ONE DOWN"},
+    {1480, 16, "THE LEVER MOVES THE LIFT", "WHAT IS UP THERE?", "RIDE UP, PUSH THE CRATE OFF,", "THEN ON TO THE PLATE"}, {2210, 0, "THE ROAD GOES ON", "EAST", "WALK ON", "EAST"}};
+static const look_t MI_L[] = {{420, 860, 44}, {860, 1440, 42}, {1480, 2240, 40}};
+
+/* ---- the Hollow: a tree that keeps a sound; flowers that each know one note; a stone that sings */
+static const box_t HO_B[] = {{1876, -38, 48, 168, B_STONE}};
+static const odef_t HO_O[] = {
+    {O_TREE, 440, 0, 0, 0, 0, 0}, {O_TALL, 560, 226, 1080, 40, 0, 0}, {O_HIDE, 660, 0, 74, 0, 0, 0}, {O_HIDE, 980, 0, 74, 0, 0, 0},
+    {O_ECHO, 1740, 0, 1, 0, 0, 1}, {O_DOOR, 1900, 226, 96, 0, 1, 0}, {O_CARVE, 1640, 0, 4, 0, 0, 0},
+    {O_TREE, 1990, 0, 0, 0, 0, 0}, {O_CRATE, 2120, 0, 0, 0, 0, 0}, {O_TALL, 2190, 226, 2540, 42, 0, 0}, {O_HIDE, 2062, 0, 74, 0, 0, 0}, {O_HIDE, 2260, 0, 74, 0, 0, 0}, {O_HIDE, 2440, 0, 74, 0, 0, 0}};
+static const poddef_t HO_P[] = {{1298, 228, 0, 40}, {1386, 220, 3, 40}, {1474, 226, 2, 40}};
+static const int16_t HO_S[] = {60, 1190, 1600, 1950, 2640};
+static const tip_t HO_T[] = {
+    {0, 0, "IT COMES TO A SOUND", "WHAT ELSE CAN MAKE ONE?", "HUM INTO THE HOLLOW TREE,", "THEN HIDE AND LET IT PASS"}, {1120, 0, "EACH FLOWER KNOWS ONE NOTE", "ITS LIGHT SHOWS HOW HIGH", "HUM D, THEN A, THEN G", "JUMP BETWEEN THEM"},
+    {1560, 1, "THE STONE SINGS", "SING IT BACK", "HUM A, G, F, D", "ONE AFTER THE OTHER"}, {1920, 0, "THE CLIFF NEEDS A STEP", "AND SOMEBODY IS IN THE WAY", "TREE FIRST, THEN PUSH THE", "CRATE TO THE CLIFF"}};
+static const look_t HO_L[] = {{380, 1120, 42}, {1120, 1560, 41}, {1560, 1900, 56}, {1950, 2700, 41}};
+
+/* ---- the Canopy: vines, flowers, a long song, and the first Voice */
+static const odef_t CA_O[] = {{O_CARVE, 720, 0, 2, 0, 0, 0}, {O_ECHO, 1390, 0, 2, 0, 0, 1}, {O_LIFT, 1500, 224, 131, 56, 0x8001, 0}, {O_CARVE, 1700, 0, 3, 0, 0, 0}};
+static const poddef_t CA_P[] = {{934, 168, 0, 40}, {1166, 206, 3, 60}};
+static const vine_t CA_V[] = {{350, -96, 290, 120}, {472, -110, 290, 120}, {1046, -120, 270, 110}};
+static const int16_t CA_S[] = {60, 700, 1330, 1620};
+static const tip_t CA_T[] = {
+    {0, 0, "ONE VINE IS NOT ENOUGH", "", "SWING HIGH ON THE FIRST,", "JUMP TO THE SECOND"}, {600, 0, "A FLOWER, A VINE, A FLOWER", "WHICH NOTES?", "HUM D. SWING. HUM A", "BEFORE YOU LET GO"}, {1250, 1, "A LONGER SONG", "LISTEN TO THE STONE", "HUM D, F, G, A, C", "THEN TAKE THE LIFT"}, {1540, 0, "A GREAT HORN, JAMMED", "", "HOLD THE KEY NEXT TO JUMP", "AT THE WEDGE"}};
+static const look_t CA_L[] = {{180, 640, 37}, {780, 1290, 37}, {1290, 1560, 52}};
+
+/* ---- the Sunken Court: water that lifts a crate, a stone whose song calls somebody, and one crate too few */
+static const box_t CO_B[] = {{700, 154, 48, 168, B_STONE}, {1236, -38, 48, 168, B_STONE}, {1856, -38, 48, 168, B_STONE}, {2146, 166, 66, 6, B_DECK}, {2304, 106, 96, 24, B_STONE}, {2596, -38, 48, 168, B_STONE}};
+static const odef_t CO_O[] = {
+    {O_WHEEL, 230, 0, 290, 230, 0, 0}, {O_CRATE, 520, 300, 0, 0, 0, 0}, {O_LEVER, 990, 320, 1, 0, 0, 1}, {O_DOOR, 1260, 226, 96, 0, 1, 0}, {O_CARVE, 860, 320, 6, 0, 0, 0},
+    {O_TREE, 1344, 0, 0, 0, 0, 0}, {O_TALL, 1420, 226, 1800, 38, 0, 0}, {O_HIDE, 1460, 0, 74, 0, 0, 0}, {O_HIDE, 1740, 0, 74, 0, 0, 0}, {O_ECHO, 1630, 0, 3, 0, 0, 2}, {O_DOOR, 1880, 226, 96, 0, 2, 0},
+    {O_PLATE, 2010, 0, 0, 0, 0, 4}, {O_CRATE, 2100, 0, 0, 0, 0, 0}, {O_LIFT, 2268, 224, 106, 58, 4, 0}, {O_CRATE, 2352, 106, 0, 0, 0, 0}, {O_PLATE, 2500, 0, 0, 0, 0, 8}, {O_DOOR, 2620, 226, 96, 0, 12, 0}, {O_CARVE, 2760, 0, 7, 0, 0, 0}};
+static const int16_t CO_S[] = {60, 1190, 1300, 1930, 2680};
+static const tip_t CO_T[] = {
+    {0, 1, "WATER LIFTS WHAT FLOATS", "THE WHEEL MOVES THE WATER", "RAISE IT, SWIM THE CRATE TO", "THE WALL. LEVER BEYOND, BELOW"}, {1280, 2, "ITS SONG CALLS THE TALL ONE", "KEEP IT BUSY ELSEWHERE", "HUM IN THE TREE, THEN SING", "D, A, F, C TO THE STONE"},
+    {1900, 12, "TWO PLATES AGAIN", "ONE CRATE IS ON THE LEDGE", "CRATE ON THE LEFT PLATE, UP BY", "DECK AND LIFT, PUSH IT OFF"}, {2630, 0, "THE TEMPLE IS CLOSE", "", "WALK ON", "EAST"}};
+static const look_t CO_L[] = {{160, 1160, 42}, {1290, 1880, 42}, {1920, 2640, 41}};
+
+#define ARR(a) a, sizeof a / sizeof a[0]
+static const room_t ROOMS[5] = {
+    {"THE REED BEDS", "012]----abefab++++[01B2A30]----efb++++++++[012Cd01", 1, 0, 246, 0, ARR(RB_B2), ARR(RB_O), 0, 0, 0, 0, ARR(RB_S), ARR(RB_T), ARR(RB_L)},
+    {"THE OLD MILL", "0123AB01C2D310B2A3C0121D20", 1, 0, 0, 0, ARR(MI_B), ARR(MI_O), 0, 0, 0, 0, ARR(MI_S), ARR(MI_T), ARR(MI_L)},
+    {"THE HOLLOW", "012A3B0C1D20]   [0B13A2D0C1++++[012", 2, 1, 0, 0, ARR(HO_B), ARR(HO_O), ARR(HO_P), 0, 0, ARR(HO_S), ARR(HO_T), ARR(HO_L)},
+    {"THE CANOPY", "01]   +++[0]    ---[1]++++[0123A1", 2, 1, 0, 2050, 0, 0, ARR(CA_O), ARR(CA_P), ARR(CA_V), ARR(CA_S), ARR(CA_T), ARR(CA_L)},
+    {"THE SUNKEN COURT", "012]----abefabef++++[0B13A2D0C10B2A3C01", 3, 2, 290, 0, ARR(CO_B), ARR(CO_O), 0, 0, 0, 0, ARR(CO_S), ARR(CO_T), ARR(CO_L)}};
+#define ROOM (&ROOMS[place - 3])
+
+static struct { uint8_t s, flip; int16_t y; } pc_[48];
+static int npc;
+static void room_ground(const char *s)
+{
+    int base = 226;
+    npc = 0;
+    for (; *s && npc < 48; s++) {
+        static const char F[] = "0123ABCD", W[] = "abef";
+        int k, id = -1, fl = 0, y = base;
+        if (*s == '+') { base -= 24; continue; }
+        if (*s == '-') { base += 24; continue; }
+        for (k = 0; k < 8; k++) if (*s == F[k]) { id = k & 3; fl = k > 3; }
+        for (k = 0; k < 4; k++) if (*s == W[k]) { id = 6 + (k & 1); fl = k > 1; }
+        if (*s == 'u') { id = 4; base -= 36; y = base; } else if (*s == 'd') { id = 4; fl = 1; base += 36; }
+        else if (*s == 'y') { id = 8; base -= 36; y = base; } else if (*s == 'h') { id = 8; fl = 1; base += 36; }
+        else if (*s == '[') id = 5; else if (*s == ']') { id = 5; fl = 1; } else if (*s == '(') id = 9; else if (*s == ')') { id = 9; fl = 1; }
+        pc_[npc].s = (uint8_t)(id < 0 ? 255 : id); pc_[npc].flip = (uint8_t)fl; pc_[npc].y = (int16_t)y; npc++;
+    }
+}
+static float room_at(float x)            /* the ground there; 600: none */
+{
+    int i = (int)x / KIT_W, c = ((int)x % KIT_W) >> 1;
+    if (i < 0 || i >= npc || pc_[i].s == 255) return 600.0f;
+    return (float)(pc_[i].y + KIT_WALK[pc_[i].s][pc_[i].flip ? KIT_W / 2 - 1 - c : c]);
+}
+static void room_earth(float cx, float cy)
+{
+    int i = cx > 80.0f ? (int)(cx - 80.0f) / KIT_W : 0, n = i + 5;
+    for (; i < npc && i <= n; i++) {
+        int id = pc_[i].s, cl = id == 5 || id == 9;
+        float x = (float)(i * KIT_W), y = (float)(pc_[i].y - KIT_0);
+        if (id == 255) continue;
+        flat_fill(x - cx + (cl && !pc_[i].flip ? 8.0f : 0.0f), x + (float)KIT_W - cx - (cl && pc_[i].flip ? 8.0f : 0.0f), y + (float)KIT_H - 1.0f - cy, 2 << 5 | 2);
+        stamp(S_KIT0 + id, x - (cl && !pc_[i].flip ? 8.0f : 0.0f) - cx, y - cy, L_PLAY, pc_[i].flip, 0);
+    }
+}

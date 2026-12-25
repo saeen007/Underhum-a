@@ -106,10 +106,11 @@ static void plank(float x0, float x1, float y, float cx, float cy)           /* 
 }
 
 /* under the surface: wy the screen's row of it */
+#define GOLD_WATER (place == 2 || place == 7)
 static col_t deep_col(float d)           /* the water's own colour, d below the surface */
 {
     float k = fm_clampf(d * (1.0f / 190.0f), 0.0f, 1.0f);
-    col_t a = place == 2 ? (col_t){58, 128, 112} : V.still ? (col_t){20, 52, 78} : (col_t){34, 92, 116}, b = place == 2 ? (col_t){6, 46, 58} : V.still ? (col_t){2, 10, 26} : (col_t){4, 24, 48};
+    col_t a = GOLD_WATER ? (col_t){58, 128, 112} : V.still ? (col_t){20, 52, 78} : (col_t){34, 92, 116}, b = GOLD_WATER ? (col_t){6, 46, 58} : V.still ? (col_t){2, 10, 26} : (col_t){4, 24, 48};
     k = 1.0f - (1.0f - k) * (1.0f - k);
     return cmix(a, b, k);
 }
@@ -118,7 +119,7 @@ static void fish_draw(float cx, float cy)
     int k;
     for (k = 0; k < NFISH; k++) {
         float x_ = V.fx[k] - cx, y_ = V.fy[k] - cy, d = V.fv[k] > 0.0f ? 1.0f : -1.0f;
-        uint16_t c = c565(cmix(deep_col(V.fy[k] - 234.0f), (col_t){250, 190, 130}, V.still ? 0.25f : place == 2 ? 0.75f : 0.5f));
+        uint16_t c = c565(cmix(deep_col(V.fy[k] - 234.0f), (col_t){250, 190, 130}, V.still ? 0.25f : GOLD_WATER ? 0.75f : 0.5f));
         if (x_ < -80.0f || x_ > 320.0f) continue;
         limb(x_ + d * 2.5f, y_, 1.7f, x_ - d * 2.0f, y_, 0.9f, c, c); limb(x_ - d * 3.0f, y_, 0.5f, x_ - d * 5.0f, y_ + 1.8f * fm_sinf(draw_t * 11.0f + (float)k), 1.3f, c, c);
     }
@@ -136,7 +137,7 @@ static void under_back(int wy, float cx, float cy)
     /* light from the windows, down through the water: gold until the hum stops, then only a little of the sky */
     {
         static const float BB[2][5][3] = {{{610, 24, 0.7f}, {700, 15, 0.5f}, {808, 34, 1.0f}, {960, 16, 0.45f}, {1090, 20, 0.5f}}, {{600, 44, 0.9f}, {760, 26, 0.7f}, {1320, 34, 0.7f}, {1850, 46, 0.9f}, {2020, 60, 1.0f}}};
-        const float (*B)[3] = BB[place == 2];
+        const float (*B)[3] = BB[GOLD_WATER];
         uint32_t cs = V.still ? spread(RGB(120, 160, 190)) : spread(RGB(255, 214, 140));
         for (k = 0; k < 5; k++)
             for (y = by0; y < by1; y++) {
@@ -152,7 +153,7 @@ static void under_back(int wy, float cx, float cy)
     }
     {                                    /* a far bed and far weed, slower than the near ones */
         static const int16_t K[8][3] = {{60, 0, 0}, {150, 1, 1}, {230, 0, 0}, {330, 1, 1}, {410, 0, 1}, {500, 1, 0}, {590, 0, 0}, {680, 0, 1}};
-        float px = place == 2 ? cx * 0.5f - fm_floorf(cx * 0.5f / 700.0f) * 700.0f : cx * 0.5f, py = (cy - 62.0f) * 0.62f;
+        float px = GOLD_WATER ? cx * 0.5f - fm_floorf(cx * 0.5f / 700.0f) * 700.0f : cx * 0.5f, py = (cy - 62.0f) * 0.62f;
         for (k = 0; k < 8; k++) {
             sway_t w = {5.0f, (float)k, 0, 0.0f};
             stamp(K[k][1] ? S_KELP2 : S_KELP, (float)K[k][0] - px, (K[k][1] ? 262.0f : 220.0f) - py, L_UFAR, K[k][2], &w);
@@ -186,4 +187,4 @@ static void river_step(float dt)          /* bubbles, and the boat on the water 
     ferry.y = RIVER_Y - 6.0f + 0.9f * fm_sinf(draw_t * 1.3f) + (N.on_boat ? 1.5f : 0.0f);
     if (ferry.tied) ferry.x = 905.0f + 3.0f * fm_sinf(draw_t * 0.4f);
 }
-static int V_shell_held(void) { return place != 1 && V.shell; }
+static int V_shell_held(void) { return place != 1 && place != 5 && place != 6 && V.shell; }

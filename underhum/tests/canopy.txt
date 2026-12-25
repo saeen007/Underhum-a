@@ -1,0 +1,74 @@
+# UNDERHUM: the Canopy
+expect goto5 1
+wait 300
+expect place 6
+expect at200 1
+wait 200
+expect runX900 1
+expect jumpX278 1
+wait 1500
+expect rope 0
+shot ca1.png
+expect jumpX437 1
+wait 700
+expect rope 1
+shot ca2.png
+expect jumpX545 1
+wait 6000
+expect gone 0
+expect past576 1
+shot ca3.png
+# a flower, a vine, a flower
+expect at830 1
+wait 200
+key 9 down 100
+wait 700
+expect runX1500 1
+expect jumpX855 1
+wait 1100
+shot ca4.png
+expect jumpX940 1
+wait 700
+expect rope 2
+key 9 up
+key 16 down 100
+expect jumpX1064 1
+wait 700
+shot ca5.png
+expect jumpX1186 1
+wait 1500
+key 16 up
+expect gone 0
+expect past1250 1
+# five notes, the lift, the Voice
+expect at1362 1
+wait 4600
+tapkey 9
+wait 200
+tapkey 12
+wait 200
+tapkey 14
+wait 200
+tapkey 16
+wait 200
+tapkey 19
+wait 200
+wait 100
+expect sig 1
+expect toX1500 1
+wait 6500
+expect yX131 1
+expect toX1600 1
+wait 2500
+expect past1536 1
+expect at2010 1
+wait 300
+key 24 down 100
+wait 2500
+key 24 up
+expect voice 1
+wait 9000
+key 4 down 100
+wait 16000
+key 4 up
+expect place 7

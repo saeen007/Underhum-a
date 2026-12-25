@@ -1,0 +1,111 @@
+# UNDERHUM: the Sunken Court
+expect goto6 1
+wait 300
+expect place 7
+expect at230 1
+key 24 down 100
+wait 1400
+key 24 up
+wait 3600
+expect level 230
+shot co1.png
+# the crate to the wall, up from it
+expect swim470 1
+wait 300
+expect toX500 1
+wait 500
+key 24 down 100
+expect toX690 1
+wait 7500
+key 24 up
+shot co2.png
+key 26 down 100
+wait 60
+key 26 up
+wait 1400
+expect toX760 1
+wait 700
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect past700 1
+# the lever down beyond it
+expect dive960 1
+expect toX980 1
+wait 500
+key 23 down 100
+wait 700
+key 24 down 100
+wait 60
+key 24 up
+key 23 up
+wait 100
+expect sig 1
+# hum in the tree, sing to the stone: D A F C
+expect at1344 1
+expect tX6_1700 1
+wait 300
+key 9 down 100
+wait 1000
+key 9 up
+expect toX1460 1
+wait 1900
+key 23 down 100
+wait 4200
+expect hid 1
+shot co3.png
+key 23 up
+expect runX1604 1
+wait 4600
+tapkey 9
+wait 200
+tapkey 16
+wait 200
+tapkey 12
+wait 200
+tapkey 19
+wait 200
+shot co4.png
+expect os9 3
+# one crate each side
+expect at2126 1
+key 24 down 100
+expect toX2036 1
+wait 3200
+key 24 up
+expect sig 7
+wait 4000
+expect oY106_13 1
+expect toX2120 1
+wait 2000
+expect toX2190 1
+expect jumpX2128 1
+wait 2600
+expect yX166 1
+expect toX2268 1
+expect jumpX2208 1
+wait 2600
+expect yX106 1
+shot co5.png
+expect toX2320 1
+wait 1400
+key 24 down 100
+expect toX2400 1
+wait 3000
+key 24 up
+wait 1200
+expect oY226_14 1
+expect at2388 1
+key 24 down 100
+expect toX2474 1
+wait 3300
+key 24 up
+wait 300
+shot co6.png
+expect sig 15
+expect at2700 1
+key 4 down 100
+wait 7000
+key 4 up
+expect place 2

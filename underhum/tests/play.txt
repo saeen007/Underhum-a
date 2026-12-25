@@ -2,7 +2,7 @@
 wait 900
 expect state 0
 shot title.png
-turn SELECT 1
+turn SELECT 3
 tap PLAY
 wait 700
 expect state 1
@@ -157,18 +157,20 @@ wait 1100
 key 5 up
 expect gone 0
 expect past1966 1
-# to the Voice
+# the stone that sings: D, G, A, and its door
 wait 2600
 key 4 up
-expect at2122 1
-expect past2110 1
+expect at2096 1
+wait 3400
+tapkey 9
 wait 300
-shot voice.png
-key 24 down 100
+tapkey 14
+wait 300
+tapkey 16
 wait 2600
-key 24 up
-expect voice 1
-wait 5500
-shot song.png
+expect sig 1
+key 4 down 100
+wait 4200
+key 4 up
 wait 2500
-shot end.png
+expect place 5

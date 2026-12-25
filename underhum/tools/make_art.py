@@ -442,6 +442,96 @@ skey = [(0,186),(110,190),(250,185),(318,189),(520,292),(640,372),(760,390),(899
 swalk = shape(skey, SW)
 SG = ground(SW, SH, swalk, [], ((2200, 152, [(2, 2), (-7, 40), (-3, 80), (-10, 126)], 9), (2212, 152, [(0, 6), (4, 40), (-3, 90)], 6)), wet=205)
 
+# ================================================================== the kit: ground in pieces that fit each other
+KW, KH, K0 = 96, 176, 30                                            # a piece; its surface is K0 down at the edges
+def kit(kind, seed):
+    """F flat, U a slope up to the right (36), C a cliff on the left. Lower case: the bed of a river. Every edge is the same and
+    is its own mirror image, so any piece fits any other, turned round or not"""
+    wet = kind.islower(); K = kind.upper(); W_ = KW; pad = 40; w = W_ + 2 * pad; h = KH; x = np.arange(w) - pad
+    rs = np.random.default_rng(seed)
+    dy = {'F': 0, 'U': -36, 'C': 0}[K]
+    t = np.clip((x - 8) / (W_ - 16.), 0, 1); sl = dy * (t * t * (3 - 2 * t))
+    bump = np.interp(x, np.linspace(0, W_, 7), [0, *(rs.uniform(-3.2, 3.2, 5) if K == 'F' else rs.uniform(-1, 1, 5)), 0]); bump = ndi.gaussian_filter1d(bump, 5) * np.clip(np.minimum(x, W_ - x) / 14., 0, 1)
+    top = K0 + (36 if K == 'U' else 0) + sl + bump
+    yy, xx = np.mgrid[0:h, 0:w]; X = xx - pad
+    solid = yy >= top
+    if K == 'C': solid &= X >= 3 + 2.5 * np.sin(yy / 6.) + 2 * np.sin(yy / 2.7 + 1)
+    d0 = ndi.distance_transform_edt(np.pad(solid, 60, mode='edge'))[60:-60, 60:-60]
+    # fields: the piece's own, melting into the common edge
+    ew = 16.; we = np.clip(np.minimum(X, W_ - X) / ew, 0, 1); we = we * we * (3 - 2 * we)
+    if K == 'C': we = np.where(X < W_ / 2, 1, we)
+    rel = (yy - top + 40).astype(int).clip(0, h - 1); near = np.abs(np.where(X < W_ / 2, X, W_ - X)).astype(int).clip(0, 79)
+    def fld(sx, sy, k):
+        own = noise(h + 80, w, sx, sy, seed * 10 + k)[yy, xx]; ed = noise(h + 80, 80, sx, sy, 900 + k + (50 if wet else 0))[rel, near]
+        return own * we + ed * (1 - we)
+    n1, n2, n3 = fld(26, 9, 1), fld(9, 7, 2), fld(60, 40, 3)
+    gy_, gx = np.gradient(ndi.gaussian_filter(d0, 3)); up = np.clip(gy_, 0, 1); right = np.clip(np.abs(gx), 0, 1) if K == 'C' else np.clip(-gx, 0, 1) * we
+    d = d0; s_ = solid; thick = 6 + 13 * n1 * up + 4 * n2
+    moss = np.clip((thick * np.clip(up * 1.5 - .35, 0, 1) - d) / 1.5, 0, 1)
+    # stones: the edge's are shared, and mirrored about it
+    er = np.random.default_rng(77 + wet); base = er.random((26, 2)) * (18, h + 20); cells = []
+    for cx_, cy_ in base:
+        for bx, tp in ((0, K0 + (36 if K == 'U' else 0)), (W_, K0 + (36 if K == 'U' else 0) + dy)):
+            for sg in (1, -1): cells.append((bx + sg * (cx_ + 2), cy_ - 10 + tp - K0))
+    for cx_, cy_ in rs.random((70, 2)) * (W_ - 40, h + 20): cells.append((20 + cx_, cy_ - 10))
+    from scipy.spatial import cKDTree
+    q = np.stack([X.ravel(), yy.ravel() * 1.35], 1); dd, _ = cKDTree(np.array(cells) * (1, 1.35)).query(q, k=2)
+    crack = np.clip((dd[:, 1] - dd[:, 0]).reshape(h, w) / 5, 0, 1); crack = crack + (1 - crack) * np.clip((d - 30) / 24, 0, 1)
+    rock = .52 * np.exp(-d / 26) * (.55 + .6 * right + .3 * up) + (n2 - .5) * .28 * np.exp(-d / 30) + .05 + .10 * (n3 - .4) * np.exp(-d / 60)
+    rock = np.where(d > 56, .05, rock * (.45 + .55 * crack))
+    A = Art(w, h); A.put(s_.astype(np.float32), ROCK, np.clip(rock, .04, 1).astype(np.float32))
+    if wet:
+        sand = np.clip((7 + 9 * n1 - d) / 2, 0, 1); A.put((sand * s_).astype(np.float32), ROCK, np.clip(.78 - d * .035 + (n2 - .5) * .4, 0, 1).astype(np.float32))
+        A.put((np.clip(n1 * 2.4 - 1.3, 0, 1) * sand * s_).astype(np.float32), MOSS, (.3 + .5 * n2).astype(np.float32))
+    else:
+        A.put((moss * s_).astype(np.float32), MOSS, np.clip(1.02 - d / thick * .62 + (n2 - .5) * .7, .12, 1).astype(np.float32))
+        def dabs(rr, x0, x1, n, mirror):
+            for g in range(5):
+                L = [(rr.uniform(x0, x1), rr.gauss(0, .55), rr.uniform(4, 8.5)) for _ in range(n)]
+                def dr(c):
+                    for px, an, l in L:
+                        for sx, qx, qa in ((1, px, an),) if not mirror else ((1, px, an), (1, -px, -an), (1, W_ + px, an), (1, W_ - px, -an)):
+                            i_ = int(qx + pad)
+                            if 0 <= i_ < w and (K != 'C' or qx > 3): leaf(c, qx + pad, top[i_] + 3 - g * .3, -math.pi / 2 + qa, l, 1.35)
+                A.fill(dr, MOSS, .42 + .14 * g)
+        dabs(random.Random(seed), 9, W_ - 9, 52, False); dabs(random.Random(5), 0, 9, 6, True)
+    A.sh = np.where(d > 20, np.round(A.sh * 11) / 11, A.sh)
+    if K == 'C':                                                    # a root over the edge
+        tube(A, [(pad + 8, K0 + 4), (pad + 1, K0 + 30), (pad + 5, K0 + 62), (pad - 3, K0 + 96)], 7, 3, BARK, .2, .85, seed, moss=.35)
+    lp = 8 if K == 'C' else 0                                       # a cliff's root hangs out a little
+    B = Art(W_ + lp, h); sl_ = np.s_[:, pad - lp:pad + W_]; B.mat, B.sh, B.a = A.mat[sl_], A.sh[sl_], A.a[sl_]
+    return B, top[pad:pad + W_]
+KIT = [('F', 1), ('F', 2), ('F', 3), ('F', 4), ('U', 5), ('C', 6), ('f', 7), ('f', 8), ('u', 9), ('c', 10)]
+kitwalk = []
+for i_, (k_, sd) in enumerate(KIT):
+    B_, tp_ = kit(k_, sd); add('KIT%d' % i_, B_); kitwalk.append(tp_ - K0)
+
+# ------------------------------------------------------------------ things for the new places
+def crate():
+    A = Art(38, 36); yy, xx = np.mgrid[0:36, 0:38]; n = noise(36, 38, 16, 3, 501)
+    A.put(A.mask(lambda c: (c.rectangle(1, 1, 36, 34), c.fill())), BARK, (.62 - .010 * yy + (n - .5) * .4).astype(np.float32))
+    for y in (12, 23): A.fill(lambda c: (c.set_line_width(1), c.move_to(2, y), c.line_to(36, y), c.stroke()), BARK, .15)
+    A.fill(lambda c: (c.set_line_width(4), c.rectangle(3, 3, 32, 30), c.stroke()), BARK, .78); A.fill(lambda c: (c.set_line_width(3.4), c.move_to(5, 31), c.line_to(33, 5), c.stroke()), BARK, .88)
+    A.fill(lambda c: (c.set_line_width(1), c.rectangle(1, 1, 36, 34), c.stroke()), BARK, .12)
+    for x, y in ((4, 4), (34, 4), (4, 32), (34, 32)): A.fill(lambda c: (c.arc(x, y, 1.9, 0, 7), c.fill()), GOLD, .85)
+    return A
+add('CRATE', crate())
+def hollow():
+    """a hollow tree that keeps a sound and gives it back"""
+    A = Art(76, 128); tube(A, [(38, 134), (35, 80), (42, 34), (38, 8)], 46, 34, BARK, .12, .8, 511, moss=.5)
+    for k in (-1, 1): tube(A, [(38 + k * 34, 132), (38 + k * 20, 116), (38 + k * 12, 92)], 13, 5, BARK, .15, .7, 512 + k, moss=.4)
+    A.fill(lambda c: (c.save(), c.translate(37, 76), c.scale(11, 21), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), BARK, .95); A.fill(lambda c: (c.save(), c.translate(37.6, 77), c.scale(8.4, 18), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), INK, .08)
+    A.fill(lambda c: (c.set_line_width(1.2), c.save(), c.translate(37, 76), c.scale(12.5, 23), c.arc(0, 0, 1, 0, 7), c.restore(), c.stroke()), GOLD, .7)
+    clump(A, 34, 10, 20, 7, 50, 6, .25, .95, random.Random(5), MOSS); return A
+add('HOLLOW', hollow())
+def echo():
+    """a listening stone: five rings, low to high"""
+    A = Art(44, 66); yy, xx = np.mgrid[0:66, 0:44]; n = noise(66, 44, 7, 7, 521)
+    A.put(A.mask(lambda c: (c.move_to(3, 66), c.curve_to(4, 30, 6, 8, 22, 2), c.curve_to(38, 8, 40, 30, 41, 66), c.fill())), ROCK, (.36 + .3 * xx / 44 - .002 * yy + (n - .5) * .4).astype(np.float32))
+    A.fill(lambda c: (c.set_line_width(1.2), c.move_to(9, 62), c.curve_to(9, 34, 11, 14, 22, 8), c.curve_to(33, 14, 35, 34, 35, 62), c.stroke()), ROCK, .2)
+    clump(A, 10, 63, 11, 4, 20, 5, .3, .9, random.Random(1), MOSS); clump(A, 33, 64, 10, 3, 16, 5, .3, .9, random.Random(2), MOSS); return A
+add('ECHO', echo())
+
 # ================================================================== packing
 def pack(A):
     """a row: tokens. 00 skip n, 01 n pixels follow, 10 n (pixel, alpha) pairs, 11 one pixel n times; n = low 6 bits + 1"""
@@ -493,6 +583,7 @@ def main():
         f.write('/* the ground a foot can feel, every 2 pixels; 400: none (the jungle\'s deep water) */\n')
         for nm, v, lim in (('WALK_GREEN', walk, 250), ('WALK_VILLAGE', vwalk, 9999), ('WALK_STEPS', swalk, 9999)):
             f.write('#define %s_W %d\nstatic const uint16_t %s[%d] = {%s};\n' % (nm, len(v), nm, len(v) // 2, ','.join(str(int(400 if q > lim else round(q))) for q in v[::2])))
+        f.write('#define KIT_W %d\n#define KIT_H %d\n#define KIT_0 %d\nstatic const int8_t KIT_WALK[%d][%d] = {%s};\n' % (KW, KH, K0, len(KIT), KW // 2, ','.join('{' + ','.join(str(int(round(q))) for q in t[::2]) + '}' for t in kitwalk)))
         f.write('static const uint8_t STAMP_DATA[%d] = {\n' % len(data))
         for i in range(0, len(data), 32): f.write(','.join(map(str, data[i:i + 32])) + ',\n')
         f.write('};\n')
@@ -508,5 +599,9 @@ def main():
     for n, A in stamps[::-1]:
         if X + A.w > 1300: X = 0; Y += rowh + 4; rowh = 0
         im = img(A)[:max(0, 900 - Y)]; sheet[Y:Y + im.shape[0], X:X + A.w] = im; X += A.w + 4; rowh = max(rowh, A.h)
+    row = np.zeros((KH, KW * 14, 3)); x_ = 0
+    for i_, fl in ((0, 0), (1, 0), (2, 1), (3, 0), (0, 1), (2, 0), (1, 1), (3, 1), (6, 0), (7, 0), (6, 1), (7, 1)):
+        im = img(dict(stamps)['KIT%d' % i_]); row[:, x_:x_ + KW] = im[:, ::-1] if fl else im; x_ += KW
+    Image.fromarray(np.clip(row, 0, 255).astype(np.uint8)).save('/tmp/kit.png')
     Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save('/tmp/sheet.png'); Image.fromarray(np.clip(img(VG), 0, 255).astype(np.uint8)).save('/tmp/ground.png'); Image.fromarray(np.clip(img(SG), 0, 255).astype(np.uint8)).save('/tmp/ground2.png')
 main()

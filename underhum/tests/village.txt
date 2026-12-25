@@ -82,6 +82,6 @@ shot w7.png
 wait 6500
 shot w8.png
 wait 3500
-expect place 1
+expect place 3
 wait 1500
 shot w9.png

@@ -1,0 +1,103 @@
+# UNDERHUM: the Old Mill
+expect goto2 1
+wait 300
+expect place 4
+# crate to the plate, up by the deck to the lift, over the wall
+expect at620 1
+key 24 down 100
+expect toX500 1
+wait 3400
+key 24 up
+wait 200
+expect sig 1
+wait 3500
+expect oY104_2 1
+expect toX600 1
+wait 5000
+expect toX690 1
+expect jumpX618 1
+wait 2600
+expect yX168 1
+expect toX762 1
+expect jumpX704 1
+wait 2600
+expect yX104 1
+shot mi1.png
+expect toX900 1
+wait 3000
+expect past860 1
+expect yX226 1
+# two plates: the low crate is a step to the loft, the high one comes down
+expect at1044 1
+key 24 down 100
+expect toX1100 1
+wait 2200
+key 24 up
+wait 200
+expect at1090 1
+expect toX1126 1
+expect jumpX1100 1
+wait 1500
+expect yX192 1
+expect toX1200 1
+expect jumpX1130 1
+wait 3000
+expect yX138 1
+shot mi2.png
+key 24 down 100
+expect toX1330 1
+wait 4500
+key 24 up
+wait 1200
+shot mi3.png
+expect oY226_6 1
+expect at1290 1
+key 24 down 100
+expect toX1340 1
+wait 2200
+key 24 up
+expect sig 5
+expect at1160 1
+key 24 down 100
+expect toX988 1
+wait 6000
+key 24 up
+expect sig 7
+wait 2500
+shot mi4.png
+# the lever, a run to the lift, the crate off the high floor, on to the plate
+expect at1590 1
+expect tX14_1700 1
+wait 100
+key 24 down 100
+wait 60
+key 24 up
+expect runX1712 1
+expect jumpX1664 1
+wait 4500
+expect yX70 1
+shot mi5.png
+expect toX1850 1
+wait 3000
+key 24 down 100
+expect toX1974 1
+wait 4500
+key 24 up
+wait 1500
+expect oY226_11 1
+shot mi6.png
+expect at1968 1
+expect tX14_1700 1
+key 24 down 100
+expect toX2064 1
+wait 3000
+key 24 up
+wait 300
+shot mi7.png
+expect sig 31
+wait 1500
+expect tX14_1700 1
+expect runX2600 1
+expect jumpX2058 1
+wait 8000
+expect place 1

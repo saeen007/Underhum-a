@@ -1,0 +1,101 @@
+# UNDERHUM: the Hollow
+expect goto4 1
+wait 300
+expect place 5
+# hum into the tree when it is far, hide, let it pass
+expect at438 1
+expect tX1_1000 1
+wait 200
+key 9 down 100
+wait 1300
+key 9 up
+expect runX660 1
+wait 2300
+key 23 down 100
+wait 300
+expect hid 1
+shot ho1.png
+wait 5200
+key 23 up
+expect runX1200 1
+wait 5500
+expect past1090 1
+shot ho2.png
+# flowers: D, A, G
+expect at1200 1
+wait 300
+key 9 down 100
+wait 700
+expect pod 10
+key 9 up
+expect toX1296 1
+expect jumpX1236 1
+wait 1700
+key 16 down 100
+wait 900
+shot ho3.png
+expect toX1386 1
+expect jumpX1322 1
+wait 1300
+key 16 up
+key 14 down 100
+wait 900
+expect toX1474 1
+expect jumpX1410 1
+wait 1500
+key 14 up
+expect toX1570 1
+expect jumpX1498 1
+wait 2500
+expect gone 0
+expect past1540 1
+# the stone: A G F D
+expect at1712 1
+wait 3800
+shot ho4.png
+tapkey 16
+wait 200
+tapkey 14
+wait 200
+tapkey 12
+wait 200
+tapkey 9
+wait 200
+wait 300
+expect sig 1
+expect toX1960 1
+wait 6500
+expect past1940 1
+# the crate to the cliff, while it listens at the tree
+expect at1980 1
+expect tX9_2500 1
+wait 200
+key 9 down 100
+wait 1000
+key 9 up
+expect toX2062 1
+wait 2200
+key 23 down 100
+wait 5000
+expect hid 1
+key 23 up
+expect toX2094 1
+wait 900
+key 24 down 100
+shot ho5.png
+expect toX2570 1
+wait 13000
+key 24 up
+shot ho6.png
+expect toX2700 1
+wait 100
+expect jumpX2540 1
+wait 900
+expect jumpX2574 1
+wait 4500
+shot ho7.png
+expect past2620 1
+wait 5000
+expect runX3300 1
+wait 7000
+expect place 6

@@ -1,0 +1,324 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * UNDERHUM: the things puzzles are made of, for any place: stone boxes and decks, crates, plates, levers, doors, lifts, listening
+ * stones, hollow trees, hiding places, and the Tall Ones who walk between them. A place is a list of them (rooms.h).
+ * They talk by sixteen signals: a plate, a lever or a stone sets bits; a door or a lift waits for bits. */
+enum { O_CRATE, O_PLATE, O_LEVER, O_DOOR, O_LIFT, O_ECHO, O_TREE, O_TALL, O_CARVE, O_WHEEL, O_HIDE };
+enum { B_STONE, B_DECK };
+typedef struct { int16_t x, y, w, h; uint8_t kind; } box_t;                  /* h in pixels, 24 a course; a deck is only a floor */
+typedef struct { uint8_t t; int16_t x, y, a, b; uint16_t in, out; } odef_t;
+#define NOBJ 20
+static const box_t *bx_; static int nbx;
+static const odef_t *od_; static int nod;
+static struct { float x, y, vx, vy, k, t, hx; int on, st; } ob[NOBJ];
+static uint32_t sig_;                    /* the signals now */
+static float kill_y = 380.0f, room_low = 62.0f;
+static uint32_t g_keys;                  /* the keys held now */
+static int caught, carved_new = -1;
+static uint16_t found;                   /* the carvings seen, kept */
+static const uint8_t HUMK[5] = {9, 12, 14, 16, 19};
+static const uint8_t TUNES[4][6] = {{3, 0, 2, 3, 0, 0}, {4, 3, 2, 1, 0, 0}, {5, 0, 1, 2, 3, 4}, {4, 0, 3, 1, 4, 0}};
+#define CR_W 18.0f
+#define CR_H 34.0f
+
+static float obj_y(int i) { return od_[i].y ? (float)od_[i].y : ground((float)od_[i].x); }
+static void things_set(const box_t *b, int n, const odef_t *o, int m)
+{
+    bx_ = b; nbx = n; od_ = o; nod = m > NOBJ ? NOBJ : m; sig_ = 0; held_now = -1; caught = 0; carved_new = -1;
+    for (int i = 0; i < nod; i++) {
+        ob[i].x = (float)o[i].x; ob[i].y = obj_y(i); ob[i].vx = ob[i].vy = ob[i].k = ob[i].t = 0.0f; ob[i].on = 0; ob[i].st = 0; ob[i].hx = 0.0f;
+        if (o[i].t == O_TALL) ob[i].vx = 1.0f;
+    }
+}
+static float door_low(int i) { return ob[i].y - (float)od_[i].a * ob[i].k; }  /* where its foot is now */
+
+/* is there stone (or a door, or a crate) at x between top and bot? skip: the crate that asks */
+static int thing_block(float x, float top, float bot, int crates, int skip)
+{
+    int i;
+    for (i = 0; i < nbx; i++) if (bx_[i].kind == B_STONE && x > (float)bx_[i].x && x < (float)(bx_[i].x + bx_[i].w) && bot > (float)bx_[i].y && top < (float)(bx_[i].y + bx_[i].h)) return 1;
+    for (i = 0; i < nod; i++) {
+        if (od_[i].t == O_DOOR && fm_fabsf(x - ob[i].x) < 11.0f && bot > door_low(i) - (float)od_[i].a && top < door_low(i)) return 1;
+        if (crates && od_[i].t == O_CRATE && i != skip && fm_fabsf(x - ob[i].x) < CR_W - 1.0f && bot > ob[i].y - CR_H && top < ob[i].y) return 1;
+    }
+    return 0;
+}
+/* the highest floor at x that is not above y - 7 */
+static float thing_floor(float x, float y, float g_, int skip)
+{
+    int i;
+    for (i = 0; i < nbx; i++) if (x > (float)bx_[i].x && x < (float)(bx_[i].x + bx_[i].w) && y <= (float)bx_[i].y + 7.0f && (float)bx_[i].y < g_) g_ = (float)bx_[i].y;
+    for (i = 0; i < nod; i++) {
+        if (od_[i].t == O_CRATE && i != skip && fm_fabsf(x - ob[i].x) < CR_W && y <= ob[i].y - CR_H + 7.0f && ob[i].y - CR_H < g_) g_ = ob[i].y - CR_H;
+        if (od_[i].t == O_LIFT && fm_fabsf(x - ob[i].x) < (float)od_[i].b * 0.5f && y <= ob[i].y + 7.0f && ob[i].y < g_) g_ = ob[i].y;
+    }
+    return g_;
+}
+static int thing_edge(float xx, float *ex, float *ey)                        /* the edge of something at xx, for his hands */
+{
+    float x0 = 0.0f, x1 = 0.0f, y = 0.0f;
+    int i, n = nbx + nod;
+    for (i = 0; i < n; i++) {
+        if (i < nbx) { x0 = (float)bx_[i].x; x1 = x0 + (float)bx_[i].w; y = (float)bx_[i].y; }
+        else if (od_[i - nbx].t == O_CRATE) { x0 = ob[i - nbx].x - CR_W; x1 = x0 + 2.0f * CR_W; y = ob[i - nbx].y - CR_H; }
+        else if (od_[i - nbx].t == O_LIFT) { x0 = ob[i - nbx].x - (float)od_[i - nbx].b * 0.5f; x1 = x0 + (float)od_[i - nbx].b; y = ob[i - nbx].y; }
+        else continue;
+        if (xx < x0 || xx > x1 || (N.dir > 0 ? N.x > x0 + 12.0f : N.x < x1 - 12.0f) || y > N.y - 14.0f) continue;
+        *ex = N.dir > 0 ? x0 + 1.0f : x1 - 1.0f; *ey = y;
+        if (thing_block(*ex + (float)N.dir * 8.0f, y - 30.0f, y - 2.0f, 1, -1)) continue;
+        return 1;
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------------ the crates --- */
+static float crate_floor(int i, float x, float y)
+{
+    float a = ground(x - 11.0f), b = ground(x + 11.0f), c = ground(x), f = a < b ? a : b;
+    f = c < f ? c : f;
+    a = thing_floor(x - 11.0f, y, f, i); b = thing_floor(x + 11.0f, y, f, i);
+    return a < b ? a : b;
+}
+static int crate_go(int i, float d)      /* along, if there is room */
+{
+    float nx = ob[i].x + d, e = nx + (d > 0.0f ? CR_W : -CR_W);
+    if (nx < 30.0f || nx > world_w - 40.0f || ground(e) < ob[i].y - 6.0f || thing_block(e, ob[i].y - CR_H + 1.0f, ob[i].y - 3.0f, 1, i)) return 0;
+    ob[i].x = nx; return 1;
+}
+static int crate_near(float reach)       /* a crate beside him to take hold of */
+{
+    for (int i = 0; i < nod; i++) {
+        float d = ob[i].x - N.x;
+        if (od_[i].t == O_CRATE && fm_fabsf(d) < CR_W + reach && fm_fabsf(d) > CR_W - 4.0f && fm_fabsf(N.y - ob[i].y) < 7.0f) return i;
+    }
+    return -1;
+}
+
+static float crate_x(int i) { return ob[i].x; }
+static int crate_held(int i) { return fm_fabsf(ob[i].x - N.x) < 34.0f && fm_fabsf(N.y - ob[i].y) < 8.0f; }
+static int crate_swim(float dt)          /* swimming, with a floating crate in hand */
+{
+    for (int i = 0; i < nod; i++) {
+        float d = ob[i].x - N.x, m;
+        if (od_[i].t != O_CRATE || fm_fabsf(d) > 48.0f || ob[i].y < RIVER_Y + 4.0f || ob[i].y > RIVER_Y + 24.0f) continue;
+        N.dir = d > 0.0f ? 1 : -1; m = N.vx * 0.72f * dt;
+        if (ground(N.x + m) < N.y - 9.0f || !crate_go(i, m)) { m = 0.0f; N.vx = 0.0f; }
+        N.x = ob[i].x - (float)N.dir * 29.0f; N.y += N.vy * dt; N.phase += fm_fabsf(m) * (1.0f / 26.0f);
+        return 1;
+    }
+    return 0;
+}
+
+/* ----------------------------------------------------------- a step of it --- */
+static void note(int n, float amp) { float hz = midi_hz(53.0f + (float)HUMK[n]); snd(SND_SINE, hz, amp, 420.0f, 0.0f); snd(SND_SINE, hz * 2.0f, amp * 0.35f, 300.0f, 0.0f); snd(SND_SINE, hz * 3.01f, amp * 0.12f, 160.0f, 0.0f); }
+
+static int hidden(void)                  /* down among the leaves */
+{
+    for (int i = 0; i < nod; i++) if (od_[i].t == O_HIDE && N.ducked && fm_fabsf(N.x - ob[i].x) < (float)od_[i].a * 0.5f && fm_fabsf(N.y - ob[i].y) < 24.0f) return 1;
+    return 0;
+}
+static void tall_step(int i, float dt)
+{
+    float x0 = (float)od_[i].x, x1 = (float)od_[i].a, sp_ = (float)od_[i].b, dx = N.x - ob[i].x, ad = fm_fabsf(dx), lure = 0.0f, dir = ob[i].vx > 0.0f ? 1.0f : -1.0f;
+    int k, sees, near_ = fm_fabsf(N.y - ob[i].y) < 60.0f;
+    for (k = 0; k < nod; k++) if (od_[k].t == O_TREE && ob[k].t > 0.0f && fm_fabsf(ob[k].x - ob[i].x) < 760.0f) lure = ob[k].x;
+    if (lure == 0.0f) for (k = 0; k < nod; k++) if (od_[k].t == O_ECHO && ob[k].st == 1 && fm_fabsf(ob[k].x - ob[i].x) < 240.0f) lure = ob[k].x;
+    if (lure == 0.0f && N.humming && ad < 235.0f && near_) lure = N.x;
+    sees = N.st != N_GONE && near_ && !hidden() && ((dx * dir > -8.0f && ad < 132.0f) || ad < 20.0f);
+    if (sees) for (k = 1; k < 6; k++) if (thing_block(ob[i].x + dx * (float)k / 6.0f, ob[i].y - 50.0f, ob[i].y - 34.0f, 0, -1)) { sees = 0; break; }
+    /* st: 0 it walks its way, 1 it has heard something, 2 it stands and listens there, 3 it has seen him */
+    if (sees) { if (ob[i].st != 3) { snd(SND_SINE, 349.2f, 0.16f, 260.0f, 0.0f); snd(SND_SINE, 293.7f, 0.14f, 520.0f, 0.0f); ob[i].t = 0.0f; } ob[i].st = 3; ob[i].hx = N.x; }
+    else if (ob[i].st == 3) { ob[i].t += dt; if (ob[i].t > 1.4f || hidden()) { ob[i].st = 2; ob[i].t = 2.2f; } }
+    else if (lure != 0.0f) { if (ob[i].st != 1) snd(SND_SINE, 293.7f, 0.10f, 300.0f, 0.0f); ob[i].st = 1; ob[i].hx = lure; ob[i].on = 1; }
+    if (ob[i].st == 1 && fm_fabsf(ob[i].hx - ob[i].x) < 12.0f) { ob[i].st = 2; ob[i].t = 4.2f; }
+    if (ob[i].st == 2) { ob[i].t -= dt; if (ob[i].t <= 0.0f) ob[i].st = 0; ob[i].k += dt * 0.12f; return; }
+    {
+        float want, v;
+        if (ob[i].st == 0) { if (ob[i].x > x1) dir = -1.0f; if (ob[i].x < x0) dir = 1.0f; want = dir; v = sp_; }
+        else { want = ob[i].hx > ob[i].x ? 1.0f : -1.0f; v = ob[i].st == 3 ? 88.0f : sp_ * 1.7f; }
+        ob[i].vx = want;
+        if (thing_block(ob[i].x + want * 16.0f, ob[i].y - 50.0f, ob[i].y - 10.0f, 0, -1) || ground(ob[i].x + want * 20.0f) > ob[i].y + 30.0f) { if (ob[i].st == 0) ob[i].vx = -want; else if (ob[i].st == 1) { ob[i].st = 2; ob[i].t = 3.0f; } v = 0.0f; }
+        ob[i].x += want * v * dt; ob[i].k += v * dt / 44.0f;
+    }
+    if (ob[i].st == 3 && ad < 17.0f && near_ && !hidden()) caught = 1;
+}
+static void things_step(float dt, uint32_t hit)
+{
+    int i, k, grab = (hit & K_GRAB) != 0;
+    uint32_t s = 0;
+    static float squeak;
+    squeak += dt;
+    for (i = 0; i < nod; i++) {
+        const odef_t *o = &od_[i];
+        float dx = N.x - ob[i].x;
+        int by_him = fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 16.0f;
+        switch (o->t) {
+        case O_CRATE: {
+            float f = crate_floor(i, ob[i].x, ob[i].y - 2.0f), top = RIVER_Y + 11.0f;
+            if (RIVER_Y < 900.0f && f > top + 1.0f && ob[i].y > top - 3.0f) {                     /* it floats */
+                ob[i].vy += ((top + 0.8f * fm_sinf(draw_t * 1.4f + ob[i].x) - ob[i].y) * 26.0f - ob[i].vy * 5.0f) * dt; ob[i].y += ob[i].vy * dt;
+            } else if (ob[i].y < f - 0.6f) {
+                ob[i].vy += 700.0f * dt; ob[i].y += ob[i].vy * dt;
+                if (ob[i].y >= f) { if (ob[i].vy > 70.0f) { snd(SND_NOISE, 340.0f, 0.4f, 90.0f, 0.0f); snd(SND_TRI, 82.0f, 0.3f, 130.0f, -40.0f); } ob[i].y = f; ob[i].vy = 0.0f; }
+            } else { ob[i].y = f; ob[i].vy = 0.0f; }
+            if (ob[i].y > kill_y + 60.0f) { ob[i].x = (float)o->x; ob[i].y = obj_y(i); ob[i].vy = 0.0f; if (held_now == i) held_now = -1; }
+            break; }
+        case O_PLATE: {
+            int on = N.st == N_GROUND && fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 7.0f;
+            for (k = 0; k < nod; k++) if (od_[k].t == O_CRATE && fm_fabsf(ob[k].x - ob[i].x) < 24.0f && fm_fabsf(ob[k].y - ob[i].y) < 6.0f) on = 1;
+            if (on && !ob[i].on) snd(SND_TRI, 98.0f, 0.3f, 160.0f, 0.0f);
+            if (!on && ob[i].on && !o->a) snd(SND_TRI, 74.0f, 0.2f, 160.0f, 0.0f);
+            ob[i].on = on || (o->a && ob[i].on); ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 9.0f);
+            if (ob[i].on) s |= o->out;
+            break; }
+        case O_LEVER:
+            if (grab && fm_fabsf(dx + (float)N.dir * 4.0f) < 24.0f && fm_fabsf(N.y - ob[i].y) < 22.0f && !(o->a && ob[i].on)) { ob[i].on ^= 1; snd(SND_TRI, 130.0f, 0.3f, 90.0f, 0.0f); snd(SND_NOISE, 900.0f, 0.2f, 40.0f, 0.0f); }
+            ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 8.0f);
+            if (ob[i].on) s |= o->out;
+            break;
+        case O_DOOR: {
+            float to = (sig_ & o->in) == o->in ? 1.0f : 0.0f, was = ob[i].k;
+            if (to < ob[i].k && fm_fabsf(dx) < 18.0f && fm_fabsf(N.y - ob[i].y) < 60.0f) to = ob[i].k;       /* never down on him */
+            ob[i].k = to > ob[i].k ? fm_minf(to, ob[i].k + dt * 0.55f) : fm_maxf(to, ob[i].k - dt * 0.8f);
+            if (ob[i].k != was && squeak > 0.12f) snd(SND_NOISE, 280.0f + rf() * 160.0f, 0.2f, 90.0f, 0.0f);
+            break; }
+        case O_LIFT: {
+            uint32_t in = o->in & 0x7fffu;
+            float y0 = obj_y(i), to = (sig_ & in) == in ? (float)o->a : y0, d, m = 38.0f * dt;
+            if (o->in >> 15 && to != y0 && !(N.st == N_GROUND && fm_fabsf(dx) < (float)o->b * 0.5f && fm_fabsf(N.y - ob[i].y) < 9.0f)) to = N.y > ob[i].y + 30.0f ? y0 : ob[i].y;     /* one that waits for him */
+            d = to - ob[i].y;
+            if (fm_fabsf(d) > 0.2f) { ob[i].y += d > m ? m : d < -m ? -m : d; if (squeak > 0.12f) snd(SND_TRI, 60.0f + rf() * 8.0f, 0.12f, 100.0f, 0.0f); }
+            break; }
+        case O_ECHO: {                   /* st: 0 quiet, 1 it sings, 2 it listens, 3 it is content */
+            const uint8_t *t = TUNES[o->a];
+            float ad = fm_fabsf(dx);
+            ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 1.8f);                  /* (the light of the last note) */
+            if (ob[i].st == 3) { s |= o->out; break; }
+            if (ob[i].st != 1 && ((grab && ad < 34.0f) || (ob[i].st == 0 && ad < 40.0f && ob[i].k == 0.0f && fm_fabsf(N.y - ob[i].y) < 30.0f))) { ob[i].st = 1; ob[i].t = 0.0f; ob[i].on = 0; ob[i].k = 1.0f; }
+            if (ob[i].st == 1) {
+                ob[i].t += dt;
+                if (ob[i].t > 0.4f + 0.62f * (float)ob[i].on) { if (ob[i].on < t[0]) { note(t[1 + ob[i].on], 0.34f); ob[i].vy = (float)t[1 + ob[i].on]; ob[i].hx = 1.0f; ob[i].on++; } else { ob[i].st = 2; ob[i].on = 0; } }
+            } else if (ad < 190.0f && ad > -1.0f)
+                for (k = 0; k < 5; k++) if (hit >> HUMK[k] & 1u) {
+                    ob[i].vy = (float)k; ob[i].hx = 1.0f;
+                    if (t[1 + ob[i].on] == k) { ob[i].st = 2; if (++ob[i].on >= t[0]) { ob[i].st = 3; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); } }
+                    else { ob[i].on = t[1] == k ? 1 : 0; if (!ob[i].on) snd(SND_TRI, 69.0f, 0.25f, 260.0f, -14.0f); }
+                }
+            break; }
+        case O_TREE:                     /* hum into it: it keeps the sound a while */
+            if (ob[i].t > 0.0f) { ob[i].t -= dt; ob[i].k += dt; if (ob[i].k > 1.1f) { ob[i].k = 0.0f; note((int)ob[i].hx, 0.16f + 0.02f * ob[i].t); } }
+            else if (N.humming && fm_fabsf(dx) < 34.0f && fm_fabsf(N.y - ob[i].y) < 30.0f) { ob[i].vy += dt; if (ob[i].vy > 0.7f) { ob[i].t = 8.5f; ob[i].k = 0.0f; ob[i].vy = 0.0f; for (k = 0; k < 5; k++) if (hum_note == HUMK[k]) ob[i].hx = (float)k; } }
+            else ob[i].vy = 0.0f;
+            break;
+        case O_TALL: tall_step(i, dt); break;
+        case O_CARVE:
+            if (fm_fabsf(dx) < 34.0f && fm_fabsf(N.y - ob[i].y) < 44.0f && !ob[i].on) { ob[i].on = 1; if (!(found >> o->a & 1u)) { found |= (uint16_t)(1u << o->a); carved_new = o->a; } note(2, 0.14f); note(4, 0.12f); }
+            ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 1.6f);
+            break;
+        case O_WHEEL:
+            if (by_him && (g_keys & K_GRAB) && ob[i].st == 0) { ob[i].t += dt * 0.9f; ob[i].k += dt * 3.0f; if (squeak > 0.12f) snd(SND_TRI, 95.0f + 30.0f * rf(), 0.14f, 45.0f, 0.0f); if (ob[i].t >= 1.0f) { ob[i].t = 0.0f; ob[i].st = 1; ob[i].on ^= 1; snd(SND_TRI, 65.4f, 0.4f, 700.0f, 0.0f); } }
+            else { ob[i].t = 0.0f; if (!(g_keys & K_GRAB)) ob[i].st = 0; }
+            {
+                float to = (float)(ob[i].on ? o->b : o->a), d = to - river_y, m = 24.0f * dt;
+                if (fm_fabsf(d) > 0.2f) { river_y += d > m ? m : d < -m ? -m : d; if (squeak > 0.12f) snd(SND_NOISE, 260.0f + rf() * 200.0f, 0.2f, 120.0f, 0.0f); }
+            }
+            break;
+        default: break;
+        }
+    }
+    if (squeak > 0.12f) squeak = 0.0f;
+    sig_ = s;
+}
+
+/* ------------------------------------------------------------ drawing it --- */
+static void deck(float x0, float x1, float y, float cx, float cy)            /* a wooden floor, hung or held */
+{
+    float x, w = (x1 - x0) / (float)(int)((x1 - x0) / 9.0f + 0.5f);
+    limb(x0 + 2.0f - cx, y - cy + 4.8f, 1.5f, x1 - 2.0f - cx, y - cy + 4.8f, 1.5f, RGB(38, 28, 40), RGB(84, 62, 60));
+    for (x = x0; x < x1 - 1.0f; x += w) limb(x + 1.4f - cx, y - cy + 1.7f, 1.7f, x + w - 1.6f - cx, y - cy + 1.7f, 1.7f, RGB(84, 60, 54), RGB(208, 156, 108));
+}
+static void tall_one(float x, float y, float ph, float k, int look, float d);
+static void flat_fill(float x0, float x1, float y0, int idx)                 /* dark earth from y0 down */
+{
+    int xa = (int)fm_floorf(zx(x0) + 0.5f), xb = (int)fm_floorf(zx(x1) + 0.5f), y = (int)fm_floorf(zy(y0) + 0.5f), x;
+    if (xa < 0) xa = 0;
+    if (xb > SCR) xb = SCR;
+    for (y = y < by0 ? by0 : y; y < by1; y++) {
+        int l = y >= uw_y ? L_UPLAY : L_PLAY;
+        uint16_t c = tints[l][mist_of[l][y]][idx], *o = cv_px + y * SCR;
+        for (x = xa; x < xb; x++) o[x] = c;
+    }
+}
+/* what the carvings show: a few cut lines each. Together they are the other half of the story */
+static void carving(float x, float y, int n, float lit)
+{
+    uint16_t c = c565(cmix((col_t){150, 116, 60}, (col_t){255, 238, 170}, lit)), d = c565(cmix((col_t){98, 74, 40}, (col_t){236, 184, 84}, lit));
+#define CL(a, b, e, f) limb(x + (a), y + (b), 1.0f, x + (e), y + (f), 1.0f, d, c)
+    static const int8_t HILL[7][2] = {{-20, 10}, {-14, 0}, {-6, -7}, {3, -9}, {12, -4}, {18, 4}, {21, 10}};
+    int i;
+    if (n != 4) for (i = 0; i < 6; i++) CL((float)HILL[i][0], (float)HILL[i][1], (float)HILL[i + 1][0], (float)HILL[i + 1][1]);              /* the hill, always */
+    switch (n) {
+    case 0: CL(4, -2, 8, -1); CL(12, 0, 15, 2); break;                       /* it has shut eyes */
+    case 1: for (i = -2; i < 3; i++) { CL(i * 9.0f, 20, i * 9.0f, 15); CL(i * 9.0f - 2, 14, i * 9.0f + 2, 14); } CL(-21, 23, 21, 23); break;  /* people, singing round it */
+    case 2: for (i = 0; i < 3; i++) CL(-13 + i * 12.0f, 22, -9 + i * 9.0f, -2); break;                                                         /* ropes from horns to the hill */
+    case 3: CL(4, -2, 8, -2); CL(6, -2, 6, 2); for (i = 0; i < 3; i++) CL(7 + i * 3.0f, 4, 7 + i * 3.0f, 7); break;                             /* an open eye, and it weeps */
+    case 4: CL(0, -12, 0, 8); CL(0, -4, -9, 2); CL(0, -4, 9, 2); CL(0, 8, -6, 22); CL(0, 8, 6, 22); CL(-9, 2, -4, 10); CL(9, 2, 4, 10); CL(-6, 11, 6, 11); break;   /* a tall one, with a child in its arms */
+    case 5: CL(-20, 22, -16, 14); CL(-16, 14, -12, 22); CL(-4, 22, 0, 14); CL(0, 14, 4, 22); CL(12, 22, 16, 14); CL(16, 14, 20, 22); CL(-2, -14, 6, -18); CL(6, -18, 16, -13); break;    /* houses in its shade; its breath over them */
+    case 6: CL(-4, 22, -4, 13); CL(-4, 13, 4, 8); CL(-6, 12, -2, 12); CL(6, 6, 9, 3); break;                                                     /* one person, with an open hand held up to it */
+    default: CL(-26, 14, 26, 14); CL(-26, 18, 26, 18); CL(-12, 10, -12, 14); CL(12, 10, 12, 14); break;                                          /* the hill has legs, and stands in the sea */
+    }
+#undef CL
+}
+static void things_draw(float cx, float cy)                                  /* all but what he can hide in */
+{
+    int i, k;
+    for (i = 0; i < nod; i++) {          /* the ones that stand behind everything */
+        float x = ob[i].x - cx, y = ob[i].y - cy;
+        if (x < -110.0f || x > 350.0f) continue;
+        if (od_[i].t == O_CARVE) {
+            for (k = 0; k < 3; k++) stamp(S_STONE, x - 24.0f, y - 72.0f + 24.0f * (float)k, L_PLAY, k & 1, 0);
+            stamp(S_CAP, x - 24.0f, y - 81.0f, L_PLAY, 0, 0); carving(x, y - 52.0f, od_[i].a, ob[i].k); if (ob[i].k > 0.05f) glow(x, y - 48.0f, 44.0f, RGB(255, 214, 120), 0.3f * ob[i].k);
+        } else if (od_[i].t == O_TREE) {
+            stamp(S_HOLLOW, x - 38.0f, y - 125.0f, L_PLAY, 0, 0);
+            if (ob[i].t > 0.0f) { glow(x, y - 48.0f, 30.0f, RGB(255, 220, 140), 0.55f); for (k = 0; k < 22; k++) { float an = (float)k * 0.2856f, r = 10.0f + 60.0f * ob[i].k / 1.1f; ell(x + r * fm_cosf(an), y - 48.0f + r * fm_sinf(an), 0.9f, 0.9f, RGB(255, 236, 176), (uint32_t)(24.0f * (1.0f - ob[i].k / 1.1f))); } }
+        } else if (od_[i].t == O_ECHO) {
+            stamp(S_ECHO, x - 22.0f, y - 64.0f, L_PLAY, 0, 0);
+            for (k = 0; k < 5; k++) { float yy = y - 15.0f - 10.0f * (float)k, on = ob[i].st == 3 ? 1.0f : (int)ob[i].vy == k ? ob[i].hx : 0.0f; ell(x, yy, 3.4f, 3.4f, c565(cmix((col_t){96, 78, 40}, (col_t){255, 238, 170}, on)), 32); if (on > 0.05f) glow(x, yy, 15.0f, RGB(255, 220, 130), 0.7f * on); }
+        } else if (od_[i].t == O_WHEEL) { wheel(x, y - 24.0f, ob[i].k); glow(x, y - 24.0f, 26.0f, RGB(255, 214, 120), 0.28f); }
+        else if (od_[i].t == O_LIFT) {   /* its ropes, up out of the picture */
+            float w = (float)od_[i].b * 0.5f - 4.0f; limb(x - w, y - 300.0f, 0.9f, x - w, y, 0.9f, RGB(96, 78, 50), RGB(206, 180, 122)); limb(x + w, y - 300.0f, 0.9f, x + w, y, 0.9f, RGB(96, 78, 50), RGB(206, 180, 122));
+        }
+    }
+    for (i = 0; i < nod; i++) if (od_[i].t == O_DOOR) {
+        float x = ob[i].x - cx, y0 = door_low(i) - (float)od_[i].a - cy, y1 = door_low(i) - cy, s = 0.0f;
+        if (x < -100.0f || x > 340.0f) continue;
+        limb(x, y0 + 9.0f, 10.0f, x, y1 - 10.0f, 10.0f, RGB(38, 58, 62), RGB(126, 150, 132));
+        for (k = 1; (float)k * 22.0f < (float)od_[i].a - 8.0f; k++) limb(x - 8.0f, y0 + (float)k * 22.0f, 0.8f, x + 8.0f, y0 + (float)k * 22.0f, 0.8f, RGB(20, 34, 40), RGB(20, 34, 40));
+        s = (y0 + y1) * 0.5f; limb(x, s - 9.0f, 1.3f, x, s + 9.0f, 1.3f, RGB(186, 122, 40), RGB(255, 224, 132)); ell(x, s, 3.4f, 3.4f, RGB(255, 210, 110), 32);
+    }
+    for (i = 0; i < nbx; i++) {
+        float x = (float)bx_[i].x - cx, y = (float)bx_[i].y - cy;
+        if (x + (float)bx_[i].w < -70.0f || x > 310.0f) continue;
+        if (bx_[i].kind == B_DECK) deck((float)bx_[i].x, (float)(bx_[i].x + bx_[i].w), (float)bx_[i].y, cx, cy);
+        else { wall((float)bx_[i].x, (float)bx_[i].y, bx_[i].w / 48, bx_[i].h / 24, cx, cy); for (k = 0; k < bx_[i].w / 48; k++) stamp(S_CAP, x + 48.0f * (float)k, y - 9.0f, L_PLAY, k & 1, 0); }
+    }
+    for (i = 0; i < nod; i++) {
+        float x = ob[i].x - cx, y = ob[i].y - cy;
+        if (x < -110.0f || x > 350.0f) continue;
+        switch (od_[i].t) {
+        case O_LIFT: { float w = (float)od_[i].b * 0.5f; deck(ob[i].x - w, ob[i].x + w, ob[i].y, cx, cy); limb(x - w + 3.0f, y + 3.0f, 1.6f, x + w - 3.0f, y + 3.0f, 1.6f, RGB(180, 116, 34), RGB(255, 222, 128)); break; }
+        case O_PLATE: { float dn = 2.4f * ob[i].k; limb(x - 17.0f, y - 1.6f + dn, 2.0f, x + 17.0f, y - 1.6f + dn, 2.0f, RGB(176, 112, 32), RGB(255, 226, 140)); glow(x, y - 4.0f, 26.0f, RGB(255, 214, 120), 0.14f + 0.5f * ob[i].k); break; }
+        case O_LEVER: { float a = -0.7f + 1.4f * ob[i].k; limb(x - 5.0f, y - 2.0f, 2.6f, x + 5.0f, y - 2.0f, 2.6f, RGB(48, 56, 58), RGB(160, 176, 150)); limb(x, y - 3.0f, 1.5f, x + 19.0f * fm_sinf(a), y - 3.0f - 19.0f * fm_cosf(a), 1.3f, RGB(92, 66, 44), RGB(214, 168, 104)); ell(x + 20.0f * fm_sinf(a), y - 3.0f - 20.0f * fm_cosf(a), 3.2f, 3.2f, RGB(255, 208, 104), 32); glow(x, y - 14.0f, 22.0f, RGB(255, 214, 120), 0.25f); break; }
+        case O_CRATE: stamp(S_CRATE, x - 19.0f, y - 35.0f, L_PLAY, 0, 0); break;
+        case O_TALL: tall_one(x, y, ob[i].k, 0.05f, ob[i].st == 3 ? 3 : ob[i].st != 0, ob[i].vx > 0.0f ? 1.0f : -1.0f); break;
+        default: break;
+        }
+    }
+}
+static void hides_draw(float cx, float cy)
+{
+    for (int i = 0; i < nod; i++) if (od_[i].t == O_HIDE) {
+        float x = ob[i].x - cx, y = ob[i].y - cy;
+        sway_t w = {hidden() && fm_fabsf(N.x - ob[i].x) < 40.0f ? 4.0f : 2.0f, ob[i].x, 0, 0.0f};
+        stamp(S_BROAD, x - 52.0f, y - 38.0f, L_PLAY, 0, &w); stamp(S_FERN, x - 6.0f, y - 30.0f, L_PLAY, 1, &w); stamp(S_FERN, x - 46.0f, y - 28.0f, L_PLAY, 0, &w); stamp(S_FERN2, x + 6.0f, y - 20.0f, L_PLAY, 0, &w);
+    }
+}
