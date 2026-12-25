@@ -25,7 +25,7 @@ small{color:#a9c9b4;font-size:15px;display:block}
 <div class="pad" id="pad"></div><div class="hum" id="hum"><span>Hum</span></div></div>
 <div><h1>Underhum</h1><p>One evening, the mountain above the village stops humming. Nilo is under water when it happens. Dive for the lamp-shell, find a way out, and follow the path into the Green.</p>
 <div class="go"><button id="go">The Still Village</button><button id="go2">The Green</button></div>
-<dl><dt>Left, Right</dt><dd>walk (tap twice, or hold Shift, to run)</dd><dt>Mouse wheel</dt><dd>the FM-1's knob: roll to walk, again to run, back to stop</dd><dt>Space</dt><dd>jump; keep going at a ledge to climb it</dd><dt>Down</dt><dd>duck and crawl</dd><dt>X</dt><dd>hold to push, pull or take hold</dd><dt>In the river</dt><dd>Down dives, Space swims up, X takes hold</dd><dt>On a vine</dt><dd>X climbs, Down slides, Left and Right swing, Space lets go</dd><dt>1 to 5</dt><dd>hum D, F, G, A, C</dd><dt>Drag</dt><dd>look around</dd><dt>P, H</dt><dd>pause, title page</dd></dl>
+<dl><dt>Left, Right</dt><dd>walk (tap twice, or hold Shift, to run)</dd><dt>Mouse wheel</dt><dd>the FM-1's knob: roll to walk, again to run, back to stop</dd><dt>Space</dt><dd>jump; keep going at a ledge to climb it</dd><dt>Down</dt><dd>duck and crawl</dd><dt>X</dt><dd>hold to push, pull or take hold</dd><dt>In the river</dt><dd>Down dives, Space swims up, X takes hold</dd><dt>On a vine</dt><dd>X climbs, Down slides, Left and Right swing, Space lets go</dd><dt>1 to 5</dt><dd>hum D, F, G, A, C</dd><dt>Drag</dt><dd>look around</dd><dt>+ and −</dt><dd>closer, wider</dd><dt>P, H</dt><dd>pause, title page</dd></dl>
 <small id="s">This is the FM-1's own program and its real 240 × 240 picture, with sound. Your device is much faster than an FM-1, so this doesn't show how smoothly the FM-1 will run it.</small></div></main>
 <script>
 {
@@ -66,7 +66,7 @@ function frame(now){
   cv.putImageData(img,0,0);
 }
 const map={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",ArrowDown:"duck",KeyS:"duck",ArrowUp:"jump",KeyW:"jump",Space:"jump",ShiftLeft:"run",ShiftRight:"run",KeyX:"grab",KeyE:"grab",Digit1:"h0",Digit2:"h1",Digit3:"h2",Digit4:"h3",Digit5:"h4"};
-addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const n=map[e.code];if(n&&ex){if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();if(!e.repeat)hold(n,1)}else if(e.repeat)return;else if(e.code==="KeyP")tap(PLAY);else if(e.code==="KeyH")tap(HOME)});
+addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const n=map[e.code];if(n&&ex){if(e.code==="Space"||e.code.startsWith("Arrow"))e.preventDefault();if(!e.repeat)hold(n,1)}else if(ex&&(e.key==="+"||e.key==="="||e.key==="-"))ex.web_enc(5,e.key==="-"?-1:1);else if(e.repeat)return;else if(e.code==="KeyP")tap(PLAY);else if(e.code==="KeyH")tap(HOME)});
 addEventListener("keyup",e=>{const n=map[e.code];if(n){if(e.code==="Space"&&ex)e.preventDefault();hold(n,0)}});
 addEventListener("blur",()=>{for(const n in KEY)hold(n,0)});
 $("go").onclick=e=>{start(0);e.currentTarget.blur()};$("go2").onclick=e=>{start(1);e.currentTarget.blur()};

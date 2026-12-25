@@ -441,12 +441,13 @@ static void ropes_draw(float ox, float oy)
     for (int k = 0; k < NROPE; k++) {
         float x = ropes[k].x - ox, y = ropes[k].y - oy, held = on_rope == k ? rope_s : ropes[k].len * 0.55f, d = 0.0f;
         int i;
-        if (x < -190.0f || x > 430.0f) continue;
+        if (x < -260.0f || x > 500.0f) continue;
+        limb(x - fm_sinf(ropes[k].a) * 110.0f, y - fm_cosf(ropes[k].a) * 110.0f, 1.3f, x, y, 1.45f, RGB(80, 80, 40), RGB(190, 182, 100));
         for (i = 0; d < ropes[k].len; i++) {
             float st = 7.0f, a = ropes[k].a, nx, ny;
             if (d > held) { float q = fm_minf(1.0f, (d - held) * 0.02f); a += (ropes[k].tail - ropes[k].a) * q; }
             nx = x + fm_sinf(a) * st; ny = y + fm_cosf(a) * st;
-            if (ny > (float)by0 - 6.0f && y < (float)by1 + 6.0f) {
+            {
                 float tw = i & 1 ? 0.6f : -0.6f;
                 limb(x + tw, y, 1.45f, nx - tw, ny, 1.45f, i & 1 ? RGB(70, 84, 38) : RGB(92, 78, 44), RGB(204, 196, 108));
                 if (i % 6 == 3) limb(nx - 1.3f, ny, 1.5f, nx + 1.3f, ny + 0.5f, 1.5f, RGB(214, 138, 34), RGB(255, 222, 128));      /* gold: he can use it */

@@ -8,12 +8,14 @@ static const folk_t FOLK[] = {{318, 221, F_ODA, 1}, {96, 223, F_SWEEP, 1}, {540,
 static struct {
     int still;                           /* 0 the hum goes on, 1 it has stopped */
     int shell;                           /* he has it */
+    int told;                            /* the look at the mountain has had its words */
     int seen;                            /* he has come up and seen them */
     float since, cine, untie, tale;      /* since it stopped; the look back at the village; the knot; how long at Oda's side */
     float bx[NBUB], by[NBUB], bl[NBUB], bub;
     float fx[NFISH], fy[NFISH], fv[NFISH];
 } V;
 #define SHELL_X 836.0f
+#define CINE 10.0f                       /* the look back: Nilo, then Oda's hand, then what she seems to point at */
 
 static void bubble(float x, float y)
 {
@@ -22,7 +24,7 @@ static void bubble(float x, float y)
 }
 static void village_begin(void)
 {
-    V.still = V.shell = V.seen = 0; V.since = V.cine = V.untie = V.tale = 0.0f;
+    V.still = V.shell = V.seen = 0; V.told = 0; V.since = V.cine = V.untie = V.tale = 0.0f;
     for (int i = 0; i < NBUB; i++) V.bl[i] = 0.0f;
     for (int i = 0; i < NFISH; i++) { V.fx[i] = 560.0f + 95.0f * (float)i; V.fy[i] = 290.0f + (float)(i * 37 % 80); V.fv[i] = i & 1 ? 14.0f : -14.0f; }
     ferry.x = 905.0f; ferry.tied = 1; ferry.vx = 0.0f;
@@ -82,7 +84,7 @@ static void folk_draw(float cx, float cy)
         if (FOLK[i].kind == F_CHILD) {   /* to and fro */
             float u = t * 0.16f; u -= fm_floorf(u); dir = u < 0.5f ? 1.0f : -1.0f; x += (u < 0.5f ? u : 1.0f - u) * 96.0f - 24.0f;
         }
-        if (x < -40.0f || x > 280.0f) continue;
+        if (x < -100.0f || x > 340.0f) continue;
         person(x, (float)FOLK[i].y - cy, FOLK[i].kind, dir > 0.0f ? 1 : -1, tt, k);
     }
 }
@@ -92,11 +94,11 @@ static void plank(float x0, float x1, float y, float cx, float cy)           /* 
     float x;
     for (x = x0 + 8.0f; x < x1 - 2.0f; x += 40.0f) {
         float sx = x - cx, yb = ground(x) - cy;
-        if (sx > -8.0f && sx < 248.0f) limb(sx, y - cy + 3.0f, 2.5f, sx + 1.0f, yb + 4.0f, 2.7f, RGB(46, 36, 44), RGB(140, 104, 82));
+        if (sx > -70.0f && sx < 310.0f) limb(sx, y - cy + 3.0f, 2.5f, sx + 1.0f, yb + 4.0f, 2.7f, RGB(46, 36, 44), RGB(140, 104, 82));
     }
     for (x = x0; x < x1; x += 9.0f) {
         float sx = x - cx;
-        if (sx < -10.0f || sx > 246.0f) continue;
+        if (sx < -80.0f || sx > 310.0f) continue;
         limb(sx + 1.0f, y - cy + 1.6f, 1.7f, sx + 7.2f, y - cy + 1.6f, 1.7f, RGB(84, 60, 54), RGB(208, 156, 108));
     }
     limb(x0 - cx, y - cy + 4.6f, 1.2f, x1 - cx, y - cy + 4.6f, 1.2f, RGB(38, 28, 40), RGB(70, 52, 54));
@@ -114,7 +116,7 @@ static void under_back(int wy, float cx, float cy)
 {
     int y, x, k, keep = by0;
     for (y = wy < by0 ? by0 : wy; y < by1; y++) {
-        float d = (float)(y - wy);
+        float d = (float)(y - wy) / Z;
         uint16_t c0 = swap16(c565(deep_col(d))), c1 = swap16(c565(deep_col(d + 7.0f))), *o = cv_px + y * SCR;
         for (x = 0; x < SCR; x++) o[x] = (x ^ y) & 1 ? c0 : c1;
     }
@@ -126,7 +128,7 @@ static void under_back(int wy, float cx, float cy)
         uint32_t cs = V.still ? spread(RGB(120, 160, 190)) : spread(RGB(255, 214, 140));
         for (k = 0; k < 5; k++)
             for (y = by0; y < by1; y++) {
-                float d = (float)(y - wy), xl = B[k][0] - cx + d * 0.13f + 2.0f * fm_sinf(d * 0.05f + draw_t * 0.8f + (float)k), wd = B[k][1] * (0.7f + d * 0.004f), f = B[k][2] * (V.still ? 0.35f : 1.0f) * (1.0f - d / 210.0f) * 9.0f;
+                float d = (float)(y - wy) / Z, xl = zx(B[k][0] - cx + d * 0.13f + 2.0f * fm_sinf(d * 0.05f + draw_t * 0.8f + (float)k)), wd = Z * B[k][1] * (0.7f + d * 0.004f), f = B[k][2] * (V.still ? 0.35f : 1.0f) * (1.0f - d / 210.0f) * 9.0f;
                 int xa = (int)xl, n = (int)wd;
                 if (f <= 0.3f || xl < -wd - 2.0f) continue;
                 for (x = xa < 0 ? 0 : xa; x < xa + n && x < SCR; x++) {
@@ -141,14 +143,14 @@ static void under_back(int wy, float cx, float cy)
         float px = cx * 0.5f, py = (cy - 62.0f) * 0.62f;
         for (k = 0; k < 8; k++) {
             sway_t w = {5.0f, (float)k, 0, 0.0f};
-            stamp(K[k][1] ? S_KELP2 : S_KELP, (int)((float)K[k][0] - px + 2048.5f) - 2048, (int)((K[k][1] ? 262.0f : 220.0f) - py + 2048.5f) - 2048, L_UFAR, K[k][2], &w);
+            stamp(K[k][1] ? S_KELP2 : S_KELP, (float)K[k][0] - px, (K[k][1] ? 262.0f : 220.0f) - py, L_UFAR, K[k][2], &w);
         }
-        stamp(S_HILLS, (int)(90.0f - px + 2048.0f) - 2048, (int)(286.0f - py + 2048.0f) - 2048, L_UFAR, 0, 0); stamp(S_HILLS, (int)(430.0f - px + 2048.0f) - 2048, (int)(290.0f - py + 2048.0f) - 2048, L_UFAR, 1, 0);
+        stamp(S_HILLS, 90.0f - px, 286.0f - py, L_UFAR, 0, 0); stamp(S_HILLS, 430.0f - px, 290.0f - py, L_UFAR, 1, 0);
     }
     for (k = 0; k < NFISH; k++) {
         float x_ = V.fx[k] - cx, y_ = V.fy[k] - cy, d = V.fv[k] > 0.0f ? 1.0f : -1.0f;
         uint16_t c = c565(cmix(deep_col(V.fy[k] - 234.0f), (col_t){250, 190, 130}, V.still ? 0.25f : 0.5f));
-        if (x_ < -10.0f || x_ > 250.0f || y_ < (float)by0 - 6.0f || y_ > (float)by1 + 6.0f) continue;
+        if (x_ < -80.0f || x_ > 320.0f) continue;
         limb(x_ + d * 2.5f, y_, 1.7f, x_ - d * 2.0f, y_, 0.9f, c, c); limb(x_ - d * 3.0f, y_, 0.5f, x_ - d * 5.0f, y_ + 1.8f * fm_sinf(draw_t * 11.0f + (float)k), 1.3f, c, c);
     }
     by0 = keep;

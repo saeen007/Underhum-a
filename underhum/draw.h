@@ -31,37 +31,86 @@ static inline uint16_t mixs(uint16_t under, uint32_t over, uint32_t a)       /* 
 typedef struct { float amp, ph; int hang; float grow; } sway_t;
 static float draw_t;
 
-static void stamp(int id, int x, int y, int layer, int flip, const sway_t *w)
+/* the camera's zoom. Everything is drawn at its size, never a finished picture stretched: the near layers grow and shrink more
+ * than the far ones. The point that stays where it is: 120 across, 200 down. Z: what limbs, lights and lines are drawn at */
+#define ZAX 120.0f
+#define ZAY 200.0f
+static const float ZW[NLAYER] = {0.22f, 0.28f, 0.5f, 0.75f, 1.0f, 1.2f, 0.6f, 1.0f};
+static float cam_z = 1.0f, Z = 1.0f;
+static float zof(int layer) { return 1.0f + (cam_z - 1.0f) * ZW[layer]; }
+static inline float zx(float x) { return ZAX + (x - ZAX) * Z; }
+static inline float zy(float y) { return ZAY + (y - ZAY) * Z; }
+
+static void stamp(int id, float xf, float yf, int layer, int flip, const sway_t *w)
 {
     const stamp_t *s = &STAMPS[id];
-    int h = s->h, wd = s->w, extra = w ? (int)(w->grow + 0.999f) : 0, yy, top = y - extra;
-    int y0 = top < by0 ? by0 : top, y1 = y + h > by1 ? by1 : y + h;
-    float gk = w && w->grow > 0.0f ? (float)h / ((float)h + w->grow) : 1.0f;
-    if (x >= SCR + 12 || x + wd <= -12) return;
+    int h = s->h, wd = s->w, yy, y0, y1;
+    float z = zof(layer), gr = w ? w->grow : 0.0f, fx = ZAX + (xf - ZAX) * z, fy = ZAY + (yf - gr - ZAY) * z, hh = (float)h + gr, iz = 1.0f / z, rk = iz * (float)h / hh;
+    int hard = z < 0.93f && (layer == L_DIST || layer == L_MID);             /* far leaves, made small: their edges need no blending */
+    int one = z > 0.999f && z < 1.001f, ix = (int)(xf + 4096.5f) - 4096, iy = (int)(yf + 4096.5f) - 4096;
+    uint32_t inv = (uint32_t)(iz * 65536.0f + 0.5f);
+    int32_t zq = (int32_t)(z * 65536.0f + 0.5f);
+    if (fx > (float)SCR + 14.0f || fx + (float)wd * z < -14.0f) return;
+    if (one) { fy = (float)iy - gr; y0 = (int)fm_floorf(fy); y1 = iy + h; }
+    else { y0 = (int)fm_floorf(fy + 0.5f); y1 = (int)fm_floorf(fy + hh * z + 0.5f); }
+    if (y0 < by0) y0 = by0;
+    if (y1 > by1) y1 = by1;
     for (yy = y0; yy < y1; yy++) {
-        int row = yy - y, px = x, dir = flip ? -1 : 1;
+        int row = one && gr == 0.0f ? yy - iy : (int)(((float)yy + 0.5f - fy) * rk), px = ix, dir = flip ? -1 : 1;
+        float shift = 0.0f;
         const uint8_t *d, *e;
         int ly = layer == L_PLAY && yy >= uw_y ? L_UPLAY : layer;
         const uint16_t *pl = tints[ly][mist_of[ly][yy]];
         uint16_t *o = cv_px + yy * SCR;
-        if (gk != 1.0f) { row = h - 1 - (int)((float)(h - 1 - row) * gk); if (row < 0) continue; }
-        if (row < 0) continue;
+        if (row < 0) row = 0;
+        if (row >= h) row = h - 1;
         if (w && w->amp > 0.0f) {
             float k = w->hang ? (float)row / (float)h : 1.0f - (float)row / (float)h;
-            px += (int)(w->amp * k * (fm_sinf(draw_t * 1.1f + w->ph + k * 1.3f) + 0.35f * fm_sinf(draw_t * 2.7f + w->ph * 2.0f)) + 64.5f) - 64;
+            shift = w->amp * k * (fm_sinf(draw_t * 1.1f + w->ph + k * 1.3f) + 0.35f * fm_sinf(draw_t * 2.7f + w->ph * 2.0f));
         }
-        if (flip) px += wd - 1;
         d = STAMP_DATA + s->at + STAMP_ROWS[s->row + row]; e = STAMP_DATA + s->at + STAMP_ROWS[s->row + row + 1];
-        while (d < e) {
-            int t = *d >> 6, n = (*d & 63) + 1, i, a = 0, b = n;
-            d++;
-            if (t == 0) { px += dir * n; continue; }
-            if (dir > 0) { if (px < 0) a = -px; if (px + n > SCR) b = SCR - px; }
-            else { if (px >= SCR) a = px - SCR + 1; if (px - n + 1 < 0) b = px + 1; }
-            if (t == 1) { for (i = a; i < b; i++) o[px + dir * i] = pl[d[i]]; d += n; }
-            else if (t == 3) { uint16_t c = pl[*d++]; for (i = a; i < b; i++) o[px + dir * i] = c; }
-            else { for (i = a; i < b; i++) o[px + dir * i] = mixs(o[px + dir * i], spread(swap16(pl[d[2 * i]])), (uint32_t)d[2 * i + 1] * 2u); d += 2 * n; }
-            px += dir * n;
+        if (one) {
+            px += (int)(shift + 64.5f) - 64;
+            if (flip) px += wd - 1;
+            while (d < e) {
+                int t = *d >> 6, n = (*d & 63) + 1, i, a = 0, b = n;
+                d++;
+                if (dir > 0 ? px >= SCR : px < 0) break;
+                if (t == 0) { px += dir * n; continue; }
+                if (dir > 0) { if (px < 0) a = -px; if (px + n > SCR) b = SCR - px; }
+                else { if (px >= SCR) a = px - SCR + 1; if (px - n + 1 < 0) b = px + 1; }
+                if (t == 1) { for (i = a; i < b; i++) o[px + dir * i] = pl[d[i]]; d += n; }
+                else if (t == 3) { uint16_t c = pl[*d++]; for (i = a; i < b; i++) o[px + dir * i] = c; }
+                else { for (i = a; i < b; i++) o[px + dir * i] = mixs(o[px + dir * i], spread(swap16(pl[d[2 * i]])), (uint32_t)d[2 * i + 1] * 2u); d += 2 * n; }
+                px += dir * n;
+            }
+        } else {                         /* any size: each screen pixel looks up the stamp's nearest */
+            int32_t x16 = (int32_t)((fx + shift * z) * 65536.0f);            /* where the stamp's left edge lands */
+            int p = 0;
+            while (d < e) {
+                int t = *d >> 6, n = (*d & 63) + 1, q = flip ? wd - p - n : p, a, b, i;
+                int32_t l = x16 + q * zq, r = l + n * zq;
+                const uint8_t *c = d + 1;
+                uint32_t u;
+                d++; p += n;
+                if (flip ? r < 0 : l > SCR << 16) break;                     /* the rest of the row is off the screen */
+                if (t == 0) continue;
+                d += t == 1 ? n : t == 3 ? 1 : 2 * n;
+                a = (l + 0x7FFF) >> 16; b = (r + 0x7FFF) >> 16;              /* the pixels whose middles lie in it */
+                if (a < 0) a = 0;
+                if (b > SCR) b = SCR;
+                if (a >= b) continue;
+                if (t == 3) { uint16_t v = pl[*c]; for (i = a; i < b; i++) o[i] = v; continue; }
+                u = (uint32_t)(((float)((a << 16) + 0x8000 - l)) * iz);
+                for (i = a; i < b; i++, u += inv) {
+                    int m = (int)(u >> 16);
+                    if (m >= n) m = n - 1;
+                    if (flip) m = n - 1 - m;
+                    if (t == 1) o[i] = pl[c[m]];
+                    else if (hard) { if (c[2 * m + 1] > 7u) o[i] = pl[c[2 * m]]; }
+                    else o[i] = mixs(o[i], spread(swap16(pl[c[2 * m]])), (uint32_t)c[2 * m + 1] * 2u);
+                }
+            }
         }
     }
 }
@@ -69,6 +118,8 @@ static void stamp(int id, int x, int y, int layer, int flip, const sway_t *w)
 /* a limb: from one round end to the other, the side to the light brighter */
 static void limb(float x0, float y0, float ra, float x1, float y1, float rb, uint16_t dark, uint16_t lit)
 {
+    x0 = zx(x0); y0 = zy(y0); x1 = zx(x1); y1 = zy(y1); ra *= Z; rb *= Z;
+    {
     float rm = fm_maxf(ra, rb) + 1.0f, dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy, inv = l2 > 1e-4f ? 1.0f / l2 : 0.0f;
     int xa = (int)fm_floorf(fm_minf(x0, x1) - rm), xb = (int)fm_floorf(fm_maxf(x0, x1) + rm) + 1;
     int ya = (int)fm_floorf(fm_minf(y0, y1) - rm), yb = (int)fm_floorf(fm_maxf(y0, y1) + rm) + 1, x, y;
@@ -96,8 +147,11 @@ static void limb(float x0, float y0, float ra, float x1, float y1, float rb, uin
         }
     }
 }
+}
 static void ell(float cx, float cy, float rx, float ry, uint16_t col, uint32_t a)
 {
+    cx = zx(cx); cy = zy(cy); rx *= Z; ry *= Z;
+    {
     int ya = (int)fm_floorf(cy - ry), yb = (int)fm_floorf(cy + ry) + 1, x, y;
     uint32_t cs = spread(col);
     if (ya < by0) ya = by0;
@@ -113,8 +167,11 @@ static void ell(float cx, float cy, float rx, float ry, uint16_t col, uint32_t a
         for (x = xa; x < xb; x++) cv_px[y * SCR + x] = mixs(cv_px[y * SCR + x], cs, a);
     }
 }
+}
 static void glow(float cx, float cy, float r, uint16_t col, float k)         /* light in the air */
 {
+    cx = zx(cx); cy = zy(cy); r *= Z;
+    {
     int ya = (int)(cy - r), yb = (int)(cy + r) + 1, xa = (int)(cx - r), xb = (int)(cx + r) + 1, x, y;
     uint32_t cs = spread(col);
     float ir = 1.0f / (r * r);
@@ -147,9 +204,10 @@ static void glow(float cx, float cy, float r, uint16_t col, float k)         /* 
         }
     }
 }
-static void hline(float x0, float x1, int y, uint16_t col, uint32_t a)       /* its ends fade */
+}
+static void hline(float x0, float x1, float yf, uint16_t col, uint32_t a)       /* its ends fade */
 {
-    int xa = (int)x0, xb = (int)x1, x, m;
+    int xa = (int)zx(x0), xb = (int)zx(x1), y = (int)fm_floorf(zy(yf + 0.5f)), x, m;
     uint32_t cs = spread(col);
     if (y < by0 || y >= by1) return;
     m = xb - xa;
@@ -185,6 +243,8 @@ static void water(int x0, int x1, int wy, int seed, float see)               /* 
 {
     int y, x;
     uint32_t tint = spread(c565(WATER_C));
+    float keep_z = Z;
+    Z = 1.0f;                            /* (what it is given is the screen's already) */
     if (see < 1.0f) for (y = wy < by0 ? by0 : wy; y < by1; y++) {
         uint32_t va = 32u;
         int dp = y - wy, sy = wy - 1 - dp, edge = (int)(2.4f * fm_sinf((float)y * 0.31f + (float)seed) + 8.0f) - 8;
@@ -198,14 +258,15 @@ static void water(int x0, int x1, int wy, int seed, float see)               /* 
         s = cv_px + sy * SCR;
         if (xa < 0) xa = 0;
         if (xb > SCR) xb = SCR;
-        for (x = xa; x < xb; x++) {
-            int sx = x + dx;
-            uint32_t p;
-            sx = sx < 0 ? 0 : sx > SCR - 1 ? SCR - 1 : sx;
-            p = swap16(s[sx]);
-            p = ((p >> 1) & 0x7BEFu) + ((p >> 3) & 0x18E3u);     /* five eighths of it */
-            p = mixs(swap16(p), tint, 7u + deep / 5u);
-            o[x] = va == 32u ? (uint16_t)p : mixs(o[x], spread(swap16(p)), va);
+        {                                /* five eighths of it, and some of the water's own colour: one step for both */
+            uint32_t a = 7u + deep / 5u, k = (20u * (32u - a)) >> 5, c = ((tint * a) >> 5) & 0x07E0F81Fu;
+            int lo = -dx > xa ? -dx : xa, hi = SCR - dx < xb ? SCR - dx : xb;
+            for (x = xa; x < xb; x++) {
+                uint32_t u = spread(swap16(s[x < lo ? 0 : x >= hi ? SCR - 1 : x + dx]));
+                u = (((u * k) >> 5) & 0x07E0F81Fu) + c;
+                if (va != 32u) { uint32_t w = spread(swap16(o[x])); u = (w + (((u - w) * va) >> 5)) & 0x07E0F81Fu; }
+                o[x] = swap16((u | u >> 16) & 0xFFFFu);
+            }
         }
     }
     for (int k = 0; k < 9; k++) {        /* lines of light lying on it */
@@ -213,9 +274,10 @@ static void water(int x0, int x1, int wy, int seed, float see)               /* 
         float xx = (float)x0 + (float)((k * 97 + seed * 31) % (x1 - x0 + 1)) + 9.0f * fm_sinf(draw_t * 0.35f + (float)k), l = 14.0f + (float)(k * 13 % 26);
         if (xx < (float)x0 + 3.0f) xx = (float)x0 + 3.0f;
         if (xx + l > (float)x1 - 3.0f) l = (float)x1 - 3.0f - xx;
-        if (l > 4.0f) hline(xx, xx + l, yl, WATER_L, (uint32_t)(7.0f + 5.0f * fm_sinf(draw_t * 0.9f + (float)k * 1.7f)));
+        if (l > 4.0f) hline(xx, xx + l, (float)yl, WATER_L, (uint32_t)(7.0f + 5.0f * fm_sinf(draw_t * 0.9f + (float)k * 1.7f)));
     }
-    hline((float)x0, (float)x1, wy, WATER_L, 14);
+    hline((float)x0, (float)x1, (float)wy, WATER_L, 14);
+    Z = keep_z;
 }
 
 /* =============================================================== the colours === */

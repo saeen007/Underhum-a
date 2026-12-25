@@ -30,9 +30,13 @@ wait 3400
 key 26 up
 expect seen 1
 expect cine 1
-wait 1500
+wait 700
 shot w2.png
-wait 5200
+wait 2600
+shot c1.png
+wait 3600
+shot c2.png
+wait 4000
 expect cine 0
 wait 1200
 shot w3.png

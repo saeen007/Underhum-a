@@ -299,7 +299,7 @@ def near_frond():
     fern(A, 2, 70, 120, -.75, r, .05, .4, W=.24); fern(A, 2, 74, 96, -.25, r, .05, .35, W=.22); return soft(A, .7)
 add('NEARFROND', near_frond())
 def near_trunk():
-    A = Art(58, 330); tube(A, [(30, 340), (24, 200), (32, 90), (26, -10)], 44, 36, BARK, .02, .32, 171, moss=.3)
+    A = Art(58, 330); tube(A, [(28, 342), (28, 318), (24, 200), (32, 90), (28, 12), (28, -12)], 41, 41, BARK, .02, .32, 171, moss=.3)
     r = random.Random(3); vine(A, 47, 0, 150, r, .1, .35); return soft(A, .7)
 add('NEARTRUNK', near_trunk())
 

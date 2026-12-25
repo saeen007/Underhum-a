@@ -2,7 +2,7 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 5**, with two places. SELECT on the title page chooses where to start:
+This is **test 6**, with two places. SELECT on the title page chooses where to start:
 
 1. **The Still Village**: dusk, a river to swim and dive in, a lamp-shell on its bed, and the moment the hum stops.
 2. **The Green**: the jungle. Climb, crawl, push a log, hum to the flowers, swing on vines, and free the first Voice.
@@ -18,6 +18,7 @@ This is **test 5**, with two places. SELECT on the title page chooses where to s
 | SELECT on a vine | Swing: a twist with each swing, back and forth, then jump |
 | D, F, G, A, C in the middle | Hum |
 | K2, K1 | Look along, look up and down |
+| K3 | Closer or wider. The camera also zooms by itself: close for people and big moments, wide for puzzles and views |
 | PLAY, HOME | Start or pause, title page |
 | PRESET | The FPS line on or off |
 
