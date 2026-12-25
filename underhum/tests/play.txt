@@ -63,11 +63,19 @@ shot high.png
 wait 1250
 key 4 up
 wait 600
-# in the deep water: put back, nothing lost
+# walking, he stops at the brink; running, he is in the deep water: put back, nothing lost
 key 4 down 100
-wait 1300
+wait 1500
+expect gone 0
+key 4 up
+expect at1262 1
+wait 200
+key 4 down 100
+key 5 down 100
+wait 1350
 expect gone 1
 key 4 up
+key 5 up
 wait 2600
 expect gone 0
 expect x 1262
@@ -109,7 +117,7 @@ key 4 up
 expect at1611 1
 wait 200
 key 24 down 100
-wait 200
+wait 600
 expect rope 0
 shot vine.png
 wait 3000

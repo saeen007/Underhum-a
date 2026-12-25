@@ -50,8 +50,9 @@ enum { ST_TITLE, ST_PLAY, ST_PAUSE };
 static struct {
     int st, hits, spoken_hint, voice, talls;                                 /* voice: 0 still jammed, 1 it sings */
     uint32_t btn, keys, hit_b, hit_k, last, frame_at, us_draw, us_frame, tap_at[2];
-    int tap_key, running, numbers, kn_dir, kn_run;                           /* kn_: the knob: which way, and is it quick */
-    float kn_ago, kn_gap, kn_go;         /* since its last click, between clicks, how long that click still walks him */
+    int tap_key, running, numbers;
+    int go, twist, clicks, spent, hop, with; /* go: -2 run left .. 0 still .. 2 run right. This twist's way and its clicks so far */
+    float kn_ago;                        /* since the knob's last click */
     float t, camx, camy, panx, pany, fade, gone, wedge, ribbon, done_t, tall_x, tall_v, tall_stop, hum_t, ring[3], ringx, ringy;
     float mx[NMOTE], my[NMOTE], mz[NMOTE];
     float sx, sy;                        /* where he is put back */
@@ -86,7 +87,7 @@ void app_say(const char *a, const char *b)
 }
 
 /* ================================================================== input === */
-/* the left hand: SELECT. Turning it walks him, turning it faster runs. The right hand: the three highest white keys, duck,
+/* the left hand: SELECT. A twist sends him off, a second one makes him run, a twist back stops him. The right hand: the three highest white keys, duck,
  * grab and jump. In the middle, his voice: D F G A C. (Three low white keys walk and duck too, for whoever likes keys) */
 #define K_LEFT (1u << 0)
 #define K_DUCK (1u << 23 | 1u << 2)
@@ -110,7 +111,7 @@ static void begin(void)
     wood.x = 985.0f; wood.y = ground(985.0f);
     pods[0].open = pods[1].open = 0.0f;
     on_rope = was_rope = -1; for (int k = 0; k < NROPE; k++) ropes[k].a = ropes[k].w = ropes[k].tail = ropes[k].tw = 0.0f;
-    g.kn_dir = g.kn_run = 0; g.kn_go = 0.0f; g.sx = 52.0f; g.voice = 0; g.wedge = g.ribbon = g.done_t = 0.0f; g.fade = 1.0f; g.gone = 0.0f; g.spoken_hint = 0; horn_on = 0;
+    g.go = g.twist = g.clicks = g.spent = g.hop = g.with = 0; g.sx = 52.0f; g.voice = 0; g.wedge = g.ribbon = g.done_t = 0.0f; g.fade = 1.0f; g.gone = 0.0f; g.spoken_hint = 0; horn_on = 0;
     g.tall_x = 250.0f; g.tall_v = 5.0f; g.camx = 0.0f; g.camy = 60.0f;
 }
 
@@ -120,25 +121,31 @@ static void lift_wedge(void)
     snd(SND_NOISE, 700.0f, 0.4f, 90.0f, 0.0f); snd(SND_TRI, 146.8f, 0.3f, 900.0f, 0.0f); snd(SND_SINE, 293.7f, 0.25f, 1600.0f, 0.0f); snd(SND_SINE, 440.0f, 0.16f, 2200.0f, 0.0f);
 }
 
-/* the knob: each click walks him for a moment, so steady turning is a steady walk, one click is one small step, and quick
- * turning is a run. In the air he keeps going the way he jumped until the knob says otherwise */
+/* the knob: clicks close together are one twist. Standing: a twist walks him that way and he keeps walking. Walking: another
+ * twist the same way runs, a twist back stops him (a long one turns him round). On a vine: a twist leans him into one swing */
 static void knob(float dt, int32_t d)
 {
-    int way = d > 0 ? 1 : -1, n = d > 0 ? (int)d : -(int)d;
+    int way = d > 0 ? 1 : -1, n = d > 0 ? (int)d : -(int)d, fresh;
     g.kn_ago += dt;
-    if (d) {
-        float gap = fm_minf(g.kn_ago / (float)n, 0.5f);
-        if (way != g.kn_dir || g.kn_ago > 0.45f) { g.kn_gap = 0.5f; g.kn_run = 0; if (n > 1) g.kn_gap = 0.12f; }
-        else if (g.kn_gap >= 0.45f) g.kn_gap = fm_maxf(gap, 0.08f);          /* the second click already says how quick */
-        else g.kn_gap += (gap - g.kn_gap) * 0.5f;
-        if (g.kn_gap < 0.075f) g.kn_run = 1;
-        else if (g.kn_gap > 0.14f) g.kn_run = 0;
-        g.kn_dir = way; g.kn_ago = 0.0f;
-        g.kn_go = g.kn_gap >= 0.45f ? 0.17f : fm_clampf(g.kn_gap * 1.8f, 0.20f, 0.36f);
-    } else if (N.st != N_AIR) {
-        g.kn_go -= dt;
-        if (g.kn_go <= 0.0f) { g.kn_go = 0.0f; g.kn_run = 0; if (N.st != N_HANG) g.kn_dir = 0; }
+    if (N.st == N_ROPE) {                /* a lean lasts until the swing turns */
+        float w = ropes[on_rope].w;
+        if (d) { g.go = way; g.with = 0; }
+        if (g.go && (float)g.go * w > 0.12f) g.with = 1;
+        if (g.go && g.with && (float)g.go * w < 0.02f) g.go = g.with = 0;
+        g.kn_ago = d ? 0.0f : g.kn_ago; g.twist = d ? way : g.twist; g.clicks = 99;
+        return;
     }
+    if (!d) return;
+    fresh = way != g.twist || g.kn_ago > 0.28f;
+    g.kn_ago = 0.0f; g.twist = way;
+    if (fresh) { g.clicks = 0; g.spent = 0; }
+    g.clicks += n;
+    if (fresh) {
+        if (!g.go) g.go = way;
+        else if (g.go * way > 0) g.go = 2 * way;
+        else { g.go = 0; g.spent = 1; }
+    } else if (g.spent && g.clicks >= 7) { g.go = way; g.spent = 0; }        /* back, and on turning: round he goes */
+    else if (!g.spent && g.clicks >= 11 && g.go) g.go = 2 * way;             /* one long quick turn runs at once */
 }
 
 static void play(float dt, uint32_t hit)
@@ -152,7 +159,11 @@ static void play(float dt, uint32_t hit)
         if (hit & k) { if (g.tap_key == i && now - g.tap_at[i] < 330u) g.running = 1; g.tap_key = i; g.tap_at[i] = now; }
     }
     if (!mv) { if (now - g.tap_at[g.tap_key] > 330u) g.running = 0; }
-    if (!mv && g.kn_dir && (g.kn_go > 0.0f || N.st == N_AIR || (N.st == N_HANG && N.t < 0.5f))) mv = g.kn_dir;
+    if (mv) g.go = 0;
+    if (g.gone > 0.0f) g.go = g.hop = 0;
+    if (g.hop && N.st == N_GROUND) g.go = g.hop = 0;                         /* down from a vine: he waits for you */
+    if (!mv && g.go) mv = g.go > 0 ? 1 : -1;
+    if (!g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 26.0f && (g.keys & K_GRAB) && N.st == N_GROUND) { mv = 0; g.go = 0; }
     for (i = 0; i < 5; i++) if (g.keys >> HUMK[i] & 1u) note = HUMK[i];
     if (g.gone > 0.0f) { mv = 0; jump = 0; note = -1; }
     N.humming = note >= 0;
@@ -163,11 +174,14 @@ static void play(float dt, uint32_t hit)
         if (early > 0.0f && N.st == N_GROUND) jump = 1;
         if (jump && N.st == N_GROUND) early = 0.0f;
     }
+    int was_st = N.st;
     while (left > 1e-4f) {
         float s = left > 0.0125f ? 0.0125f : left;
-        if (N.st != N_GONE) nilo_step(s, mv, g.running || g.kn_run || (g.keys & K_RUN), (g.keys & K_DUCK) != 0, jump, (g.keys & K_GRAB) != 0);
+        if (N.st != N_GONE) nilo_step(s, mv, g.running || g.go == 2 || g.go == -2 || (g.keys & K_RUN), (g.keys & K_DUCK) != 0, jump, (g.keys & K_GRAB) != 0);
         jump = 0; left -= s;
     }
+    if (N.st == N_ROPE && was_st != N_ROPE) { g.with = 0; if (on_rope == 0 || was_st == N_GROUND) g.go = 0; else g.go = N.dir; }
+    if (was_st == N_ROPE && N.st == N_AIR) { g.go = N.dir; g.hop = 1; }
     ropes_step(dt);
     if (N.vx * (float)N.dir < 0.0f && N.st == N_GROUND && mv) N.vx *= 0.7f;
     /* footsteps */
@@ -234,8 +248,8 @@ static void play(float dt, uint32_t hit)
             {940, "HOLD X, OR GRAB", "PUSH OR PULL THE LOG"}, {1258, "HOLD 1 TO 5, OR D F G A C", "HUM TO THE FLOWERS"}, {1530, "AT THE VINE, HOLD X OR GRAB", "CLIMB UP, THEN JUMP OFF"}, {1650, "JUMP TO THE VINE: SWING", "LEFT, RIGHT, THEN JUMP"}, {2104, "HOLD X, OR GRAB", "PULL THE WEDGE OUT"}};
 #else
         static const struct { float x; const char *a, *b; } H[] = {
-            {60, "TURN SELECT TO WALK", "TURN IT FASTER TO RUN"}, {262, "HIGHEST WHITE KEY", "JUMP"}, {606, "JUMP AT THE LEDGE", "KEEP GOING: HE CLIMBS UP"}, {690, "HOLD THE THIRD WHITE KEY", "FROM THE RIGHT: DUCK"},
-            {940, "HOLD THE KEY NEXT TO JUMP", "AND TURN: MOVE THE LOG"}, {1258, "KEYS IN THE MIDDLE", "HUM TO THE FLOWERS"}, {1530, "AT THE VINE, HOLD THE KEY", "NEXT TO JUMP: CLIMB UP"}, {1650, "SWING: TURN SELECT", "BACK, FORTH, THEN JUMP"}, {2104, "HOLD THE KEY NEXT TO JUMP", "PULL THE WEDGE OUT"}};
+            {60, "TWIST SELECT: WALK. AGAIN: RUN", "TWIST IT BACK: STOP"}, {262, "HIGHEST WHITE KEY", "JUMP"}, {606, "JUMP AT THE LEDGE", "KEEP GOING: HE CLIMBS UP"}, {690, "HOLD THE THIRD WHITE KEY", "FROM THE RIGHT: DUCK"},
+            {940, "HOLD THE KEY NEXT TO JUMP", "AND TWIST: MOVE THE LOG"}, {1258, "KEYS IN THE MIDDLE", "HUM TO THE FLOWERS"}, {1530, "AT THE VINE, HOLD THE KEY", "NEXT TO JUMP: CLIMB UP"}, {1650, "SWING: TWIST SELECT WITH IT", "BACK, FORTH, THEN JUMP"}, {2104, "HOLD THE KEY NEXT TO JUMP", "PULL THE WEDGE OUT"}};
 #endif
         if (g.spoken_hint < 9 && N.x > H[g.spoken_hint].x && N.st != N_GONE) { app_say(H[g.spoken_hint].a, H[g.spoken_hint].b); g.spoken_hint++; }
     }
@@ -452,7 +466,7 @@ static void hud(void)
         limb(120.0f, 84.0f, 1.8f, 120.0f, 84.0f, 1.8f, RGB(255, 140, 40), RGB(255, 190, 90));
         dim_rows(196, 240, 20, RGB(2, 22, 26));
         mid(203, &FONT_M, "PRESS PLAY", RGB(255, 236, 190));
-        mid(224, &FONT_XS, "THE GREEN - TEST 3", RGB(150, 200, 176));
+        mid(224, &FONT_XS, "THE GREEN - TEST 4", RGB(150, 200, 176));
     } else {
         if (now < g.msg_until && g.msg[0][0] && g.fade < 0.5f) {
             dim_rows(8, 50, 17, RGB(2, 28, 30));
@@ -539,8 +553,8 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"gap", (int)(g.kn_gap * 1000.0f)}, {"still", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
-    if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.kn_dir = 0; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, WORLD_W - SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; *got = 1; return 1; }
+    struct { const char *n; int v; } E[] = {{"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"still", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, WORLD_W - SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
     if (!strncmp(what, "past", 4)) { *got = N.x > (float)atoi(what + 4); return 1; }

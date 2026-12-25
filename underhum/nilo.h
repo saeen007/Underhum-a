@@ -19,7 +19,7 @@ static float rope_s, rope_off, rope_up;  /* how far down it his hands are; since
 #define LOG_W 50.0f
 #define LOG_H 40.0f
 static struct { float x, y, vx; } wood = {985.0f, 0.0f, 0.0f};              /* the hollow log: its middle */
-static struct { float x, y, open, hold; } pods[2] = {{1374.0f, 143.0f, 0.0f, 0.0f}, {1437.0f, 137.0f, 0.0f, 0.0f}};
+static struct { float x, y, open, hold; } pods[2] = {{1374.0f, 143.0f, 0.0f, 0.0f}, {1434.0f, 137.0f, 0.0f, 0.0f}};
 #define TRUNK_X0 732.0f
 #define TRUNK_X1 860.0f
 #define TRUNK_Y0 88.0f
@@ -41,7 +41,7 @@ static float floor_at(float x, float y)
     N.on_log = N.on_pod = 0;
     if (in_wood(x) && y <= wood.y - LOG_H + 7.0f && wood.y - LOG_H < g_) { g_ = wood.y - LOG_H; N.on_log = 1; }
     for (int k = 0; k < 2; k++)
-        if (pods[k].open > 0.7f && fm_fabsf(x - pods[k].x) < 29.0f && y <= pods[k].y + 7.0f && pods[k].y < g_) { g_ = pods[k].y; N.on_pod = k + 1; }
+        if (pods[k].open > 0.7f && fm_fabsf(x - pods[k].x) < 30.6f && y <= pods[k].y + 7.0f && pods[k].y < g_) { g_ = pods[k].y; N.on_pod = k + 1; }
     return g_;
 }
 static int blocked(float x, float y, float high, int wood_too)               /* no room for him with his feet at (x, y) */
@@ -51,6 +51,13 @@ static int blocked(float x, float y, float high, int wood_too)               /* 
     if (wood_too && in_wood(x) && y > wood.y - LOG_H + 8.0f && y - high < wood.y) return 1;
     if (x > TRUNK_X0 && x < TRUNK_X1 && y > TRUNK_Y0 && y - high < TRUNK_Y1) return 1;
     return 0;
+}
+
+static int deep(float x)                 /* water ahead that he can't wade, and nothing to step on */
+{
+    if (ground(x) < 399.0f) return 0;
+    for (int k = 0; k < 2; k++) if (pods[k].open > 0.7f && fm_fabsf(x - pods[k].x) < 30.6f) return 0;
+    return 1;
 }
 
 static float smooth(float k) { return k * k * (3.0f - 2.0f * k); }
@@ -146,8 +153,10 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
         N.vx = ropes[k].w * rope_s * cs; N.vy = -ropes[k].w * rope_s * sn;
         if (jump) {                      /* off, with all the swing there is */
             float v = N.vx * 1.12f;
+            if (fm_fabsf(ropes[k].a) > 0.45f && ropes[k].a * ropes[k].w < 0.0f && fm_fabsf(ropes[k].w) < 1.5f) { v = ropes[k].a > 0.0f ? 120.0f : -120.0f; mv = 0; }     /* a moment past the top of the swing still counts as the top */
             if (mv) { N.dir = mv; if ((float)mv * v < 92.0f) v = (float)mv * 92.0f; }
             else if (v > 20.0f || v < -20.0f) N.dir = v > 0.0f ? 1 : -1;
+            if (v * (float)N.dir < 92.0f) v = 92.0f * (float)N.dir;
             N.vx = fm_clampf(v, -235.0f, 235.0f); N.vy = fm_minf(N.vy, 0.0f) * 0.7f - 205.0f;
             N.st = N_AIR; N.air = 1.0f; N.t = 0.0f; was_rope = k; on_rope = -1; rope_off = 0.0f;
             snd(SND_NOISE, 1500.0f, 0.12f, 120.0f, 2500.0f);
@@ -171,7 +180,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
     N.ducked = N.st == N_GROUND && (duck || (N.ducked && blocked(N.x, N.y, TALL, 0)));
     want = (float)mv * (N.ducked ? 32.0f : N.wade ? 46.0f : run ? 122.0f : 66.0f);
     if (N.humming && N.st == N_GROUND && !run) want *= 0.5f;
-    f = N.st == N_AIR ? (fm_fabsf(N.vx) > 125.0f && (float)mv * N.vx >= 0.0f ? 0.5f : 5.0f) : 11.0f;   /* a good swing carries him */
+    f = N.st == N_AIR ? (fm_fabsf(N.vx) > 125.0f && (float)mv * N.vx >= 0.0f ? 0.5f : 5.0f) : mv ? 11.0f : 17.0f;   /* a good swing carries him */
     N.vx += (want - N.vx) * fm_minf(1.0f, dt * f);
     if (mv) N.dir = mv;
     N.run = run && mv;
@@ -185,6 +194,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int grab)
     {                                    /* along */
         float d = N.vx * dt, nx = N.x + d, side = d > 0.0f ? 5.0f : -5.0f, high = N.ducked ? LOW : TALL - 2.0f;
         if (blocked(nx + side, N.y, high, 1)) N.vx = 0.0f;
+        else if (N.st == N_GROUND && !run && d != 0.0f && deep(nx + side * 0.8f)) N.vx = 0.0f;     /* walking, he stops at the brink */
         else N.x = nx;
         N.phase += (N.x - (nx - d)) * (float)N.dir * (N.ducked ? 1.0f / 22.0f : N.run ? 1.0f / 58.0f : 1.0f / 34.0f);
     }

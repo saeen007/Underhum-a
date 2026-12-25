@@ -2,17 +2,17 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 3**: the first jungle scene, start to end. Walk, run, jump, climb, crawl, push a log, wade, climb and swing on vines, and hum to the flowers.
+This is **test 4**: the first jungle scene, start to end. Walk, run, jump, climb, crawl, push a log, wade, climb and swing on vines, and hum to the flowers.
 
 ## Controls
 
 | FM-1 | What it does |
 |---|---|
-| SELECT | Walk. Turn it faster to run; he stops soon after you do |
+| SELECT | A twist and he walks, hands free. The same way again: he runs. A twist back: he stops |
 | Highest white key | Jump. Keep going at a ledge and he climbs it |
 | Second highest white key | Hold to push, pull or take hold. On a vine: climb up |
 | Third highest white key | Hold to duck and crawl. On a vine: slide down |
-| SELECT on a vine | Swing: turn with it, back and forth, then jump |
+| SELECT on a vine | Swing: a twist with each swing, back and forth, then jump |
 | D, F, G, A, C in the middle | Hum |
 | K2, K1 | Look along, look up and down |
 | PLAY, HOME | Start or pause, title page |
