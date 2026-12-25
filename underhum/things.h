@@ -2,11 +2,15 @@
  * UNDERHUM: the things puzzles are made of, for any place: stone boxes and decks, crates, plates, levers, doors, lifts, listening
  * stones, hollow trees, hiding places, and the Tall Ones who walk between them. A place is a list of them (rooms.h).
  * They talk by sixteen signals: a plate, a lever or a stone sets bits; a door or a lift waits for bits. */
-enum { O_CRATE, O_PLATE, O_LEVER, O_DOOR, O_LIFT, O_ECHO, O_TREE, O_TALL, O_CARVE, O_WHEEL, O_HIDE };
+enum { O_CRATE, O_PLATE, O_LEVER, O_DOOR, O_LIFT, O_ECHO, O_TREE, O_TALL, O_CARVE, O_WHEEL, O_HIDE, O_CHOIR, O_SUN, O_MIRROR, O_BULB, O_VENT, O_BENCH, O_MURAL };
 enum { B_STONE, B_DECK };
 typedef struct { int16_t x, y, w, h; uint8_t kind; } box_t;                  /* h in pixels, 24 a course; a deck is only a floor */
 typedef struct { uint8_t t; int16_t x, y, a, b; uint16_t in, out; } odef_t;
 #define NOBJ 20
+static void choir_set(int i);
+static float jelly_floor(int i, float x, float y, float g_);
+static void note(int n, float amp);
+static void jelly_at(int i, int j, float *x, float *y);
 static const box_t *bx_; static int nbx;
 static const odef_t *od_; static int nod;
 static struct { float x, y, vx, vy, k, t, hx; int on, st; } ob[NOBJ];
@@ -27,6 +31,8 @@ static void things_set(const box_t *b, int n, const odef_t *o, int m)
     for (int i = 0; i < nod; i++) {
         ob[i].x = (float)o[i].x; ob[i].y = obj_y(i); ob[i].vx = ob[i].vy = ob[i].k = ob[i].t = 0.0f; ob[i].on = 0; ob[i].st = 0; ob[i].hx = 0.0f;
         if (o[i].t == O_TALL) ob[i].vx = 1.0f;
+        if (o[i].t == O_CHOIR) { choir_set(i); ob[i].vy = 9.0f; }
+        if (o[i].t == O_MIRROR) ob[i].k = (float)(ob[i].st = o[i].a);
     }
 }
 static float door_low(int i) { return ob[i].y - (float)od_[i].a * ob[i].k; }  /* where its foot is now */
@@ -50,6 +56,7 @@ static float thing_floor(float x, float y, float g_, int skip)
     for (i = 0; i < nod; i++) {
         if (od_[i].t == O_CRATE && i != skip && fm_fabsf(x - ob[i].x) < CR_W && y <= ob[i].y - CR_H + 7.0f && ob[i].y - CR_H < g_) g_ = ob[i].y - CR_H;
         if (od_[i].t == O_LIFT && fm_fabsf(x - ob[i].x) < (float)od_[i].b * 0.5f && y <= ob[i].y + 7.0f && ob[i].y < g_) g_ = ob[i].y;
+        if (od_[i].t == O_CHOIR && od_[i].b) g_ = jelly_floor(i, x, y, g_);
     }
     return g_;
 }
@@ -141,12 +148,15 @@ static void tall_step(int i, float dt)
     }
     if (ob[i].st == 3 && ad < 17.0f && near_ && !hidden()) caught = 1;
 }
+static void wall(float x0, float y0, int nx, int ny, float cx, float cy);
+#include "lake.h"
 static void things_step(float dt, uint32_t hit)
 {
     int i, k, grab = (hit & K_GRAB) != 0;
     uint32_t s = 0;
     static float squeak;
     squeak += dt;
+    rays_step();
     for (i = 0; i < nod; i++) {
         const odef_t *o = &od_[i];
         float dx = N.x - ob[i].x;
@@ -222,6 +232,24 @@ static void things_step(float dt, uint32_t hit)
                 if (fm_fabsf(d) > 0.2f) { river_y += d > m ? m : d < -m ? -m : d; if (squeak > 0.12f) snd(SND_NOISE, 260.0f + rf() * 200.0f, 0.2f, 120.0f, 0.0f); }
             }
             break;
+        case O_CHOIR: choir_step(i, dt, hit); if (ob[i].st == 3) s |= o->out; break;
+        case O_MIRROR:
+            if (grab && fm_fabsf(dx) < 27.0f && fm_fabsf(N.y - 26.0f - ob[i].y) < 32.0f) { ob[i].st ^= 1; snd(SND_SINE, 1396.9f, 0.10f, 260.0f, 0.0f); snd(SND_TRI, 220.0f, 0.2f, 70.0f, 0.0f); }
+            ob[i].k += ((float)ob[i].st - ob[i].k) * fm_minf(1.0f, dt * 9.0f);
+            break;
+        case O_BULB:
+            if (ob[i].on && ob[i].k < 0.02f) { note(2, 0.12f); note(4, 0.10f); }
+            ob[i].k = fm_clampf(ob[i].k + (ob[i].on ? 1.8f : -1.2f) * dt, 0.0f, 1.0f);
+            if (ob[i].k > 0.6f) { s |= o->out; if (ob[i].y > RIVER_Y + 6.0f) { if (rf() < dt * 6.0f) bubble(ob[i].x + rf() * 10.0f - 5.0f, ob[i].y - 6.0f); if (fm_fabsf(dx) < 26.0f) { N.breath = fm_minf(1.0f, N.breath + dt * 0.75f); N.spent = 0; } } }
+            break;
+        case O_VENT:
+            if (rf() < dt * 5.0f) bubble(ob[i].x + rf() * 12.0f - 6.0f, ob[i].y - 30.0f);
+            if (fm_fabsf(dx) < 24.0f && N.st == N_SWIM) { N.breath = fm_minf(1.0f, N.breath + dt * 0.75f); N.spent = 0; }
+            break;
+        case O_BENCH:
+            if (fm_fabsf(dx) < 60.0f && fm_fabsf(N.y - ob[i].y) < 30.0f && !ob[i].on) { ob[i].on = 1; snd(SND_SINE, 349.2f, 0.12f, 1600.0f, 0.0f); snd(SND_SINE, 293.7f, 0.10f, 2200.0f, 0.0f); app_say("A WORKBENCH. WEDGES, HALF MADE", "AND ODA'S TOOLS"); }
+            break;
+        case O_MURAL: ob[i].k += ((fm_fabsf(dx) < 90.0f ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 1.2f); break;
         default: break;
         }
     }
@@ -273,6 +301,7 @@ static void things_draw(float cx, float cy)                                  /* 
     int i, k;
     for (i = 0; i < nod; i++) {          /* the ones that stand behind everything */
         float x = ob[i].x - cx, y = ob[i].y - cy;
+        if (od_[i].t == O_CHOIR && x > -200.0f && x < 700.0f) { choir_draw(i, cx, cy); continue; }
         if (x < -110.0f || x > 350.0f) continue;
         if (od_[i].t == O_CARVE) {
             for (k = 0; k < 3; k++) stamp(S_STONE, x - 24.0f, y - 72.0f + 24.0f * (float)k, L_PLAY, k & 1, 0);
@@ -283,7 +312,10 @@ static void things_draw(float cx, float cy)                                  /* 
         } else if (od_[i].t == O_ECHO) {
             stamp(S_ECHO, x - 22.0f, y - 64.0f, L_PLAY, 0, 0);
             for (k = 0; k < 5; k++) { float yy = y - 15.0f - 10.0f * (float)k, on = ob[i].st == 3 ? 1.0f : (int)ob[i].vy == k ? ob[i].hx : 0.0f; ell(x, yy, 3.4f, 3.4f, c565(cmix((col_t){96, 78, 40}, (col_t){255, 238, 170}, on)), 32); if (on > 0.05f) glow(x, yy, 15.0f, RGB(255, 220, 130), 0.7f * on); }
-        } else if (od_[i].t == O_WHEEL) { wheel(x, y - 24.0f, ob[i].k); glow(x, y - 24.0f, 26.0f, RGB(255, 214, 120), 0.28f); }
+        } else if (od_[i].t == O_MURAL) mural(x, y - 50.0f, od_[i].a, ob[i].k);
+        else if (od_[i].t == O_BENCH) bench_draw(x, y);
+        else if (od_[i].t == O_VENT) stamp(S_TUBES, x - 22.0f, y - 48.0f, L_PLAY, 0, 0);
+        else if (od_[i].t == O_WHEEL) { wheel(x, y - 24.0f, ob[i].k); glow(x, y - 24.0f, 26.0f, RGB(255, 214, 120), 0.28f); }
         else if (od_[i].t == O_LIFT) {   /* its ropes, up out of the picture */
             float w = (float)od_[i].b * 0.5f - 4.0f; limb(x - w, y - 300.0f, 0.9f, x - w, y, 0.9f, RGB(96, 78, 50), RGB(206, 180, 122)); limb(x + w, y - 300.0f, 0.9f, x + w, y, 0.9f, RGB(96, 78, 50), RGB(206, 180, 122));
         }
@@ -309,10 +341,16 @@ static void things_draw(float cx, float cy)                                  /* 
         case O_PLATE: { float dn = 2.4f * ob[i].k; limb(x - 17.0f, y - 1.6f + dn, 2.0f, x + 17.0f, y - 1.6f + dn, 2.0f, RGB(176, 112, 32), RGB(255, 226, 140)); glow(x, y - 4.0f, 26.0f, RGB(255, 214, 120), 0.14f + 0.5f * ob[i].k); break; }
         case O_LEVER: { float a = -0.7f + 1.4f * ob[i].k; limb(x - 5.0f, y - 2.0f, 2.6f, x + 5.0f, y - 2.0f, 2.6f, RGB(48, 56, 58), RGB(160, 176, 150)); limb(x, y - 3.0f, 1.5f, x + 19.0f * fm_sinf(a), y - 3.0f - 19.0f * fm_cosf(a), 1.3f, RGB(92, 66, 44), RGB(214, 168, 104)); ell(x + 20.0f * fm_sinf(a), y - 3.0f - 20.0f * fm_cosf(a), 3.2f, 3.2f, RGB(255, 208, 104), 32); glow(x, y - 14.0f, 22.0f, RGB(255, 214, 120), 0.25f); break; }
         case O_CRATE: stamp(S_CRATE, x - 19.0f, y - 35.0f, L_PLAY, 0, 0); break;
+        case O_MIRROR: mirror_draw(i, x, y); break;
         case O_TALL: tall_one(x, y, ob[i].k, 0.05f, ob[i].st == 3 ? 3 : ob[i].st != 0, ob[i].vx > 0.0f ? 1.0f : -1.0f); break;
         default: break;
         }
     }
+}
+static void lake_lights(float cx, float cy)                                 /* over the dark: the beams, and what they woke */
+{
+    if (nray) rays_draw(cx, cy);
+    for (int i = 0; i < nod; i++) if (od_[i].t == O_BULB && ob[i].x > cx - 90.0f && ob[i].x < cx + 330.0f) bulb_draw(i, ob[i].x - cx, ob[i].y - cy);
 }
 static void hides_draw(float cx, float cy)
 {

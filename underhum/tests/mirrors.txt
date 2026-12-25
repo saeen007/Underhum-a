@@ -1,0 +1,121 @@
+# UNDERHUM: the Hall of Mirrors
+expect goto9 1
+wait 300
+expect place 9
+# the first beam
+expect at300 1
+wait 200
+key 24 down 100
+wait 60
+key 24 up
+wait 400
+shot mr1.png
+expect os1 1
+expect toX400 1
+wait 2500
+key 24 down 100
+expect toX506 1
+wait 4500
+key 24 up
+wait 200
+expect toX540 1
+expect jumpX482 1
+wait 900
+wait 200
+expect toX600 1
+expect jumpX512 1
+wait 3200
+expect yX130 1
+shot mr2.png
+expect toX616 1
+wait 700
+key 24 down 100
+wait 60
+key 24 up
+wait 400
+expect os4 0
+expect toX690 1
+wait 1500
+wait 1200
+expect yX226 1
+expect toX626 1
+wait 1500
+key 24 down 100
+wait 60
+key 24 up
+wait 400
+expect os3 0
+expect at560 1
+wait 200
+key 24 down 100
+expect toX700 1
+wait 5500
+key 24 up
+wait 600
+shot mr3.png
+expect sig 1
+expect toX800 1
+wait 4000
+expect toX1000 1
+wait 5000
+expect past940 1
+# the second: under water
+expect swim1078 1
+wait 400
+key 24 down 100
+expect toX1130 1
+wait 2500
+key 24 up
+wait 500
+expect dive1112 1
+wait 200
+key 24 down 100
+wait 60
+key 24 up
+wait 600
+shot mr4.png
+expect sig 3
+key 23 down 100
+expect toX1420 1
+wait 6000
+shot mr5.png
+key 23 up
+wait 200
+key 23 down 100
+expect toX1760 1
+wait 7000
+expect toX2060 1
+wait 6500
+key 23 up
+wait 200
+key 24 down 100
+wait 60
+key 24 up
+wait 600
+shot mr6.png
+expect sig 7
+# the choir in the mirror
+expect toX2160 1
+wait 2500
+key 26 down 100
+wait 2500
+key 26 up
+expect toX2300 1
+expect jumpX2170 1
+wait 3500
+expect past2220 1
+expect mode 0
+expect toX2430 1
+wait 4500
+expect past2400 1
+expect toX2680 1
+wait 5000
+expect sing17 1
+wait 26000
+expect os17 3
+expect sig 15
+shot mr7.png
+key 4 down 100
+wait 11000
+key 4 up
+expect place 10

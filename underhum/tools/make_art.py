@@ -532,6 +532,38 @@ def echo():
     clump(A, 10, 63, 11, 4, 20, 5, .3, .9, random.Random(1), MOSS); clump(A, 33, 64, 10, 3, 16, 5, .3, .9, random.Random(2), MOSS); return A
 add('ECHO', echo())
 
+# ------------------------------------------------------------------ under the lake
+def hang(seed, w, h, n):
+    """rock that hangs from above: long stone teeth, wet"""
+    r = random.Random(seed); T = [(w * (k + .5) / n + r.uniform(-7, 7), r.uniform(.38, .98) * h, r.uniform(9, 19)) for k in range(n)]
+    A = Art(w, h); yy, xx = np.mgrid[0:h, 0:w]; bot = np.full(w, 9.) + 7 * noise(1, w, 13, 1, seed)[0]; x = np.arange(w)
+    for cx, L, hw in T: bot = np.maximum(bot, L * np.clip(1 - np.abs(x - cx) / hw, 0, 1) ** 1.5)
+    bot *= np.clip(np.minimum(x, w - 1 - x) / 14., 0, 1) ** .6
+    m = np.clip(bot - yy, 0, 1).astype(np.float32); g = np.gradient(ndi.gaussian_filter1d(bot, 1.5)); n1 = noise(h, w, 4, 26, seed + 3)
+    A.put(m, ROCK, np.clip(.42 - np.clip(g * .10, -.32, .32) - .22 * np.exp(-yy / 16.) + (n1 - .5) * .34 + .25 * np.exp(-(bot - yy) / 5.), .03, 1).astype(np.float32)); A.sh = np.round(A.sh * 9) / 9
+    for cx, L, hw in T:
+        if 22 < cx < w - 22: A.fill(lambda c: (c.arc(cx, bot[int(cx)] - 1.5, 1.2, 0, 7), c.fill()), MOSS, .9)
+    return A
+add('HANG', hang(601, 150, 92, 7)); add('HANG2', hang(607, 84, 60, 4))
+def coral():
+    A = Art(58, 60); r = random.Random(11); tips = []
+    def br(x, y, a, L, w, d):
+        ex, ey = x + math.cos(a) * L, y + math.sin(a) * L
+        A.fill(lambda c: (c.set_line_width(w), c.move_to(x, y), c.line_to(ex, ey), c.stroke()), BLOOM, .16 + .13 * (4 - d))
+        if d == 0: tips.append((ex, ey)); return
+        for q in (-1, 1): br(ex, ey, a + q * r.uniform(.25, .6), L * r.uniform(.68, .86), w * .72, d - 1)
+    for a in (-1.95, -1.55, -1.15): br(29, 60, a, 16, 5, 3)
+    for x, y in tips: A.fill(lambda c: (c.arc(x, y, 1.9, 0, 7), c.fill()), BLOOM, .98)
+    return A
+add('CORAL', coral())
+def tubes():
+    A = Art(44, 50); r = random.Random(12)
+    for x, L, a in ((10, 26, -.16), (34, 30, .14), (17, 40, -.05), (27, 34, .06), (22, 20, 0)):
+        tube(A, [(x, 50), (x + a * 20, 50 - L * .5), (x + a * 46, 50 - L)], 8, 10, MOSS, .1, .85, int(x)); ex, ey = x + a * 46, 50 - L
+        A.fill(lambda c: (c.save(), c.translate(ex, ey), c.scale(5.2, 2.2), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), GOLD, .8); A.fill(lambda c: (c.save(), c.translate(ex, ey + .3), c.scale(3.4, 1.2), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), INK, .1)
+    return A
+add('TUBES', tubes())
+
 # ================================================================== packing
 def pack(A):
     """a row: tokens. 00 skip n, 01 n pixels follow, 10 n (pixel, alpha) pairs, 11 one pixel n times; n = low 6 bits + 1"""

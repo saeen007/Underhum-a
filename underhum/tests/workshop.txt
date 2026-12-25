@@ -1,0 +1,82 @@
+# UNDERHUM: the Workshop, and the Shore
+expect goto10 1
+wait 300
+expect place 10
+expect at300 1
+wait 1500
+shot ws1.png
+expect swim560 1
+wait 200
+expect dive600 1
+expect toX860 1
+wait 5000
+key 23 down 100
+wait 800
+key 23 up
+wait 3000
+expect toX1200 1
+wait 6500
+key 26 down 100
+wait 2500
+key 26 up
+expect toX1350 1
+expect jumpX1200 1
+wait 3500
+expect past1260 1
+expect mode 0
+expect toX1470 1
+wait 3500
+shot ws2.png
+expect toX1766 1
+wait 6500
+key 24 down 100
+wait 2600
+key 24 up
+expect voice 1
+wait 3000
+shot ws3.png
+wait 4500
+shot ws4.png
+wait 6000
+shot ws5.png
+wait 9000
+expect river 6
+expect mode 6
+shot ws6.png
+expect toX2000 1
+wait 6000
+key 26 down 100
+wait 1500
+key 26 up
+expect toX2120 1
+expect jumpX2004 1
+wait 4500
+expect past2040 1
+expect mode 0
+shot ws7.png
+key 4 down 100
+wait 8000
+key 4 up
+expect place 11
+# it was always there
+wait 1500
+shot sh0.png
+key 4 down 100
+wait 14000
+key 4 up
+expect eye 3
+shot sh1.png
+wait 3000
+shot sh2.png
+wait 3500
+shot sh3.png
+wait 2000
+shot sh4.png
+wait 1500
+shot sh5.png
+wait 2500
+shot sh6.png
+wait 5000
+shot sh7.png
+wait 6000
+shot sh8.png

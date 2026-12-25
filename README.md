@@ -2,7 +2,7 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 10**: three chapters in eight places. SELECT on the title page chooses where to start.
+This is **test 11**: four chapters in twelve places, up to the turn of the story. SELECT on the title page chooses where to start.
 
 | | Place | What is there |
 |---|---|---|
@@ -14,6 +14,10 @@ This is **test 10**: three chapters in eight places. SELECT on the title page ch
 | 2.3 | The Canopy | Vines over nothing, a longer song, and the first Voice |
 | 3.1 | The Sunken Court | Water that lifts what floats, a song that calls the wrong listener |
 | 3.2 | The Drowned Steps | Two wheels, fish that follow the lamp, three bells, and the second Voice |
+| 4.1 | The Lake Below | A choir of jellyfish that sings for him to answer, longer each time, and a dark tunnel from breath to breath |
+| 4.2 | The Hall of Mirrors | Polished shells that turn a sunbeam, over and under water, and a choir in a mirror |
+| 4.3 | The Workshop | The great wall, a bench he knows, the third Voice, and the lake coming in |
+| 4.4 | The Shore | Only to see |
 
 The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives the answer. Eight carvings are hidden along the way; together they tell the other half of the story.
 

@@ -78,13 +78,53 @@ static const tip_t CO_T[] = {
     {1900, 12, "TWO PLATES AGAIN", "ONE CRATE IS ON THE LEDGE", "CRATE ON THE LEFT PLATE, UP BY", "DECK AND LIFT, PUSH IT OFF"}, {2630, 0, "THE TEMPLE IS CLOSE", "", "WALK ON", "EAST"}};
 static const look_t CO_L[] = {{160, 1160, 42}, {1290, 1880, 42}, {1920, 2640, 41}};
 
+/* ---- the Lake Below: a choir that answers him, a stair of singers, a way through the dark from breath to breath */
+static const box_t LK_B[] = {{1560, 106, 624, 192, B_STONE}, {2816, -38, 48, 168, B_STONE}};
+static const odef_t LK_O[] = {
+    {O_CHOIR, 660, 158, 4, 700, 0, 1}, {O_VENT, 1770, 0, 0, 0, 0, 0}, {O_VENT, 2010, 0, 0, 0, 0, 0}, {O_LEVER, 1606, 0, 1, 0, 0, 2}, {O_DOOR, 1900, 370, 72, 0, 2, 0},
+    {O_CHOIR, 2600, 118, 5, 0, 0, 4}, {O_DOOR, 2840, 226, 96, 0, 4, 0}};
+static const int16_t LK_S[] = {60, 1200, 2470, 2900};
+static const tip_t LK_T[] = {
+    {0, 1, "THEY SING, THEN THEY WAIT", "FOR YOU", "SEE WHICH ONE LIGHTS UP.", "LEFT TO RIGHT: D F G A C"}, {940, 2, "DOWN IS THE ONLY WAY", "BUBBLES ARE AIR", "A LEVER AT THE TUNNEL'S", "MOUTH, LEFT, ON THE BED"},
+    {1920, 0, "FOLLOW THE BUBBLES", "", "STOP AT THE TUBES TO", "BREATHE, THEN GO EAST"}, {2400, 4, "MORE SINGERS,", "AND LONGER SONGS", "STAND BY THEM, SING BACK", "UP TO FIVE NOTES"}};
+static const look_t LK_L[] = {{420, 980, 42}, {1340, 1540, 42}, {1540, 2220, 56}, {2220, 2420, 46}, {2440, 2800, 50}};
+
+/* ---- the Hall of Mirrors: polished shells that turn a sunbeam, plants that wake in it, and a choir in a mirror */
+static const box_t HM_B[] = {{556, 130, 100, 6, B_DECK}, {840, -38, 48, 168, B_STONE}, {1200, 106, 720, 192, B_STONE}, {2352, -38, 48, 168, B_STONE}, {2928, -38, 48, 168, B_STONE}};
+static const odef_t HM_O[] = {
+    {O_SUN, 300, -130, 0, 0, 0, 0}, {O_MIRROR, 300, 197, 0, 0, 0, 0}, {O_CRATE, 430, 0, 0, 0, 0, 0}, {O_MIRROR, 620, 197, 1, 0, 0, 0}, {O_MIRROR, 620, 104, 1, 0, 0, 0}, {O_BULB, 806, 104, 0, 0, 0, 1}, {O_DOOR, 864, 226, 96, 0, 1, 0},
+    {O_SUN, 1112, -130, 0, 0, 0, 0}, {O_CRATE, 1112, 300, 0, 0, 0, 0}, {O_MIRROR, 1112, 344, 0, 0, 0, 0}, {O_BULB, 1420, 344, 0, 0, 0, 2}, {O_DOOR, 1560, 370, 72, 0, 2, 0}, {O_BULB, 1760, 344, 0, 0, 0, 0},
+    {O_MIRROR, 2060, 344, 1, 0, 0, 0}, {O_BULB, 2060, 120, 0, 0, 0, 4}, {O_DOOR, 2376, 226, 96, 0, 4, 0}, {O_MURAL, 2520, 0, 1, 0, 0, 0}, {O_CHOIR, 2740, 96, 4, 0, 1, 8}, {O_DOOR, 2952, 226, 96, 0, 8, 0}};
+static const int16_t HM_S[] = {60, 940, 2270, 2430, 3000};
+static const tip_t HM_T[] = {
+    {0, 1, "THE LIGHT CAN BE TURNED", "NOTHING MAY STAND IN IT", "GRAB TURNS A SHELL. CRATE TO", "THE DECK, THEN OUT OF THE BEAM"}, {880, 2, "THE LIGHT ENDS TOO SOON", "SOMETHING FLOATS IN IT", "SWIM THE CRATE ASIDE, DIVE", "AND TURN THE SHELL BELOW"},
+    {1500, 4, "THE LIGHT GIVES AIR", "AND GOES ON", "PAST THE TUNNEL, TURN THE", "LAST SHELL UPWARDS"}, {2300, 8, "HERE A MIRROR TURNS", "EVERYTHING ROUND", "SING THEIR SONG BACKWARDS:", "THE LAST NOTE FIRST"}};
+static const look_t HM_L[] = {{160, 900, 42}, {960, 1190, 41}, {1190, 1930, 54}, {1930, 2280, 41}, {2420, 2900, 46}};
+
+/* ---- the Workshop: what the first ones did, whose tools did the wedging, the third Voice, and then the water */
+static const box_t WS_B[] = {{620, 106, 480, 192, B_STONE}};
+static const odef_t WS_O[] = {{O_MURAL, 300, 0, 0, 0, 0, 0}, {O_VENT, 860, 0, 0, 0, 0, 0}, {O_BENCH, 1500, 0, 0, 0, 0, 0}};
+static const int16_t WS_S[] = {60, 1390, 2100};
+static const tip_t WS_T[] = {{0, 0, "THE WAY IS UNDER THE STONE", "", "DIVE, BREATHE AT THE TUBES,", "COME UP ON THE FAR SIDE"}, {1250, 0, "A THIRD HORN, JAMMED", "", "HOLD GRAB AT THE WEDGE.", "THEN LET THE WATER LIFT YOU"}};
+static const look_t WS_L[] = {{140, 470, 52}, {480, 620, 44}, {620, 1120, 56}, {1300, 1620, 74}, {1620, 2060, 42}, {2060, 2500, 40}};
+
+/* ---- the Shore: nothing to do here. Only to see */
+static const odef_t SH_O[] = {{O_HIDE, 330, 0, 74, 0, 0, 0}};
+static const int16_t SH_S[] = {60};
+static const tip_t SH_T[] = {{0, 0, "IT IS VERY QUIET", "", "WALK ON", "EAST"}};
+static const look_t SH_L[] = {{0, 2000, 64}};
+
 #define ARR(a) a, sizeof a / sizeof a[0]
-static const room_t ROOMS[5] = {
+static const room_t ROOMS[9] = {
     {"THE REED BEDS", "012]----abefab++++[01B2A30]----efb++++++++[012Cd01", 1, 0, 246, 0, ARR(RB_B2), ARR(RB_O), 0, 0, 0, 0, ARR(RB_S), ARR(RB_T), ARR(RB_L)},
     {"THE OLD MILL", "0123AB01C2D310B2A3C0121D20", 1, 0, 0, 0, ARR(MI_B), ARR(MI_O), 0, 0, 0, 0, ARR(MI_S), ARR(MI_T), ARR(MI_L)},
     {"THE HOLLOW", "012A3B0C1D20]   [0B13A2D0C1++++[012", 2, 1, 0, 0, ARR(HO_B), ARR(HO_O), ARR(HO_P), 0, 0, ARR(HO_S), ARR(HO_T), ARR(HO_L)},
     {"THE CANOPY", "01]   +++[0]    ---[1]++++[0123A1", 2, 1, 0, 2050, 0, 0, ARR(CA_O), ARR(CA_P), ARR(CA_V), ARR(CA_S), ARR(CA_T), ARR(CA_L)},
-    {"THE SUNKEN COURT", "012]----abefabef++++[0B13A2D0C10B2A3C01", 3, 2, 290, 0, ARR(CO_B), ARR(CO_O), 0, 0, 0, 0, ARR(CO_S), ARR(CO_T), ARR(CO_L)}};
+    {"THE SUNKEN COURT", "012]----abefabef++++[0B13A2D0C10B2A3C01", 3, 2, 290, 0, ARR(CO_B), ARR(CO_O), 0, 0, 0, 0, ARR(CO_S), ARR(CO_T), ARR(CO_L)},
+    {"THE LAKE BELOW", "012]----abefab++++++++[01A]----------abefabefab++++++[0B12D01", 4, 3, 246, 0, ARR(LK_B), ARR(LK_O), 0, 0, 0, 0, ARR(LK_S), ARR(LK_T), ARR(LK_L)},
+    {"THE HALL OF MIRRORS", "0123AB0123]------abefabefabef++++++[0A1B2C3D01", 4, 3, 246, 0, ARR(HM_B), ARR(HM_O), 0, 0, 0, 0, ARR(HM_S), ARR(HM_T), ARR(HM_L)},
+    {"THE WORKSHOP", "0123]------abefabef++++++[012A012++++++++++[012B0", 4, 3, 246, 1800, ARR(WS_B), ARR(WS_O), 0, 0, 0, 0, ARR(WS_S), ARR(WS_T), ARR(WS_L)},
+    {"THE SHORE", "0123A0B12C3D0123", 1, 0, 0, 0, 0, 0, ARR(SH_O), 0, 0, 0, 0, ARR(SH_S), ARR(SH_T), ARR(SH_L)}};
 #define ROOM (&ROOMS[place - 3])
 
 static struct { uint8_t s, flip; int16_t y; } pc_[48];
@@ -120,6 +160,11 @@ static void room_earth(float cx, float cy)
         float x = (float)(i * KIT_W), y = (float)(pc_[i].y - KIT_0);
         if (id == 255) continue;
         uw_y = !cl && id < 5 && (float)pc_[i].y < RIVER_Y ? 9999 : keep;         /* dry land is dry all the way down */
+        if (cl) {                        /* and its foot, down in a deep bed */
+            int j = i + (pc_[i].flip ? 1 : -1);
+            float q = pc_[i].flip ? x + (float)KIT_W - 9.0f : x;
+            if (j >= 0 && j < npc && pc_[j].s != 255) flat_fill(q - cx, q + 9.0f - cx, (float)pc_[j].y + 5.0f - cy, 2 << 5 | 2);
+        }
         flat_fill(x - cx + (cl && !pc_[i].flip ? 8.0f : 0.0f), x + (float)KIT_W - cx - (cl && pc_[i].flip ? 8.0f : 0.0f), y + (float)KIT_H - 1.0f - cy, 2 << 5 | 2);
         stamp(S_KIT0 + id, x - (cl && !pc_[i].flip ? 8.0f : 0.0f) - cx, y - cy, L_PLAY, pc_[i].flip, 0);
     }
