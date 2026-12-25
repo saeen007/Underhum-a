@@ -286,6 +286,70 @@ def pots():
     return A
 add('POTS', pots())
 
+# ------------------------------------------------------------------ the Drowned Steps: old stone, and things that ring
+def stones(seed, w, h, rows, wear):
+    """a course of cut stone, old, mossed where rain sits"""
+    A = Art(w, h); r = random.Random(seed); n = noise(h, w, 7, 5, seed); yy, xx = np.mgrid[0:h, 0:w]
+    A.a[:] = 1; A.mat[:] = ROCK; A.sh[:] = .16
+    rh = h / rows
+    for k in range(rows):
+        x = -r.uniform(0, 14) if k % 2 else 0
+        while x < w:
+            bw = r.uniform(14, 24); y0 = k * rh
+            if x + bw > w - 8: bw = w - x
+            m = A.mask(lambda c: (c.rectangle(x + .8, y0 + .8, bw - 1.6, rh - 1.6), c.fill()))
+            sh = r.uniform(.42, .56) + (n - .5) * .34 + .16 * np.clip(1 - (yy - y0) / 3, 0, 1) - .14 * np.clip((yy - y0 - rh + 4) / 3, 0, 1) + .08 * np.clip((xx - x - bw + 4) / 3, 0, 1)
+            A.put(m, ROCK, sh.astype(np.float32)); x += bw
+    mo = (noise(h, w, 13, 6, seed + 1) > 1 - wear); A.put(ndi.gaussian_filter(mo.astype(np.float32), .6), MOSS, (.25 + .5 * noise(h, w, 4, 4, seed + 2)).astype(np.float32), k=.9)
+    return A
+add('STONE', stones(401, 48, 24, 2, .10)); add('STONE2', stones(407, 48, 24, 2, .27))
+def cap():
+    """the lip along the top of a wall: a carved ledge, grass on it"""
+    A = Art(48, 20); yy, xx = np.mgrid[0:20, 0:48]
+    A.put(A.mask(lambda c: (c.rectangle(0, 8, 48, 12), c.fill())), ROCK, (.72 - (yy - 8) * .035 + (noise(20, 48, 6, 4, 411) - .5) * .3).astype(np.float32))
+    for x in range(3, 48, 9): A.fill(lambda c: (c.set_line_width(1.2), c.move_to(x, 17), c.line_to(x, 12), c.line_to(x + 5, 12), c.line_to(x + 5, 15), c.stroke()), ROCK, .26)
+    r = random.Random(8)
+    for k in range(34): x = r.uniform(0, 48); A.fill(lambda c: leaf(c, x, 10, -math.pi / 2 + r.gauss(0, .5), r.uniform(4, 8), 1.3), MOSS, r.uniform(.4, 1))
+    clump(A, 24, 9, 24, 3, 40, 4, .35, 1.0, r, MOSS); return A
+add('CAP', cap())
+def pillar():
+    w, h = 34, 170; A = Art(w, h); yy, xx = np.mgrid[0:h, 0:w]; n = noise(h, w, 5, 16, 421)
+    A.put(A.mask(lambda c: (c.rectangle(7, 14, 20, 142), c.fill())), ROCK, (.30 + .42 * np.clip((xx - 7) / 20, 0, 1) + .09 * np.sin(xx * 1.5) + (n - .5) * .35).astype(np.float32))
+    for y, g in ((2, 34), (8, 28), (152, 28), (160, 34)): A.put(A.mask(lambda c: (c.rectangle(17 - g / 2, y, g, 8), c.fill())), ROCK, (.45 + .3 * xx / w - .03 * (yy - y) + (n - .5) * .2).astype(np.float32))
+    for y in range(34, 150, 26):                                    # a hill with a face, over and over
+        A.fill(lambda c: (c.set_line_width(1.3), c.arc(17, y + 8, 7, math.pi, 0), c.move_to(12.5, y + 5), c.line_to(15, y + 6), c.move_to(19, y + 6), c.line_to(21.5, y + 5), c.stroke()), ROCK, .2)
+    for k in range(4): clump(A, random.Random(k).uniform(6, 28), 14 + k * 40, 8, 10, 26, 5, .25, .9, random.Random(k), MOSS)
+    return A
+add('PILLAR', pillar())
+def temple():
+    """the steps themselves, far off: a stair of terraces with one dark door"""
+    w, h = 210, 138; A = Art(w, h); yy, xx = np.mgrid[0:h, 0:w]; n = noise(h, w, 8, 5, 431); r = random.Random(3)
+    for k in range(7):
+        y = 20 + k * 17; hw = 24 + k * 13.5
+        A.put(A.mask(lambda c: (c.rectangle(105 - hw, y, hw * 2, 18), c.fill())), ROCK, (.40 + .30 * np.clip((xx - 105) / hw, -1, 1) - .012 * (yy - y) + (n - .5) * .3).astype(np.float32))
+        A.fill(lambda c: (c.rectangle(105 - hw - 1.5, y, hw * 2 + 3, 3), c.fill()), ROCK, .86)
+        for q in range(3): x = r.uniform(-hw, hw); clump(A, 105 + x, y + 2, 10, 4, 22, 4.5, .3, .95, r, MOSS)
+    A.put(A.mask(lambda c: (c.move_to(93, 138), c.line_to(97, 24), c.line_to(113, 24), c.line_to(117, 138), c.fill())), ROCK, (.55 + .22 * ((yy // 4) % 2) + (n - .5) * .1).astype(np.float32))
+    A.put(A.mask(lambda c: (c.rectangle(88, 4, 34, 18), c.fill())), ROCK, (.6 + (n - .5) * .3).astype(np.float32)); A.fill(lambda c: (c.move_to(99, 22), c.line_to(99, 12), c.curve_to(100, 6, 110, 6, 111, 12), c.line_to(111, 22), c.fill()), INK, .1)
+    A.fill(lambda c: (c.rectangle(85, 1, 40, 4), c.fill()), ROCK, .9)
+    return A
+add('TEMPLE', temple())
+def bell(k):
+    w, h = ((44, 50), (34, 39), (25, 29))[k]; A = Art(w, h); yy, xx = np.mgrid[0:h, 0:w]; cx = w / 2
+    m = A.mask(lambda c: (c.move_to(cx - w * .16, h * .16), c.curve_to(cx - w * .40, h * .3, cx - w * .34, h * .7, cx - w * .46, h * .90), c.line_to(cx + w * .46, h * .90), c.curve_to(cx + w * .34, h * .7, cx + w * .40, h * .3, cx + w * .16, h * .16), c.fill()))
+    A.put(m, ROCK, (.32 + .55 * xx / w + (noise(h, w, 6, 6, 441 + k) - .5) * .25).astype(np.float32))
+    A.fill(lambda c: (c.set_line_width(2.4), c.arc(cx, h * .12, w * .10, 0, 7), c.stroke()), ROCK, .7)
+    for t, lw in ((.80, 2.6), (.36, 1.4)): A.fill(lambda c: (c.set_line_width(lw), c.move_to(cx - w * (.41 if t > .5 else .32), h * t), c.line_to(cx + w * (.41 if t > .5 else .32), h * t), c.stroke()), GOLD, .75)
+    for q in range(3 - k): A.fill(lambda c: (c.arc(cx + (q - (2 - k) / 2) * 6, h * .58, 1.7, 0, 7), c.fill()), GOLD, .95)
+    A.fill(lambda c: (c.arc(cx, h * .92, w * .09, 0, 7), c.fill()), ROCK, .3); return A
+for k in range(3): add('BELL%d' % k, bell(k))
+def lotus():
+    A = Art(40, 20); r = random.Random(4)
+    A.fill(lambda c: (c.save(), c.translate(20, 16), c.scale(18, 3), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), MOSS, .5)
+    for a in (-1.35, 1.35, -.95, .95, -.5, .5, 0): bigleaf(A, 20, 15, -math.pi / 2 + a, 13, 3.4, .55, 1.0, BLOOM)
+    A.fill(lambda c: (c.arc(20, 11, 2.2, 0, 7), c.fill()), GOLD, .9); return A
+add('LOTUS', lotus())
+
 # ------------------------------------------------------------------ so near the eye that they are only shapes
 def soft(A, s):
     A.a = ndi.gaussian_filter(A.a, s); return A
@@ -336,7 +400,9 @@ def ground(W, H, top, POOLS, ROOTS, wet=9999):
     cells = np.random.default_rng(5).random((int(1130 * W * H / 2340 / 320), 2)) * (W, H); from scipy.spatial import cKDTree
     q = np.stack([xx.ravel(), yy.ravel() * 1.35], 1); dd, _ = cKDTree(cells * (1, 1.35)).query(q, k=2)
     crack = np.clip((dd[:, 1] - dd[:, 0]).reshape(H, W) / 5, 0, 1)
+    crack = crack + (1 - crack) * np.clip((d - 34) / 26, 0, 1)            # deep down the stones run together into the dark
     rock = rock * (.45 + .55 * crack)
+    rock = np.where(d > 62, .05, rock)
     A.put(s.astype(np.float32), ROCK, np.clip(rock, .04, 1).astype(np.float32))
     if wet < 9999:                                                  # the river's bed: sand in ripples, a little weed
         under = yy > wet; sand = np.clip((7 + 9 * n1 - d) / 2, 0, 1) * under; moss = moss * ~under
@@ -362,13 +428,19 @@ def ground(W, H, top, POOLS, ROOTS, wet=9999):
             sub.fill(dr, MOSS, .42 + .14 * g)
         m = sub.a; B = np.s_[:, x0:x0 + ln]
         A.sh[B] = A.sh[B] * (1 - m) + sub.sh * m; A.mat[B] = np.where(m > .5, MOSS, np.where(A.a[B] < .02, MOSS, A.mat[B])); A.a[B] = np.maximum(A.a[B], m)
-    A.sh = np.where(d > 34, np.round(A.sh * 12) / 12, A.sh)         # deep down it is nearly flat: long runs, small file
+    A.sh = np.where(d > 22, np.round(A.sh * 11) / 11, A.sh)         # deep down it is nearly flat: long runs, small file
     return A
 G = ground(W, H, walk, POOLS, ROOTS)
 VW, VH = 1760, 492                                                  # the village: a shore, a river, a high bank
 vkey = [(0,222),(120,224),(300,221),(392,223),(430,235),(470,262),(540,302),(640,352),(760,392),(900,402),(1000,388),(1100,397),(1239.5,392),(1240,160),(1320,158),(1410,168),(1510,204),(1610,224),(1760,222)]
 vwalk = shape(vkey, VW)
 VG = ground(VW, VH, vwalk, [], ((1240, 162, [(2, 2), (-7, 40), (-3, 80), (-10, 126)], 9), (1252, 162, [(0, 6), (4, 40), (-3, 90)], 6)), wet=236)
+
+SW, SH = 2480, 470                                                  # the drowned steps: a shore, a basin, a wall, an islet, a way under, a hall
+skey = [(0,186),(110,190),(250,185),(318,189),(520,292),(640,372),(760,390),(899.5,392),(900,126),(995.5,126),(996,390),(1030,382),(1182,194),(1195,186),(1226,186),(1240,196),(1388,362),
+        (1560,361),(1580,400),(1636,402),(1652,362),(1790,362),(1880,398),(2060,406),(2199.5,404),(2200,150),(2300,148),(2400,152),(2480,150)]
+swalk = shape(skey, SW)
+SG = ground(SW, SH, swalk, [], ((2200, 152, [(2, 2), (-7, 40), (-3, 80), (-10, 126)], 9), (2212, 152, [(0, 6), (4, 40), (-3, 90)], 6)), wet=205)
 
 # ================================================================== packing
 def pack(A):
@@ -401,7 +473,7 @@ def pack(A):
 
 def main():
     CH = 93; chunks = []; cy = []
-    for tag, g, w in (('GROUND', G, W), ('VGROUND', VG, VW)):
+    for tag, g, w in (('GROUND', G, W), ('VGROUND', VG, VW), ('SGROUND', SG, SW)):
         for i, x0 in enumerate(range(0, w, CH)):
             c = np.s_[:, x0:min(w, x0 + CH)]; rows_ = np.nonzero(g.a[c].max(1) > .05)[0]; y0 = int(rows_[0]) if len(rows_) else 0
             B = Art(min(CH, w - x0), g.h - y0); B.mat, B.sh, B.a = g.mat[c][y0:], g.sh[c][y0:], g.a[c][y0:]; chunks.append((tag + str(i), B)); cy.append(y0)
@@ -416,10 +488,10 @@ def main():
         f.write('enum { %s, NSTAMP };\n' % ', '.join('S_' + m[0] for m in meta))
         f.write('typedef struct { uint16_t w, h, row; uint32_t at; } stamp_t;\nstatic const stamp_t STAMPS[NSTAMP] = {%s};\n' % ', '.join('{%d,%d,%d,%d}' % m[1:] for m in meta))
         f.write('static const uint16_t STAMP_ROWS[%d] = {%s};\n' % (len(rows), ','.join(map(str, rows))))
-        f.write('#define GROUND_CH %d\n#define GROUND_N %d\n#define VGROUND_N %d\n' % (CH, -(-W // CH), -(-VW // CH)))
+        f.write('#define GROUND_CH %d\n#define GROUND_N %d\n#define VGROUND_N %d\n#define SGROUND_N %d\n' % (CH, -(-W // CH), -(-VW // CH), -(-SW // CH)))
         f.write('static const uint16_t CHUNK_Y[%d] = {%s};\n' % (len(cy), ','.join(map(str, cy))))
         f.write('/* the ground a foot can feel, every 2 pixels; 400: none (the jungle\'s deep water) */\n')
-        for nm, v, lim in (('WALK_GREEN', walk, 250), ('WALK_VILLAGE', vwalk, 9999)):
+        for nm, v, lim in (('WALK_GREEN', walk, 250), ('WALK_VILLAGE', vwalk, 9999), ('WALK_STEPS', swalk, 9999)):
             f.write('#define %s_W %d\nstatic const uint16_t %s[%d] = {%s};\n' % (nm, len(v), nm, len(v) // 2, ','.join(str(int(400 if q > lim else round(q))) for q in v[::2])))
         f.write('static const uint8_t STAMP_DATA[%d] = {\n' % len(data))
         for i in range(0, len(data), 32): f.write(','.join(map(str, data[i:i + 32])) + ',\n')
@@ -436,5 +508,5 @@ def main():
     for n, A in stamps[::-1]:
         if X + A.w > 1300: X = 0; Y += rowh + 4; rowh = 0
         im = img(A)[:max(0, 900 - Y)]; sheet[Y:Y + im.shape[0], X:X + A.w] = im; X += A.w + 4; rowh = max(rowh, A.h)
-    Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save('/tmp/sheet.png'); Image.fromarray(np.clip(img(VG), 0, 255).astype(np.uint8)).save('/tmp/ground.png')
+    Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save('/tmp/sheet.png'); Image.fromarray(np.clip(img(VG), 0, 255).astype(np.uint8)).save('/tmp/ground.png'); Image.fromarray(np.clip(img(SG), 0, 255).astype(np.uint8)).save('/tmp/ground2.png')
 main()

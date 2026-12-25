@@ -2,10 +2,11 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 6**, with two places. SELECT on the title page chooses where to start:
+This is **test 7**, with three places. SELECT on the title page chooses where to start:
 
 1. **The Still Village**: dusk, a river to swim and dive in, a lamp-shell on its bed, and the moment the hum stops.
 2. **The Green**: the jungle. Climb, crawl, push a log, hum to the flowers, swing on vines, and free the first Voice.
+3. **The Drowned Steps**: a flooded temple. Two wheels move the water, fish follow the lamp in the dark, three bells ring in the order the wall shows, and the second Voice keeps a clue.
 
 ## Controls
 

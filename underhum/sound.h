@@ -14,6 +14,7 @@ static volatile float mx_under, mx_hum;  /* his ears are under water; the mounta
 static float under_now, under_l, under_r, under_l2, under_r2, mount_now;
 static uint32_t mount_ph;
 static volatile int horn_on;             /* the old Voice sounds */
+static volatile uint32_t horn_inc = 7150000u;                                /* its note: D, and at the Steps F */
 
 #define RV 22050u                        /* the echo runs at half the rate */
 static int16_t rv_line[1187 + 1307 + 1439 + 1553 + 389 + 127] PLAT_POOL;
@@ -138,7 +139,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         /* the Voice: the lowest D there is, and its brothers */
         horn.amp += ((horn_on ? 1.0f : 0.0f) - horn.amp) * 0.00003f;
         if (horn.amp > 0.001f) {
-            horn.ph += 7150000u; horn.ph2 += 7172000u;           /* 73.4 Hz */
+            horn.ph += horn_inc; horn.ph2 += horn_inc + 22000u;           /* 73.4 Hz */
             y = (tri(horn.ph) + tri(horn.ph2) + 0.5f * rounded(horn.ph * 2u) + 0.35f * rounded(horn.ph2 * 3u) + 0.3f * rounded(horn.ph * 4u)) * horn.amp * 0.17f;
             s += y; e += y * 0.5f;
         }

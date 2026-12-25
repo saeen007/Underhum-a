@@ -22,9 +22,14 @@ static float rope_s, rope_off, rope_up;  /* how far down it his hands are; since
 #define LOG_H 40.0f
 static struct { float x, y, vx; } wood = {985.0f, 0.0f, 0.0f};              /* the hollow log: its middle */
 static struct { float x, y, open, hold; } pods[2] = {{1374.0f, 143.0f, 0.0f, 0.0f}, {1434.0f, 137.0f, 0.0f, 0.0f}};
-/* where we are: 0 the village, 1 the Green */
+/* where we are: 0 the village, 1 the Green, 2 the Drowned Steps. (0 and 2 have a river, or something like one) */
 static int place;
-#define RIVER_Y 234.0f
+static float river_y = 234.0f;           /* its face; at the Steps it moves */
+#define RIVER_Y river_y
+#define STONE_X0 2126.0f                 /* the stone that rises when the bells are right */
+#define STONE_X1 2174.0f
+static float gate_up, slab_up, rise_y = 460.0f;                              /* the temple's moving stones: 0 shut, 1 open; and how high */
+static float ferry_lo = 640.0f, ferry_hi = 1151.0f;
 #define PIER_X0 372.0f
 #define PIER_X1 558.0f
 #define PIER_Y 219.0f
@@ -45,17 +50,26 @@ static float ground(float x)             /* 400: nothing there */
     if (x < 0.0f) x = 0.0f;
     if (x > world_w - 3.0f) x = world_w - 3.0f;
     i = (int)x >> 1;
+    if (place == 2) { if (x > STONE_X0 && x < STONE_X1 && rise_y < (float)WALK_STEPS[i]) return rise_y; return (float)WALK_STEPS[i]; }
     return (float)(place ? WALK_GREEN : WALK_VILLAGE)[i];
 }
 static int in_wood(float x) { return x > wood.x - LOG_W * 0.5f + 2.0f && x < wood.x + LOG_W * 0.5f - 2.0f; }
+static int stone_at(float x, float top, float bot)                           /* the temple in the way: its roof, its gate, its slab */
+{
+    if (place != 2) return 0;
+    if (x > 1398.0f && x < 1786.0f && top < 301.0f && bot > 60.0f) return 1;
+    if (x > 1398.0f && x < 1410.0f && bot > 301.0f && top < 366.0f - 66.0f * gate_up) return 1;
+    if (x > 1678.0f && x < 1730.0f && bot > 301.0f && top < 366.0f - 66.0f * slab_up) return 1;
+    return 0;
+}
 /* what he would stand on at x with his feet about y (or just above it) */
 static float floor_at(float x, float y)
 {
     float g_ = ground(x);
     N.on_log = N.on_pod = N.on_boat = 0;
-    if (!place) {
-        if (x > PIER_X0 && x < PIER_X1 && y <= PIER_Y + 7.0f && PIER_Y < g_) g_ = PIER_Y;
-        if (x > FAR_X0 && x < FAR_X1 && y <= FAR_Y + 7.0f && FAR_Y < g_) g_ = FAR_Y;
+    if (place != 1) {
+        if (!place && x > PIER_X0 && x < PIER_X1 && y <= PIER_Y + 7.0f && PIER_Y < g_) g_ = PIER_Y;
+        if (!place && x > FAR_X0 && x < FAR_X1 && y <= FAR_Y + 7.0f && FAR_Y < g_) g_ = FAR_Y;
         if (fm_fabsf(x - ferry.x) < 35.0f && y <= ferry.y + 7.0f && ferry.y < g_) { g_ = ferry.y; N.on_boat = 1; }
         return g_;
     }
@@ -66,9 +80,9 @@ static float floor_at(float x, float y)
 }
 static int blocked(float x, float y, float high, int wood_too)               /* no room for him with his feet at (x, y) */
 {
-    if (x < 14.0f || x > world_w - (place ? 60.0f : 4.0f)) return 1;
+    if (x < 14.0f || x > world_w - 4.0f) return 1;
     if (ground(x) < y - 8.0f) return 1;
-    if (!place) return 0;
+    if (place != 1) return stone_at(x, y - high, y - 2.0f);
     if (wood_too && in_wood(x) && y > wood.y - LOG_H + 8.0f && y - high < wood.y) return 1;
     if (x > TRUNK_X0 && x < TRUNK_X1 && y > TRUNK_Y0 && y - high < TRUNK_Y1) return 1;
     return 0;
@@ -76,7 +90,7 @@ static int blocked(float x, float y, float high, int wood_too)               /* 
 
 static int deep(float x)                 /* water ahead that he can't wade, and nothing to step on */
 {
-    if (!place || ground(x) < 399.0f) return 0;
+    if (place != 1 || ground(x) < 399.0f) return 0;
     for (int k = 0; k < 2; k++) if (pods[k].open > 0.7f && fm_fabsf(x - pods[k].x) < 30.6f) return 0;
     return 1;
 }
@@ -99,7 +113,7 @@ static int try_ledge(void)               /* the edge of something, in reach of h
         if (g_ < N.y - 20.0f && ground(xx - (float)(N.dir * 3)) > g_ + 20.0f) { ex = xx - (float)N.dir; ey = g_; ok = 1; }
         else if (!place && N.y > PIER_Y + 20.0f && fm_fabsf(xx - (N.dir < 0 ? PIER_X1 : PIER_X0)) < 1.0f) { ex = xx; ey = PIER_Y; ok = 1; }
         else if (!place && N.dir > 0 && N.y > FAR_Y + 20.0f && fm_fabsf(xx - FAR_X0) < 1.0f) { ex = xx; ey = FAR_Y; ok = 1; }
-        else if (place && in_wood(xx) && !in_wood(N.x) && wood.y - LOG_H < N.y - 14.0f) { ex = xx; ey = wood.y - LOG_H; ok = 1; }
+        else if (place == 1 && in_wood(xx) && !in_wood(N.x) && wood.y - LOG_H < N.y - 14.0f) { ex = xx; ey = wood.y - LOG_H; ok = 1; }
     }
     if (!ok || hands > ey + 3.0f || hands < ey - 9.0f || N.vy < -70.0f) return 0;
     N.edge_x = ex; N.edge_y = ey; N.st = N_HANG; N.hold = 0.0f; N.t = 0.0f; N.vx = N.vy = 0.0f;
@@ -122,7 +136,7 @@ static void ropes_step(float dt)         /* each a pendulum; a breath of wind ke
 }
 static int try_rope(float reach)         /* a vine in front of his hands: he takes it */
 {
-    if (!place) return 0;
+    if (place != 1) return 0;
     for (int k = 0; k < NROPE; k++) {
         float hy = N.y - 35.0f, sn = fm_sinf(ropes[k].a), cs = fm_cosf(ropes[k].a), s = (hy - ropes[k].y) / cs, x;
         if (k == was_rope && rope_off < 0.55f) continue;
@@ -154,13 +168,14 @@ static void swim(float dt, int mv, int run, int duck, int jump, int up, int grab
     if (grab && top && !ferry.tied && fm_fabsf(N.x - ferry.x) < 56.0f && fm_fabsf(N.x - ferry.x) > 30.0f && !N.spent) {
         float d = N.vx * 0.72f * dt, bx = ferry.x + d;
         N.dir = ferry.x > N.x ? 1 : -1;
-        if (bx < 640.0f || bx > 1151.0f) { d = 0.0f; N.vx = 0.0f; }
+        if (bx < ferry_lo || bx > ferry_hi) { d = 0.0f; N.vx = 0.0f; }
         ferry.x += d; ferry.vx = N.vx * 0.72f; N.x = ferry.x - (float)N.dir * 45.0f; N.y += N.vy * dt; N.phase += fm_fabsf(d) * (1.0f / 26.0f);
         return;
     }
-    nx = N.x + N.vx * dt; ny = N.y + N.vy * dt; side = N.vx > 0.0f ? 9.0f : -9.0f;
-    if (ground(nx + side) < N.y - 9.0f || nx < 20.0f) { N.vx = 0.0f; nx = N.x; }
+    nx = N.x + N.vx * dt; ny = N.y + N.vy * dt; side = N.vx > 0.0f ? 4.0f : -4.0f;
+    if (ground(nx + side) < N.y - 9.0f || nx < 20.0f || stone_at(nx + side * 2.6f, N.y - 26.0f, N.y - 10.0f)) { N.vx = 0.0f; nx = N.x; }
     if (ny > bed - 3.0f) { ny = bed - 3.0f; if (N.vy > 0.0f) N.vy = 0.0f; }
+    if (stone_at(nx, ny - 27.0f, ny - 9.0f)) { ny = N.y; if (N.vy < 0.0f) N.vy = 0.0f; }
     /* he is not a fish: at the top he stays in the water; under the boat he goes round */
     if (ny < FLOAT_Y - 3.0f) { ny = FLOAT_Y - 3.0f; N.vy = 0.0f; }
     if (fm_fabsf(nx - ferry.x) < 40.0f && ny - 34.0f < RIVER_Y + 12.0f) { if (N.y - 34.0f >= RIVER_Y + 11.0f) { ny = RIVER_Y + 46.0f; nx += (nx < ferry.x ? -40.0f : 40.0f) * (duck ? 0.0f : dt); } else { nx = N.x; N.vx = 0.0f; } }
@@ -177,7 +192,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
 {
     float want, f;
     N.t += dt;
-    N.wade = N.st == N_GROUND && N.y > RIVER_Y + 1.0f && (!place || (N.x > POOL0_X0 && N.x < POOL0_X1));
+    N.wade = N.st == N_GROUND && N.y > RIVER_Y + 1.0f && (place != 1 || (N.x > POOL0_X0 && N.x < POOL0_X1));
     if (N.st == N_SWIM) { swim(dt, mv, run, duck, jump, up, grab); return; }
     N.breath = fm_minf(1.0f, N.breath + dt * 0.8f);
     if (N.st == N_CLIMB) {
@@ -246,7 +261,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
     if (mv) N.dir = mv;
     N.run = run && mv;
     if (grab && N.st == N_GROUND && !N.ducked && fm_fabsf(N.vx) < 130.0f && try_rope(12.0f)) return;
-    if (place && grab && N.st == N_GROUND && !N.ducked) {
+    if (place == 1 && grab && N.st == N_GROUND && !N.ducked) {
         float d = wood.x - N.x;
         if (fm_fabsf(d) < LOG_W * 0.5f + 11.0f && fm_fabsf(d) > LOG_W * 0.5f - 3.0f && fm_fabsf(N.y - wood.y) < 7.0f) {
             N.dir = d > 0.0f ? 1 : -1; N.x = wood.x - (float)N.dir * (LOG_W * 0.5f + 8.0f); N.st = N_PULL; N.vx = 0.0f; return;
@@ -264,7 +279,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
         N.air = 0.0f;
         if (g_ > N.y + 9.0f) { N.st = N_AIR; N.vy = 0.0f; N.t = 0.0f; }
         else N.y = g_;
-        if (N.st == N_GROUND && !place && N.y > RIVER_Y + 21.0f) { N.st = N_SWIM; N.t = 0.0f; N.vy = 0.0f; N.spent = 0; return; }
+        if (N.st == N_GROUND && place != 1 && N.y > RIVER_Y + 21.0f) { N.st = N_SWIM; N.t = 0.0f; N.vy = 0.0f; N.spent = 0; return; }
         if (jump && !N.ducked) { N.vy = N.wade ? -190.0f : -248.0f; N.st = N_AIR; N.t = 0.0f; N.air = 1.0f; snd(SND_NOISE, 1100.0f, 0.09f, 50.0f, 2500.0f); }
     } else {
         float g_, was = N.y;
@@ -274,7 +289,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
         if (try_rope(grab ? 13.0f : 9.0f)) return;
         if ((mv == N.dir || grab) && N.vy > -70.0f && try_ledge()) return;
         g_ = floor_at(N.x, was);
-        if (!place && N.vy > 0.0f && N.y > RIVER_Y + 14.0f && g_ > RIVER_Y + 20.0f) {        /* into the river */
+        if (place != 1 && N.vy > 0.0f && N.y > RIVER_Y + 14.0f && g_ > RIVER_Y + 20.0f) {        /* into the river */
             N.st = N_SWIM; N.t = 0.0f; N.spent = 0; plunge = fm_minf(1.0f, N.vy / 260.0f); N.vy = fm_minf(N.vy * 0.55f, 150.0f);
             snd(SND_NOISE, 3400.0f, 0.12f + 0.24f * plunge, 160.0f, -4200.0f); snd(SND_NOISE, 900.0f, 0.2f * plunge, 90.0f, 0.0f);
             return;
@@ -282,7 +297,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
         if (N.vy > 0.0f && N.y >= g_) {
             N.land = fm_minf(1.0f, N.vy / 330.0f);
             N.y = g_; N.st = N_GROUND; N.t = 0.0f;
-            snd(SND_NOISE, N.y > RIVER_Y && (!place || N.x < POOL0_X1) ? 3000.0f : 520.0f, 0.10f + 0.2f * N.land, 40.0f, 0.0f);
+            snd(SND_NOISE, N.y > RIVER_Y && (place != 1 || N.x < POOL0_X1) ? 3000.0f : 520.0f, 0.10f + 0.2f * N.land, 40.0f, 0.0f);
             N.vy = 0.0f;
         }
     }

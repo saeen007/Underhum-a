@@ -12,7 +12,7 @@ static struct {
     int seen;                            /* he has come up and seen them */
     float since, cine, untie, tale;      /* since it stopped; the look back at the village; the knot; how long at Oda's side */
     float bx[NBUB], by[NBUB], bl[NBUB], bub;
-    float fx[NFISH], fy[NFISH], fv[NFISH];
+    float fx[NFISH], fy[NFISH], fv[NFISH], fw[NFISH];
 } V;
 #define SHELL_X 836.0f
 #define CINE 10.0f                       /* the look back: Nilo, then Oda's hand, then what she seems to point at */
@@ -24,6 +24,7 @@ static void bubble(float x, float y)
 }
 static void village_begin(void)
 {
+    river_y = 234.0f; ferry_lo = 640.0f; ferry_hi = 1151.0f;
     V.still = V.shell = V.seen = 0; V.told = 0; V.since = V.cine = V.untie = V.tale = 0.0f;
     for (int i = 0; i < NBUB; i++) V.bl[i] = 0.0f;
     for (int i = 0; i < NFISH; i++) { V.fx[i] = 560.0f + 95.0f * (float)i; V.fy[i] = 290.0f + (float)(i * 37 % 80); V.fv[i] = i & 1 ? 14.0f : -14.0f; }
@@ -108,9 +109,19 @@ static void plank(float x0, float x1, float y, float cx, float cy)           /* 
 static col_t deep_col(float d)           /* the water's own colour, d below the surface */
 {
     float k = fm_clampf(d * (1.0f / 190.0f), 0.0f, 1.0f);
-    col_t a = V.still ? (col_t){20, 52, 78} : (col_t){34, 92, 116}, b = V.still ? (col_t){2, 10, 26} : (col_t){4, 24, 48};
+    col_t a = place == 2 ? (col_t){58, 128, 112} : V.still ? (col_t){20, 52, 78} : (col_t){34, 92, 116}, b = place == 2 ? (col_t){6, 46, 58} : V.still ? (col_t){2, 10, 26} : (col_t){4, 24, 48};
     k = 1.0f - (1.0f - k) * (1.0f - k);
     return cmix(a, b, k);
+}
+static void fish_draw(float cx, float cy)
+{
+    int k;
+    for (k = 0; k < NFISH; k++) {
+        float x_ = V.fx[k] - cx, y_ = V.fy[k] - cy, d = V.fv[k] > 0.0f ? 1.0f : -1.0f;
+        uint16_t c = c565(cmix(deep_col(V.fy[k] - 234.0f), (col_t){250, 190, 130}, V.still ? 0.25f : place == 2 ? 0.75f : 0.5f));
+        if (x_ < -80.0f || x_ > 320.0f) continue;
+        limb(x_ + d * 2.5f, y_, 1.7f, x_ - d * 2.0f, y_, 0.9f, c, c); limb(x_ - d * 3.0f, y_, 0.5f, x_ - d * 5.0f, y_ + 1.8f * fm_sinf(draw_t * 11.0f + (float)k), 1.3f, c, c);
+    }
 }
 static void under_back(int wy, float cx, float cy)
 {
@@ -124,7 +135,8 @@ static void under_back(int wy, float cx, float cy)
     if (by0 < wy) by0 = wy;
     /* light from the windows, down through the water: gold until the hum stops, then only a little of the sky */
     {
-        static const float B[5][3] = {{610, 24, 0.7f}, {700, 15, 0.5f}, {808, 34, 1.0f}, {960, 16, 0.45f}, {1090, 20, 0.5f}};
+        static const float BB[2][5][3] = {{{610, 24, 0.7f}, {700, 15, 0.5f}, {808, 34, 1.0f}, {960, 16, 0.45f}, {1090, 20, 0.5f}}, {{600, 44, 0.9f}, {760, 26, 0.7f}, {1320, 34, 0.7f}, {1850, 46, 0.9f}, {2020, 60, 1.0f}}};
+        const float (*B)[3] = BB[place == 2];
         uint32_t cs = V.still ? spread(RGB(120, 160, 190)) : spread(RGB(255, 214, 140));
         for (k = 0; k < 5; k++)
             for (y = by0; y < by1; y++) {
@@ -140,28 +152,23 @@ static void under_back(int wy, float cx, float cy)
     }
     {                                    /* a far bed and far weed, slower than the near ones */
         static const int16_t K[8][3] = {{60, 0, 0}, {150, 1, 1}, {230, 0, 0}, {330, 1, 1}, {410, 0, 1}, {500, 1, 0}, {590, 0, 0}, {680, 0, 1}};
-        float px = cx * 0.5f, py = (cy - 62.0f) * 0.62f;
+        float px = place == 2 ? cx * 0.5f - fm_floorf(cx * 0.5f / 700.0f) * 700.0f : cx * 0.5f, py = (cy - 62.0f) * 0.62f;
         for (k = 0; k < 8; k++) {
             sway_t w = {5.0f, (float)k, 0, 0.0f};
             stamp(K[k][1] ? S_KELP2 : S_KELP, (float)K[k][0] - px, (K[k][1] ? 262.0f : 220.0f) - py, L_UFAR, K[k][2], &w);
         }
         stamp(S_HILLS, 90.0f - px, 286.0f - py, L_UFAR, 0, 0); stamp(S_HILLS, 430.0f - px, 290.0f - py, L_UFAR, 1, 0);
     }
-    for (k = 0; k < NFISH; k++) {
-        float x_ = V.fx[k] - cx, y_ = V.fy[k] - cy, d = V.fv[k] > 0.0f ? 1.0f : -1.0f;
-        uint16_t c = c565(cmix(deep_col(V.fy[k] - 234.0f), (col_t){250, 190, 130}, V.still ? 0.25f : 0.5f));
-        if (x_ < -80.0f || x_ > 320.0f) continue;
-        limb(x_ + d * 2.5f, y_, 1.7f, x_ - d * 2.0f, y_, 0.9f, c, c); limb(x_ - d * 3.0f, y_, 0.5f, x_ - d * 5.0f, y_ + 1.8f * fm_sinf(draw_t * 11.0f + (float)k), 1.3f, c, c);
-    }
+    if (!place) fish_draw(cx, cy);
     by0 = keep;
 }
 
+static void river_step(float dt);
 static void village_step(float dt)
 {
     int i;
     if (V.still) V.since += dt;
-    for (i = 0; i < NBUB; i++) if (V.bl[i] > 0.0f) { V.by[i] -= (26.0f + 3.0f * (float)(i % 5)) * dt; V.bx[i] += 9.0f * fm_sinf(draw_t * 5.0f + (float)i) * dt; if (V.by[i] < RIVER_Y + 2.0f) V.bl[i] = 0.0f; }
-    if (N.st == N_SWIM && N.y - 20.0f > RIVER_Y) { V.bub -= dt; if (V.bub < 0.0f) { V.bub = N.breath < 0.3f ? 0.22f : 0.7f + rf() * 1.2f; bubble(N.x + (float)N.dir * 9.0f, N.y - 24.0f); if (rf() < 0.5f) snd(SND_SINE, 320.0f + rf() * 260.0f, 0.07f, 45.0f, 1400.0f); } }
+    river_step(dt);
     for (i = 0; i < NFISH; i++) {        /* they mind their own business, away from him */
         float dx = V.fx[i] - N.x, dy = V.fy[i] - (N.y - 18.0f), want = V.fv[i] > 0.0f ? 14.0f : -14.0f;
         if (dx * dx + dy * dy < 1500.0f && N.st == N_SWIM) want = dx > 0.0f ? 80.0f : -80.0f;
@@ -169,8 +176,14 @@ static void village_step(float dt)
         if (V.fx[i] > 1215.0f) want = -14.0f;
         V.fv[i] += (want - V.fv[i]) * fm_minf(1.0f, dt * 5.0f); V.fx[i] += V.fv[i] * dt; V.fy[i] += 3.0f * fm_sinf(draw_t + (float)i * 1.7f) * dt;
     }
+}
+static void river_step(float dt)          /* bubbles, and the boat on the water */
+{
+    int i;
+    for (i = 0; i < NBUB; i++) if (V.bl[i] > 0.0f) { V.by[i] -= (26.0f + 3.0f * (float)(i % 5)) * dt; V.bx[i] += 9.0f * fm_sinf(draw_t * 5.0f + (float)i) * dt; if (V.by[i] < RIVER_Y + 2.0f) V.bl[i] = 0.0f; }
+    if (N.st == N_SWIM && N.y - 20.0f > RIVER_Y) { V.bub -= dt; if (V.bub < 0.0f) { V.bub = N.breath < 0.3f ? 0.22f : 0.7f + rf() * 1.2f; bubble(N.x + (float)N.dir * 9.0f, N.y - 24.0f); if (rf() < 0.5f) snd(SND_SINE, 320.0f + rf() * 260.0f, 0.07f, 45.0f, 1400.0f); } }
     /* the boat: it rides the water, and stays where its rope lets it */
     ferry.y = RIVER_Y - 6.0f + 0.9f * fm_sinf(draw_t * 1.3f) + (N.on_boat ? 1.5f : 0.0f);
     if (ferry.tied) ferry.x = 905.0f + 3.0f * fm_sinf(draw_t * 0.4f);
 }
-static int V_shell_held(void) { return !place && V.shell; }
+static int V_shell_held(void) { return place != 1 && V.shell; }
