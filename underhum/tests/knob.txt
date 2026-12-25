@@ -1,5 +1,6 @@
 # UNDERHUM on the knob: a twist walks, another runs, a twist back stops. (turn KNOB CLICKS MS-BETWEEN)
 wait 900
+turn SELECT 1
 tap PLAY
 wait 700
 # one click and he is off, hands free
@@ -12,14 +13,14 @@ expect run 0
 turn SELECT -2 40
 wait 500
 expect go 0
-expect still 1
+expect rest 1
 # back again: he walks the other way; a twist the other way stops him
 turn SELECT -3 40
 wait 500
 expect go -1
 turn SELECT 3 40
 wait 400
-expect still 1
+expect rest 1
 # twice: he runs, until a twist back
 expect at60 1
 wait 400
@@ -30,7 +31,7 @@ wait 700
 expect run 1
 turn SELECT -3 40
 wait 400
-expect still 1
+expect rest 1
 # one long turn back turns him round without a stop
 turn SELECT 3 40
 wait 500
@@ -69,14 +70,14 @@ expect mode 4
 turn SELECT 3 40
 key 24 up
 wait 400
-expect still 1
+expect rest 1
 # he stops at the brink by himself, and the flowers carry him over
 expect at1262 1
 wait 400
 turn SELECT 3 40
 wait 2500
 expect gone 0
-expect still 1
+expect rest 1
 expect go 1
 key 9 down 100
 wait 700
@@ -139,4 +140,4 @@ wait 1700
 expect gone 0
 expect past1966 1
 expect go 0
-expect still 1
+expect rest 1

@@ -2,6 +2,7 @@
 wait 900
 expect state 0
 shot title.png
+turn SELECT 1
 tap PLAY
 wait 700
 expect state 1

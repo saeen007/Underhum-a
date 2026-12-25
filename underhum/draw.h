@@ -2,16 +2,21 @@
  * UNDERHUM: putting it on the screen. Stamps (art.h) go down back to front; a stamp's bytes are material and shade, and each
  * layer has its own colours for those, sixteen depths of mist of them, so one tree can be near, far, or half gone. */
 #define SCR 240
-enum { L_OUM, L_HILLS, L_DIST, L_MID, L_PLAY, L_NEAR, NLAYER };
-static const float PAR[NLAYER] = {0.049f, 0.056f, 0.20f, 0.45f, 1.0f, 1.5f};
+enum { L_OUM, L_HILLS, L_DIST, L_MID, L_PLAY, L_NEAR, L_UFAR, L_UPLAY, NLAYER };       /* the last two: under the river */
+static const float PAR[NLAYER] = {0.049f, 0.056f, 0.20f, 0.45f, 1.0f, 1.5f, 0.5f, 1.0f};
 #define MISTS 16
 static uint16_t tints[NLAYER][MISTS][256] __attribute__((aligned(4))) PLAT_POOL;
 #define SKY_H 200
 static uint16_t sky_px[SKY_H * SCR] __attribute__((aligned(4))) PLAT_POOL;
 static uint8_t mist_of[NLAYER][SCR];     /* each row's mist */
 static int by0, by1;                     /* the band being drawn */
+static int uw_y = 9999;                  /* the river's surface on the screen: things on the play layer are under water below it */
+static uint16_t uw_col;
+
 
 typedef struct { float r, g, b; } col_t;
+static col_t WATER_C;                    /* the water's colour */
+static uint16_t WATER_L;                 /* the light on it */
 static col_t cmix(col_t a, col_t b, float k) { col_t c = {a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k}; return c; }
 static uint16_t c565(col_t c) { return (uint16_t)RGB((uint32_t)fm_clampf(c.r, 0, 255), (uint32_t)fm_clampf(c.g, 0, 255), (uint32_t)fm_clampf(c.b, 0, 255)); }
 
@@ -36,7 +41,8 @@ static void stamp(int id, int x, int y, int layer, int flip, const sway_t *w)
     for (yy = y0; yy < y1; yy++) {
         int row = yy - y, px = x, dir = flip ? -1 : 1;
         const uint8_t *d, *e;
-        const uint16_t *pl = tints[layer][mist_of[layer][yy]];
+        int ly = layer == L_PLAY && yy >= uw_y ? L_UPLAY : layer;
+        const uint16_t *pl = tints[ly][mist_of[ly][yy]];
         uint16_t *o = cv_px + yy * SCR;
         if (gk != 1.0f) { row = h - 1 - (int)((float)(h - 1 - row) * gk); if (row < 0) continue; }
         if (row < 0) continue;
@@ -66,13 +72,19 @@ static void limb(float x0, float y0, float ra, float x1, float y1, float rb, uin
     float rm = fm_maxf(ra, rb) + 1.0f, dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy, inv = l2 > 1e-4f ? 1.0f / l2 : 0.0f;
     int xa = (int)fm_floorf(fm_minf(x0, x1) - rm), xb = (int)fm_floorf(fm_maxf(x0, x1) + rm) + 1;
     int ya = (int)fm_floorf(fm_minf(y0, y1) - rm), yb = (int)fm_floorf(fm_maxf(y0, y1) + rm) + 1, x, y;
-    uint32_t cd = spread(dark), cl = spread(lit);
+    uint32_t cd = spread(dark), cl = spread(lit), ud = cd, ul = cl;
+    if (yb > uw_y) {                     /* what is under water takes its colour, more the deeper */
+        float dp = (y0 + y1) * 0.5f - (float)uw_y;
+        uint32_t a = (uint32_t)fm_clampf(3.0f + dp * 0.03f, 3.0f, 8.0f), w = spread(uw_col);
+        ud = (cd + (((w - cd) * a) >> 5)) & 0x07E0F81Fu; ul = (cl + (((w - cl) * a) >> 5)) & 0x07E0F81Fu;
+    }
     if (xa < 0) xa = 0;
     if (xb > SCR) xb = SCR;
     if (ya < by0) ya = by0;
     if (yb > by1) yb = by1;
     for (y = ya; y < yb; y++) {
         uint16_t *o = cv_px + y * SCR;
+        uint32_t kd = y >= uw_y ? ud : cd, kl = y >= uw_y ? ul : cl;
         for (x = xa; x < xb; x++) {
             float qx = (float)x + 0.5f - x0, qy = (float)y + 0.5f - y0, t = fm_clampf((qx * dx + qy * dy) * inv, 0.0f, 1.0f), r = ra + (rb - ra) * t, d2, d, c;
             qx -= dx * t; qy -= dy * t;
@@ -80,7 +92,7 @@ static void limb(float x0, float y0, float ra, float x1, float y1, float rb, uin
             if (d2 > (r + 0.5f) * (r + 0.5f)) continue;
             d = fm_sqrtf(d2);
             c = r + 0.5f - d;
-            o[x] = mixs(o[x], qx * 0.62f - qy * 0.78f > r * 0.30f ? cl : cd, c >= 1.0f ? 32u : (uint32_t)(c * 32.0f));
+            o[x] = mixs(o[x], qx * 0.62f - qy * 0.78f > r * 0.30f ? kl : kd, c >= 1.0f ? 32u : (uint32_t)(c * 32.0f));
         }
     }
 }
@@ -111,14 +123,29 @@ static void glow(float cx, float cy, float r, uint16_t col, float k)         /* 
     if (xb > SCR) xb = SCR;
     if (ya < by0) ya = by0;
     if (yb > by1) yb = by1;
-    for (y = ya; y < yb; y++)
-        for (x = xa; x < xb; x++) {
-            float dx = (float)x - cx, dy = (float)y - cy, q = 1.0f - (dx * dx + dy * dy) * ir;
-            uint32_t a;
-            if (q <= 0.0f) continue;
-            a = (uint32_t)(q * q * k * 32.0f + (((x + y) & 1) ? 0.45f : 0.0f));
-            if (a) cv_px[y * SCR + x] = mixs(cv_px[y * SCR + x], cs, a > 32u ? 32u : a);
+    /* whole numbers only, and never the corners: the light falls off as a square of a square, 0..256 */
+    {
+        int32_t ik = (int32_t)(k * 256.0f), ir2 = (int32_t)(ir * 16777216.0f);
+        for (y = ya; y < yb; y++) {
+            float dy = (float)y - cy, hw = r * r - dy * dy;
+            int xl, xr;
+            int32_t dy2;
+            uint16_t *o = cv_px + y * SCR;
+            if (hw <= 0.0f) continue;
+            hw = fm_sqrtf(hw);
+            xl = (int)(cx - hw); xr = (int)(cx + hw) + 1;
+            if (xl < xa) xl = xa;
+            if (xr > xb) xr = xb;
+            dy2 = (int32_t)(dy * dy);
+            for (x = xl; x < xr; x++) {
+                int32_t dx = x - (int32_t)cx, q = 256 - (((dx * dx + dy2) * ir2) >> 16);     /* (at most a little over 2^24: it fits) */
+                uint32_t a;
+                if (q <= 0) continue;
+                a = (uint32_t)(((q * q >> 8) * ik + (((x + y) & 1) ? 920 : 0)) >> 11);
+                if (a) o[x] = mixs(o[x], cs, a > 32u ? 32u : a);
+            }
         }
+    }
 }
 static void hline(float x0, float x1, int y, uint16_t col, uint32_t a)       /* its ends fade */
 {
@@ -154,10 +181,12 @@ static void beams(float camx)
 }
 
 /* still water: what is above it, upside down, darker, moving a little. wy, x0, x1 on the screen */
-static void water(int x0, int x1, int wy, int seed)
+static void water(int x0, int x1, int wy, int seed, float see)               /* see: 0 a mirror; above, how far one looks down into it */
 {
     int y, x;
-    for (y = wy < by0 ? by0 : wy; y < by1; y++) {
+    uint32_t tint = spread(c565(WATER_C));
+    if (see < 1.0f) for (y = wy < by0 ? by0 : wy; y < by1; y++) {
+        uint32_t va = 32u;
         int dp = y - wy, sy = wy - 1 - dp, edge = (int)(2.4f * fm_sinf((float)y * 0.31f + (float)seed) + 8.0f) - 8;
         float am = 0.6f + (float)dp * 0.055f, o1 = fm_sinf((float)dp * 0.62f - draw_t * 2.1f) * am + fm_sinf((float)dp * 0.23f + draw_t * 1.3f) * am * 0.8f;
         int dx = (int)(o1 + 32.5f) - 32, xa = x0 + edge, xb = x1 + edge;
@@ -165,6 +194,7 @@ static void water(int x0, int x1, int wy, int seed)
         const uint16_t *s;
         uint32_t deep = (uint32_t)(dp > 60 ? 60 : dp);
         if (sy < 0) sy = 0;
+        if (see > 0.0f) { float v = (1.0f - see) * (1.0f - (float)dp / 74.0f) * 30.0f; if (v < 1.0f) continue; va = (uint32_t)v; }
         s = cv_px + sy * SCR;
         if (xa < 0) xa = 0;
         if (xb > SCR) xb = SCR;
@@ -174,7 +204,8 @@ static void water(int x0, int x1, int wy, int seed)
             sx = sx < 0 ? 0 : sx > SCR - 1 ? SCR - 1 : sx;
             p = swap16(s[sx]);
             p = ((p >> 1) & 0x7BEFu) + ((p >> 3) & 0x18E3u);     /* five eighths of it */
-            o[x] = mixs(swap16(p), spread(RGB(6, 44, 50)), 7u + deep / 5u);
+            p = mixs(swap16(p), tint, 7u + deep / 5u);
+            o[x] = va == 32u ? (uint16_t)p : mixs(o[x], spread(swap16(p)), va);
         }
     }
     for (int k = 0; k < 9; k++) {        /* lines of light lying on it */
@@ -182,45 +213,57 @@ static void water(int x0, int x1, int wy, int seed)
         float xx = (float)x0 + (float)((k * 97 + seed * 31) % (x1 - x0 + 1)) + 9.0f * fm_sinf(draw_t * 0.35f + (float)k), l = 14.0f + (float)(k * 13 % 26);
         if (xx < (float)x0 + 3.0f) xx = (float)x0 + 3.0f;
         if (xx + l > (float)x1 - 3.0f) l = (float)x1 - 3.0f - xx;
-        if (l > 4.0f) hline(xx, xx + l, yl, RGB(150, 214, 196), (uint32_t)(7.0f + 5.0f * fm_sinf(draw_t * 0.9f + (float)k * 1.7f)));
+        if (l > 4.0f) hline(xx, xx + l, yl, WATER_L, (uint32_t)(7.0f + 5.0f * fm_sinf(draw_t * 0.9f + (float)k * 1.7f)));
     }
-    hline((float)x0, (float)x1, wy, RGB(190, 236, 206), 10);
+    hline((float)x0, (float)x1, wy, WATER_L, 14);
 }
 
 /* =============================================================== the colours === */
-static void colours(void)
+static void colours(int where)           /* 0 the village at dusk, 1 the village gone still, 2 the Green */
 {
-    /* each material: dark, middle, light */
-    static const col_t M[8][3] = {
+    /* each material: dark, middle, light. The fifth is lamplight: a window, a lantern */
+    static col_t M[8][3] = {
         {{5, 34, 38}, {32, 122, 66}, {188, 232, 110}}, {{16, 24, 32}, {92, 86, 66}, {232, 220, 172}}, {{5, 20, 28}, {44, 82, 80}, {176, 200, 166}}, {{96, 40, 10}, {240, 160, 40}, {255, 242, 176}},
-        {{10, 50, 60}, {60, 150, 160}, {230, 255, 250}}, {{0, 4, 8}, {30, 40, 50}, {120, 130, 140}}, {{88, 24, 76}, {236, 128, 150}, {255, 246, 232}}, {{3, 46, 38}, {40, 140, 40}, {200, 242, 92}}};
+        {{190, 84, 30}, {255, 176, 70}, {255, 246, 196}}, {{0, 4, 8}, {30, 40, 50}, {120, 130, 140}}, {{88, 24, 76}, {236, 128, 150}, {255, 246, 232}}, {{3, 46, 38}, {40, 140, 40}, {200, 242, 92}}};
     /* each layer: at the top of the picture and at its foot, how much mist and its colour; and how much light is left */
-    static const struct { float a, b; col_t ca, cb; float lit; } Y[NLAYER] = {
-        {0.80f, 0.90f, {150, 196, 160}, {158, 204, 158}, 1.0f},
-        {0.66f, 0.84f, {112, 170, 140}, {146, 196, 146}, 1.0f},
-        {0.62f, 0.76f, {62, 122, 100}, {112, 168, 124}, 0.9f},
-        {0.30f, 0.52f, {14, 62, 58}, {44, 112, 88}, 0.86f},
-        {0.03f, 0.10f, {10, 50, 48}, {8, 40, 44}, 1.0f},
-        {0.35f, 0.35f, {1, 12, 16}, {1, 10, 14}, 0.45f}};
+    static const struct { float a, b; col_t ca, cb; float lit; } YY[3][NLAYER] = {
+        {{0.62f, 0.80f, {104, 82, 146}, {226, 146, 146}, 0.9f}, {0.66f, 0.86f, {132, 92, 142}, {240, 170, 150}, 0.9f}, {0.60f, 0.74f, {92, 68, 122}, {206, 134, 134}, 0.9f}, {0.34f, 0.54f, {40, 34, 82}, {126, 80, 108}, 0.9f},
+         {0.06f, 0.14f, {28, 22, 60}, {30, 24, 58}, 0.95f}, {0.35f, 0.35f, {8, 6, 22}, {8, 6, 22}, 0.40f}, {0.74f, 0.90f, {28, 80, 104}, {6, 32, 58}, 0.8f}, {0.26f, 0.56f, {24, 78, 100}, {4, 24, 48}, 0.92f}},
+        {{0.62f, 0.80f, {52, 58, 98}, {108, 112, 144}, 0.8f}, {0.66f, 0.86f, {62, 66, 104}, {120, 122, 150}, 0.8f}, {0.60f, 0.74f, {46, 50, 88}, {98, 100, 130}, 0.8f}, {0.36f, 0.56f, {22, 24, 56}, {62, 62, 96}, 0.8f},
+         {0.10f, 0.22f, {16, 18, 46}, {18, 20, 48}, 0.80f}, {0.35f, 0.35f, {4, 5, 16}, {4, 5, 16}, 0.32f}, {0.78f, 0.93f, {16, 46, 70}, {3, 16, 34}, 0.7f}, {0.34f, 0.68f, {14, 44, 68}, {2, 12, 28}, 0.8f}},
+        {{0.80f, 0.90f, {150, 196, 160}, {158, 204, 158}, 1.0f}, {0.66f, 0.84f, {112, 170, 140}, {146, 196, 146}, 1.0f}, {0.62f, 0.76f, {62, 122, 100}, {112, 168, 124}, 0.9f}, {0.30f, 0.52f, {14, 62, 58}, {44, 112, 88}, 0.86f},
+         {0.03f, 0.10f, {10, 50, 48}, {8, 40, 44}, 1.0f}, {0.35f, 0.35f, {1, 12, 16}, {1, 10, 14}, 0.45f}, {0.8f, 0.9f, {20, 80, 80}, {4, 30, 40}, 0.8f}, {0.3f, 0.6f, {20, 80, 80}, {4, 30, 40}, 0.9f}}};
+    static const col_t SKY[3][4] = {     /* above, below, the light, how the light falls off */
+        {{70, 58, 122}, {236, 156, 140}, {255, 214, 146}, {84, 122, 1.6f}}, {{26, 32, 66}, {112, 114, 144}, {168, 172, 190}, {84, 118, 2.4f}}, {{58, 124, 108}, {140, 190, 140}, {250, 250, 196}, {176, 36, 2.6f}}};
     int l, m, i, x, y;
+    M[4][0] = where == 1 ? (col_t){10, 14, 32} : (col_t){190, 84, 30}; M[4][1] = where == 1 ? (col_t){22, 28, 52} : (col_t){255, 176, 70}; M[4][2] = where == 1 ? (col_t){52, 62, 92} : (col_t){255, 246, 196};
+    WATER_C = where == 0 ? (col_t){44, 38, 84} : where == 1 ? (col_t){14, 20, 48} : (col_t){6, 44, 50};
+    WATER_L = where == 0 ? RGB(255, 206, 178) : where == 1 ? RGB(130, 144, 178) : RGB(170, 226, 202);
     for (l = 0; l < NLAYER; l++)
         for (m = 0; m < MISTS; m++) {
-            float t = (float)m / (float)(MISTS - 1), k = Y[l].a + (Y[l].b - Y[l].a) * t;
-            col_t mc = cmix(Y[l].ca, Y[l].cb, t);
+            float t = (float)m / (float)(MISTS - 1), k = YY[where][l].a + (YY[where][l].b - YY[where][l].a) * t;
+            col_t mc = cmix(YY[where][l].ca, YY[where][l].cb, t);
             for (i = 0; i < 256; i++) {
-                float s = (float)(i & 31) / 31.0f * Y[l].lit;
+                float s = (float)(i & 31) / 31.0f * YY[where][l].lit, kk = k;
                 const col_t *q = M[i >> 5];
-                col_t c = s < 0.5f ? cmix(q[0], q[1], s * 2.0f) : cmix(q[1], q[2], s * 2.0f - 1.0f);
-                tints[l][m][i] = swap16(c565(cmix(c, mc, k)));
+                col_t c;
+                if ((i >> 5) == 4) { s = (float)(i & 31) / 31.0f; kk = where == 1 ? k : k * 0.45f; }     /* lamplight cuts through mist */
+                c = s < 0.5f ? cmix(q[0], q[1], s * 2.0f) : cmix(q[1], q[2], s * 2.0f - 1.0f);
+                if (where == 0 && (i >> 5) != 4) { c.r = c.r * 1.06f + 8.0f; c.g *= 0.80f; c.b = c.b * 0.92f + 8.0f; }                  /* the last of the sun */
+                if (where == 1) { float g_ = c.r * 0.3f + c.g * 0.5f + c.b * 0.2f; c = cmix(c, (col_t){g_ * 0.66f, g_ * 0.74f, g_ * 1.02f}, 0.72f); }
+                tints[l][m][i] = swap16(c565(cmix(c, mc, kk)));
             }
         }
-    /* the sky: light coming down through the leaves from the right */
     for (y = 0; y < SKY_H; y++)
         for (x = 0; x < SCR; x++) {
             static const uint8_t BAY[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-            float dx = (float)(x - 176) / 150.0f, dy = (float)(y - 36) / 120.0f, g_ = 1.0f / (1.0f + 2.6f * (dx * dx + dy * dy)), t = (float)y / (float)SKY_H, b = ((float)BAY[y & 3][x & 3] - 7.5f) * 0.42f;
-            col_t c = cmix((col_t){58, 124, 108}, (col_t){140, 190, 140}, t), s = {250, 250, 196};
-            c = cmix(c, s, fm_clampf(g_ * 1.05f - 0.10f, 0.0f, 1.0f));
+            const col_t *q = SKY[where];
+            float dx = (float)x - q[3].r, dy = (float)y - q[3].g, g_, t = (float)y / (float)SKY_H, b = ((float)BAY[y & 3][x & 3] - 7.5f) * 0.42f;
+            col_t c;
+            dx *= where == 2 ? 1.0f / 150.0f : 1.0f / 230.0f; dy *= where == 2 ? 1.0f / 120.0f : 1.0f / 74.0f;
+            g_ = 1.0f / (1.0f + q[3].b * (dx * dx + dy * dy));
+            c = cmix(q[0], q[1], where == 2 ? t : fm_minf(1.0f, t * 1.25f));
+            c = cmix(c, q[2], fm_clampf(g_ * 1.05f - (where == 2 ? 0.10f : 0.22f), 0.0f, 1.0f));
             c.r += b; c.g += b * 0.6f; c.b += b;
             sky_px[y * SCR + x] = swap16(c565(c));
         }

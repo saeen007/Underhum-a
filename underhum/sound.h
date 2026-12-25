@@ -10,6 +10,9 @@ static volatile uint32_t ev_w, ev_r;
 /* set by the main loop */
 static volatile float mx_music, mx_water, mx_leaves = 0.5f, mx_warm;   /* 0..1 */
 static volatile int hum_note = -1;       /* a key 0..26, or -1 */
+static volatile float mx_under, mx_hum;  /* his ears are under water; the mountain's hum */
+static float under_now, under_l, under_r, under_l2, under_r2, mount_now;
+static uint32_t mount_ph;
 static volatile int horn_on;             /* the old Voice sounds */
 
 #define RV 22050u                        /* the echo runs at half the rate */
@@ -104,7 +107,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         mu_nz = mu_nz * 1664525u + 1013904223u;
         x = (float)(int32_t)mu_nz * (1.0f / 2147483648.0f);
         gain_now += (gain - gain_now) * 0.004f;
-        music_now += (mx_music - music_now) * 0.00002f;
+        music_now += (mx_music - music_now) * (mx_music < 0.01f ? 0.0002f : 0.00002f);
+        under_now += (mx_under - under_now) * 0.0004f; mount_now += (mx_hum - mount_now) * (mx_hum < 0.01f ? 0.0006f : 0.00003f);
         /* the pad: four slow voices, a little out of tune with themselves */
         y = 0.0f;
         for (k = 0; k < 4; k++) {
@@ -137,6 +141,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             horn.ph += 7150000u; horn.ph2 += 7172000u;           /* 73.4 Hz */
             y = (tri(horn.ph) + tri(horn.ph2) + 0.5f * rounded(horn.ph * 2u) + 0.35f * rounded(horn.ph2 * 3u) + 0.3f * rounded(horn.ph * 4u)) * horn.amp * 0.17f;
             s += y; e += y * 0.5f;
+        }
+        if (mount_now > 0.002f) {        /* the mountain, humming: D, and D, and A, as slow as breathing */
+            mount_ph += 7150000u;
+            y = (0.55f * tri(mount_ph) + 0.8f * rounded(mount_ph * 2u) + 0.5f * rounded(mount_ph * 3u) + 0.34f * rounded(mount_ph * 4u)) * mount_now * 0.085f * (0.72f + 0.28f * fm_sin_turns((float)(mu_t >> 4 & 0x7FFFu) * (1.0f / 32768.0f)));
+            s += y; e += y * 0.4f;
         }
         for (k = 0; k < NV; k++) {
             voice_t *v = &vo_[k];
@@ -184,6 +193,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             rv_in = 0.0f;
         }
         l = s + echo_out[0]; r_ = s + echo_out[1];
+        if (under_now > 0.004f) {        /* everything far away, through water */
+            float c = 1.0f - 0.945f * under_now;
+            under_l += (l - under_l) * c; under_l2 += (under_l - under_l2) * c; under_r += (r_ - under_r) * c; under_r2 += (under_r - under_r2) * c;
+            l = under_l2 * (1.0f + 0.7f * under_now); r_ = under_r2 * (1.0f + 0.7f * under_now);
+        } else { under_l = under_l2 = l; under_r = under_r2 = r_; }
         l = fm_clampf(l, -1.4f, 1.4f); r_ = fm_clampf(r_, -1.4f, 1.4f);          /* the loudest moments bend, never clip */
         lr[2 * i] = (int32_t)((l - l * l * l * 0.17f) * gain_now);
         lr[2 * i + 1] = (int32_t)((r_ - r_ * r_ * r_ * 0.17f) * gain_now);

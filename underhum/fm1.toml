@@ -4,6 +4,7 @@ id_prefix = "FM-1_573"         # dev FM-1_57300, releases FM-1_573XXYYZZ
 usb_manufacturer = "saeen007"
 usb_product = "UNDERHUM"
 o2 = []
+app_end = 0xCE000              # the bigger app slot: about 804 KB
 words = "words.tsv"
 tagline = "a boy, a valley, and the song that stopped"
 repo = "https://github.com/saeen007/Underhum"

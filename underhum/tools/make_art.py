@@ -208,6 +208,84 @@ def fallen():
     return A
 add('FALLEN', fallen())
 
+# ------------------------------------------------------------------ the Still Village: gourd-shaped huts on stilts
+def hut(seed, w, h, bw, bh, roof):
+    A = Art(w, h); cx = w * .5; by = h - 44; r = random.Random(seed); yy, xx = np.mgrid[0:h, 0:w]
+    for k in (-.42, -.16, .16, .42): tube(A, [(cx + k * bw, by - 6), (cx + k * bw * 1.18, h + 4)], 5, 4, BARK, .12, .6, seed + int(k * 50) + 40)
+    tube(A, [(cx - bw * .46, h - 16), (cx + bw * .1, by + 2)], 2.4, 2.4, BARK, .15, .5, seed + 9); tube(A, [(cx + bw * .5, h - 14), (cx, by + 2)], 2.4, 2.4, BARK, .15, .55, seed + 8)
+    body = A.mask(lambda c: (c.move_to(cx - bw * .36, by), c.curve_to(cx - bw * .62, by - bh * .3, cx - bw * .52, by - bh * .95, cx - bw * .2, by - bh), c.line_to(cx + bw * .2, by - bh),
+                             c.curve_to(cx + bw * .52, by - bh * .95, cx + bw * .62, by - bh * .3, cx + bw * .36, by), c.close_path(), c.fill()))
+    weave = ((yy // 3 + xx // 5) % 2) * .10 + (noise(h, w, 9, 3, seed) - .5) * .3
+    A.put(body, BARK, (.40 + .42 * np.clip((xx - cx) / bw + .35, -.3, 1) + weave - .004 * (yy - by + bh)).astype(np.float32))
+    for t in (.3, .72): A.fill(lambda c: (c.set_line_width(1.6), c.move_to(cx - bw * .53, by - bh * t), c.curve_to(cx - bw * .2, by - bh * t + 5, cx + bw * .2, by - bh * t + 5, cx + bw * .53, by - bh * t), c.stroke()), BARK, .82)
+    # a door with light behind it, a round window
+    dx = cx - bw * .22
+    A.fill(lambda c: (c.move_to(dx - 8.5, by), c.line_to(dx - 8.5, by - 20), c.curve_to(dx - 8, by - 31, dx + 8, by - 31, dx + 8.5, by - 20), c.line_to(dx + 8.5, by), c.fill()), BARK, .2)
+    A.fill(lambda c: (c.move_to(dx - 6.5, by), c.line_to(dx - 6.5, by - 19), c.curve_to(dx - 6, by - 28, dx + 6, by - 28, dx + 6.5, by - 19), c.line_to(dx + 6.5, by), c.fill()), WATER, .72)
+    wx, wy = cx + bw * .24, by - bh * .5
+    A.fill(lambda c: (c.arc(wx, wy, 9.5, 0, 7), c.fill()), BARK, .2); A.fill(lambda c: (c.arc(wx, wy, 7.6, 0, 7), c.fill()), WATER, .85); A.fill(lambda c: (c.arc(wx + 1, wy + 1.5, 4, 0, 7), c.fill()), WATER, 1.0)
+    A.fill(lambda c: (c.set_line_width(1.2), c.move_to(wx - 8, wy), c.line_to(wx + 8, wy), c.move_to(wx, wy - 8), c.line_to(wx, wy + 8), c.stroke()), BARK, .25)
+    # the roof: reeds, laid in rows, a knot on top
+    ty = by - bh - roof
+    for g in range(5):
+        def dr(c):
+            for k in range(46):
+                t = (k + r.random()) / 46 * 2 - 1; u = .18 + .82 * (1 - g / 5) if g else 1.0
+                y0 = ty + (by - bh + 8 - ty) * (u - .22 if u > .3 else 0); y1 = ty + (by - bh + 12 - ty) * u + r.uniform(-1, 3)
+                x0 = cx + t * bw * .74 * max(u - .2, .03) ; x1 = cx + t * bw * .74 * u
+                leaf(c, x0, y0, math.atan2(y1 - y0, x1 - x0), math.hypot(x1 - x0, y1 - y0), 1.7)
+        A.fill(dr, BARK, .42 + .11 * g)
+    A.fill(lambda c: (c.move_to(cx - 3, ty + 7), c.line_to(cx, ty - 5), c.line_to(cx + 3, ty + 7), c.fill()), BARK, .9)
+    # a landing with a rail
+    tube(A, [(cx - bw * .72, by + 1), (cx + bw * .66, by + 1)], 5, 5, BARK, .3, .95, seed + 3)
+    for t in np.linspace(-.7, -.42, 3): A.fill(lambda c: (c.set_line_width(1.6), c.move_to(cx + bw * t, by), c.line_to(cx + bw * t, by - 13), c.stroke()), BARK, .6)
+    A.fill(lambda c: (c.set_line_width(1.8), c.move_to(cx - bw * .72, by - 13), c.line_to(cx - bw * .4, by - 12), c.stroke()), BARK, .85)
+    clump(A, cx + bw * .1, ty + roof * .55, bw * .3, 4, 22, 5, .3, .9, r, MOSS)
+    return A
+add('HUT', hut(301, 118, 142, 74, 48, 34)); add('HUT2', hut(317, 96, 118, 56, 36, 30))
+def lantern():
+    A = Art(13, 22); A.fill(lambda c: (c.set_line_width(1), c.move_to(6.5, 0), c.line_to(6.5, 6), c.stroke()), BARK, .5)
+    A.fill(lambda c: (c.save(), c.translate(6.5, 13), c.scale(5.4, 6.6), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), WATER, .7); A.fill(lambda c: (c.save(), c.translate(7, 14), c.scale(3, 4), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), WATER, 1.0)
+    for y in (6.6, 19.4): A.fill(lambda c: (c.set_line_width(1.8), c.move_to(3.6, y), c.line_to(9.4, y), c.stroke()), BARK, .35)
+    return A
+add('LANTERN', lantern())
+def boat():
+    w, h = 84, 26; A = Art(w, h); yy, xx = np.mgrid[0:h, 0:w]
+    m = A.mask(lambda c: (c.move_to(1, 1), c.curve_to(10, 9, 14, 10, 24, 10), c.line_to(62, 10), c.curve_to(70, 10, 75, 8, 83, 2), c.curve_to(80, 17, 72, 25, 60, 25), c.line_to(24, 25), c.curve_to(12, 25, 5, 15, 1, 1), c.fill()))
+    A.put(m, BARK, (.95 - (yy - 6) * .035 + (noise(h, w, 22, 2, 333) - .5) * .35).astype(np.float32))
+    A.fill(lambda c: (c.set_line_width(2), c.move_to(3, 4), c.curve_to(11, 11, 15, 11.5, 24, 11.5), c.line_to(62, 11.5), c.curve_to(70, 11.5, 75, 10, 81, 5), c.stroke()), GOLD, .72)
+    for y in (16, 20.5): A.fill(lambda c: (c.set_line_width(.8), c.move_to(9, y), c.line_to(75, y), c.stroke()), BARK, .2)
+    return A
+add('BOAT', boat())
+def shell():
+    A = Art(22, 18)
+    A.fill(lambda c: (c.move_to(11, 17), c.curve_to(-2, 14, 1, 3, 11, 1), c.curve_to(21, 3, 24, 14, 11, 17), c.fill()), GOLD, .62)
+    for k in range(-3, 4): A.fill(lambda c: (c.set_line_width(1), c.move_to(11, 16), c.line_to(11 + k * 3.1, 3.4 + abs(k) * 1.3), c.stroke()), GOLD, .95 if k % 2 == 0 else .4)
+    A.fill(lambda c: (c.arc(12, 12, 3, 0, 7), c.fill()), GOLD, 1.0); return A
+add('SHELL', shell())
+def clam():
+    A = Art(20, 12); A.fill(lambda c: (c.move_to(1, 11), c.curve_to(2, 0, 18, 0, 19, 11), c.fill()), ROCK, .55)
+    for k in range(-2, 3): A.fill(lambda c: (c.set_line_width(.9), c.move_to(10, 11), c.line_to(10 + k * 4, 3 + abs(k)), c.stroke()), ROCK, .8)
+    return A
+add('CLAM', clam())
+def kelp(seed, w, h, n):
+    A = Art(w, h); r = random.Random(seed)
+    for k in range(n):
+        x = w * (.25 + .5 * k / max(1, n - 1)); L = h * r.uniform(.65, .98); px = x
+        for i in range(int(L)):
+            qx = x + math.sin(i * .09 + k * 2) * 3; A.fill(lambda c: (c.set_line_width(1.5), c.move_to(px, h - i), c.line_to(qx, h - i - 1), c.stroke()), MOSS, .4); px = qx
+            if i % 7 == 3: sd = 1 if (i // 7) % 2 else -1; A.fill(lambda c: leaf(c, qx, h - i, -math.pi / 2 + sd * .75, r.uniform(9, 14), 2.6, sd * 2), MOSS, .35 + .5 * i / L)
+    return A
+add('KELP', kelp(341, 44, 104, 3)); add('KELP2', kelp(342, 36, 62, 3))
+def pots():
+    A = Art(44, 26); yy, xx = np.mgrid[0:26, 0:44]
+    for x, w_, h_ in ((10, 8, 17), (24, 7, 13), (35, 6, 10)):
+        m = A.mask(lambda c: (c.move_to(x - w_ * .45, 26 - h_), c.curve_to(x - w_ * 1.3, 26 - h_ * .7, x - w_, 26, x - w_ * .5, 26), c.line_to(x + w_ * .5, 26), c.curve_to(x + w_, 26, x + w_ * 1.3, 26 - h_ * .7, x + w_ * .45, 26 - h_), c.fill()))
+        A.put(m, BARK, (.55 + .35 * np.clip((xx - x) / w_, -1, 1)).astype(np.float32)); A.fill(lambda c: (c.set_line_width(2), c.move_to(x - w_ * .5, 26 - h_), c.line_to(x + w_ * .5, 26 - h_), c.stroke()), BARK, .95)
+        A.fill(lambda c: (c.set_line_width(1.2), c.move_to(x - w_ * .85, 26 - h_ * .55), c.line_to(x + w_ * .85, 26 - h_ * .55), c.stroke()), GOLD, .6)
+    return A
+add('POTS', pots())
+
 # ------------------------------------------------------------------ so near the eye that they are only shapes
 def soft(A, s):
     A.a = ndi.gaussian_filter(A.a, s); return A
@@ -234,13 +312,15 @@ key = [(0,224),(90,228),(180,221),(262,227),(300,232),(330,243),(560,243),(584,2
        (1180,122),(1250,124),(1319.5,121),(1320,300),(1480,300),(1480.5,128),                    # a high shelf, a drop
        (1560,130),(1639.5,127),(1640,33),(1720,36),(1799.5,33),(1800,300),(1965,300),(1965.5,128),   # a cliff with a vine, a gap with a vine
        (2040,131),(2120,126),(2220,129),(2340,124)]
-kx, ky = zip(*key)
-x = np.arange(W); top = np.interp(x, kx, ky)
-sm = ndi.gaussian_filter1d(top, 6); jump = ndi.maximum_filter1d(np.abs(np.gradient(top)), 26) > 6
-top = np.where(jump, top, sm) 
-walk = top.copy()
+ROOTS = ((640, 172, [(0, 4), (-7, 24), (-3, 44), (-12, 62)], 8), (650, 172, [(0, 6), (4, 30), (-2, 60)], 6), (1180, 124, [(2, 4), (-8, 34), (-4, 70), (-14, 108)], 9),
+                            (1190, 124, [(0, 6), (3, 44), (-3, 90)], 6), (898, 174, [(0, 2), (8, 24), (5, 44), (14, 60)], 8), (1318, 124, [(0, 2), (7, 40), (2, 80), (10, 128)], 8), (1482, 130, [(0, 2), (-7, 40), (-3, 82), (-9, 124)], 8), (1640, 36, [(2, 2), (-5, 30), (-1, 56), (-8, 80)], 8), (1799, 36, [(0, 2), (7, 50), (2, 100), (9, 136)], 9), (1967, 130, [(0, 2), (-7, 40), (-2, 82), (-9, 124)], 8))
+def shape(key, W):
+    kx, ky = zip(*key); x = np.arange(W); top = np.interp(x, kx, ky)
+    sm = ndi.gaussian_filter1d(top, 6); jump = ndi.maximum_filter1d(np.abs(np.gradient(top)), 26) > 6
+    return np.where(jump, top, sm)
+walk = shape(key, W)
 
-def ground():
+def ground(W, H, top, POOLS, ROOTS, wet=9999):
     A = Art(W, H); yy, xx = np.mgrid[0:H, 0:W]
     solid = yy >= top
     for x0, x1, wy in POOLS: solid &= ~((xx > x0 - 6 + 5 * np.sin(yy / 5.)) & (xx < x1 + 6 + 5 * np.sin(yy / 6.)) & (yy >= wy - 1))
@@ -253,16 +333,19 @@ def ground():
     moss = np.clip((thick * np.clip(up * 1.5 - .35, 0, 1) - d) / 1.5, 0, 1)
     rock = .52 * np.exp(-d / 26) * (.55 + .6 * right + .3 * up) + (n2 - .5) * .28 * np.exp(-d / 30) + .05 + .10 * (n3 - .4) * np.exp(-d / 60)
     # boulders under the skin
-    cells = np.random.default_rng(5).random((1130, 2)) * (W, H); from scipy.spatial import cKDTree
+    cells = np.random.default_rng(5).random((int(1130 * W * H / 2340 / 320), 2)) * (W, H); from scipy.spatial import cKDTree
     q = np.stack([xx.ravel(), yy.ravel() * 1.35], 1); dd, _ = cKDTree(cells * (1, 1.35)).query(q, k=2)
     crack = np.clip((dd[:, 1] - dd[:, 0]).reshape(H, W) / 5, 0, 1)
     rock = rock * (.45 + .55 * crack)
     A.put(s.astype(np.float32), ROCK, np.clip(rock, .04, 1).astype(np.float32))
+    if wet < 9999:                                                  # the river's bed: sand in ripples, a little weed
+        under = yy > wet; sand = np.clip((7 + 9 * n1 - d) / 2, 0, 1) * under; moss = moss * ~under
+        A.put((sand * s).astype(np.float32), ROCK, np.clip(.78 - d * .035 + .09 * np.sin(xx * .35 + yy * .5 + n1 * 9) + (n2 - .5) * .3, 0, 1).astype(np.float32))
+        A.put((np.clip(n1 * 2.4 - 1.35, 0, 1) * sand * s).astype(np.float32), MOSS, (.3 + .5 * n2).astype(np.float32))
     ms = np.clip(1.02 - d / thick * .62 + (n2 - .5) * .7, .12, 1)
     A.put((moss * s).astype(np.float32), MOSS, ms.astype(np.float32))
     r = random.Random(33)
-    for x0, y0, pts, w0 in ((640, 172, [(0, 4), (-7, 24), (-3, 44), (-12, 62)], 8), (650, 172, [(0, 6), (4, 30), (-2, 60)], 6), (1180, 124, [(2, 4), (-8, 34), (-4, 70), (-14, 108)], 9),
-                            (1190, 124, [(0, 6), (3, 44), (-3, 90)], 6), (898, 174, [(0, 2), (8, 24), (5, 44), (14, 60)], 8), (1318, 124, [(0, 2), (7, 40), (2, 80), (10, 128)], 8), (1482, 130, [(0, 2), (-7, 40), (-3, 82), (-9, 124)], 8), (1640, 36, [(2, 2), (-5, 30), (-1, 56), (-8, 80)], 8), (1799, 36, [(0, 2), (7, 50), (2, 100), (9, 136)], 9), (1967, 130, [(0, 2), (-7, 40), (-2, 82), (-9, 124)], 8)):
+    for x0, y0, pts, w0 in ROOTS:
         # roots over the edges of the shelves
         sub = Art(60, 150); tube(sub, [(28 + a, 8 + b) for a, b in pts], w0, 3, BARK, .2, .85, x0, moss=.35)
         ox, oy = x0 - 28, y0 - 8; hh = min(150, H - oy); B = np.s_[oy:oy + hh, ox:ox + 60]; m = sub.a[:hh]
@@ -274,14 +357,18 @@ def ground():
             def dr(c):
                 for _ in range(80):
                     px = r.uniform(0, 120); gx_ = min(W - 1, int(x0 + px))
-                    if any(a - 8 < gx_ < b + 8 for a, b, _ in POOLS) and top[gx_] > 233: continue
+                    if any(a - 8 < gx_ < b + 8 for a, b, _ in POOLS) and top[gx_] > 233 or top[gx_] > wet - 2: continue
                     leaf(c, px, top[gx_] + 3 - g * .3, -math.pi / 2 + r.gauss(0, .55), r.uniform(4, 8.5), 1.35)
             sub.fill(dr, MOSS, .42 + .14 * g)
         m = sub.a; B = np.s_[:, x0:x0 + ln]
         A.sh[B] = A.sh[B] * (1 - m) + sub.sh * m; A.mat[B] = np.where(m > .5, MOSS, np.where(A.a[B] < .02, MOSS, A.mat[B])); A.a[B] = np.maximum(A.a[B], m)
     A.sh = np.where(d > 34, np.round(A.sh * 12) / 12, A.sh)         # deep down it is nearly flat: long runs, small file
     return A
-G = ground()
+G = ground(W, H, walk, POOLS, ROOTS)
+VW, VH = 1760, 492                                                  # the village: a shore, a river, a high bank
+vkey = [(0,222),(120,224),(300,221),(392,223),(430,235),(470,262),(540,302),(640,352),(760,392),(900,402),(1000,388),(1100,397),(1239.5,392),(1240,160),(1320,158),(1410,168),(1510,204),(1610,224),(1760,222)]
+vwalk = shape(vkey, VW)
+VG = ground(VW, VH, vwalk, [], ((1240, 162, [(2, 2), (-7, 40), (-3, 80), (-10, 126)], 9), (1252, 162, [(0, 6), (4, 40), (-3, 90)], 6)), wet=236)
 
 # ================================================================== packing
 def pack(A):
@@ -313,9 +400,11 @@ def pack(A):
     rows.append(len(out)); return rows, bytes(out)
 
 def main():
-    CH = 93; chunks = []
-    for i, x0 in enumerate(range(0, W, CH)):
-        B = Art(CH, H - 24); B.mat, B.sh, B.a = G.mat[24:, x0:x0 + CH], G.sh[24:, x0:x0 + CH], G.a[24:, x0:x0 + CH]; chunks.append(('GROUND%d' % i, B))
+    CH = 93; chunks = []; cy = []
+    for tag, g, w in (('GROUND', G, W), ('VGROUND', VG, VW)):
+        for i, x0 in enumerate(range(0, w, CH)):
+            c = np.s_[:, x0:min(w, x0 + CH)]; rows_ = np.nonzero(g.a[c].max(1) > .05)[0]; y0 = int(rows_[0]) if len(rows_) else 0
+            B = Art(min(CH, w - x0), g.h - y0); B.mat, B.sh, B.a = g.mat[c][y0:], g.sh[c][y0:], g.a[c][y0:]; chunks.append((tag + str(i), B)); cy.append(y0)
     allst = stamps + chunks; data = bytearray(); rows = []; meta = []
     for n, A in allst:
         r_, d = pack(A); meta.append((n, A.w, A.h, len(rows), len(data))); rows += r_; data += d
@@ -327,8 +416,11 @@ def main():
         f.write('enum { %s, NSTAMP };\n' % ', '.join('S_' + m[0] for m in meta))
         f.write('typedef struct { uint16_t w, h, row; uint32_t at; } stamp_t;\nstatic const stamp_t STAMPS[NSTAMP] = {%s};\n' % ', '.join('{%d,%d,%d,%d}' % m[1:] for m in meta))
         f.write('static const uint16_t STAMP_ROWS[%d] = {%s};\n' % (len(rows), ','.join(map(str, rows))))
-        f.write('#define GROUND_CH %d\n#define GROUND_N %d\n#define GROUND_Y 24\n#define WORLD_W %d\n' % (CH, len(chunks), W))
-        f.write('static const uint8_t WALK[%d] = {%s};   /* the ground, every 2 pixels; 255: none */\n' % (W // 2, ','.join(str(int(255 if v > 250 else round(v))) for v in walk[::2])))
+        f.write('#define GROUND_CH %d\n#define GROUND_N %d\n#define VGROUND_N %d\n' % (CH, -(-W // CH), -(-VW // CH)))
+        f.write('static const uint16_t CHUNK_Y[%d] = {%s};\n' % (len(cy), ','.join(map(str, cy))))
+        f.write('/* the ground a foot can feel, every 2 pixels; 400: none (the jungle\'s deep water) */\n')
+        for nm, v, lim in (('WALK_GREEN', walk, 250), ('WALK_VILLAGE', vwalk, 9999)):
+            f.write('#define %s_W %d\nstatic const uint16_t %s[%d] = {%s};\n' % (nm, len(v), nm, len(v) // 2, ','.join(str(int(400 if q > lim else round(q))) for q in v[::2])))
         f.write('static const uint8_t STAMP_DATA[%d] = {\n' % len(data))
         for i in range(0, len(data), 32): f.write(','.join(map(str, data[i:i + 32])) + ',\n')
         f.write('};\n')
@@ -341,8 +433,8 @@ def main():
         for s in range(32): t = s / 31; lut[m << 5 | s] = [np.interp(t, (0, .5, 1), (a[k], b[k], c[k])) for k in range(3)]
     def img(A): q = A.mat.astype(int) << 5 | np.clip(np.round(A.sh * 31), 0, 31).astype(int); return lut[q] * A.a[..., None] + np.array((120, 150, 140)) * (1 - A.a[..., None])
     sheet = np.full((900, 1300, 3), 60.); X = Y = rowh = 0
-    for n, A in stamps:
+    for n, A in stamps[::-1]:
         if X + A.w > 1300: X = 0; Y += rowh + 4; rowh = 0
         im = img(A)[:max(0, 900 - Y)]; sheet[Y:Y + im.shape[0], X:X + A.w] = im; X += A.w + 4; rowh = max(rowh, A.h)
-    Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save('/tmp/sheet.png'); Image.fromarray(np.clip(img(G), 0, 255).astype(np.uint8)).save('/tmp/ground.png')
+    Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8)).save('/tmp/sheet.png'); Image.fromarray(np.clip(img(VG), 0, 255).astype(np.uint8)).save('/tmp/ground.png')
 main()
