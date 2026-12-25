@@ -114,12 +114,14 @@ static float room_at(float x)            /* the ground there; 600: none */
 }
 static void room_earth(float cx, float cy)
 {
-    int i = cx > 80.0f ? (int)(cx - 80.0f) / KIT_W : 0, n = i + 5;
+    int i = cx > 80.0f ? (int)(cx - 80.0f) / KIT_W : 0, n = i + 5, keep = uw_y;
     for (; i < npc && i <= n; i++) {
         int id = pc_[i].s, cl = id == 5 || id == 9;
         float x = (float)(i * KIT_W), y = (float)(pc_[i].y - KIT_0);
         if (id == 255) continue;
+        uw_y = !cl && id < 5 && (float)pc_[i].y < RIVER_Y ? 9999 : keep;         /* dry land is dry all the way down */
         flat_fill(x - cx + (cl && !pc_[i].flip ? 8.0f : 0.0f), x + (float)KIT_W - cx - (cl && pc_[i].flip ? 8.0f : 0.0f), y + (float)KIT_H - 1.0f - cy, 2 << 5 | 2);
         stamp(S_KIT0 + id, x - (cl && !pc_[i].flip ? 8.0f : 0.0f) - cx, y - cy, L_PLAY, pc_[i].flip, 0);
     }
+    uw_y = keep;
 }
