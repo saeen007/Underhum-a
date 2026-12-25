@@ -1,0 +1,16 @@
+# UNDERHUM's build settings (fm1-base tools/build.py)
+name = "UNDERHUM"
+id_prefix = "FM-1_573"         # dev FM-1_57300, releases FM-1_573XXYYZZ
+usb_manufacturer = "saeen007"
+usb_product = "UNDERHUM"
+o2 = []
+words = "words.tsv"
+tagline = "a boy, a valley, and the song that stopped"
+repo = "https://github.com/saeen007/Underhum"
+licence = "GPL-3.0"
+credits = "Built on fm1-base by Charles Vestal."
+author = "Junaid Syed"
+description = "A side-view puzzle adventure for the FM-1. Nilo walks, climbs and hums his way through a painted jungle to find out why the mountain above his village went quiet."
+tags = ["game"]
+install = "https://github.com/saeen007/Underhum"
+screenshot = "docs/img/title.png"

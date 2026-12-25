@@ -1,1 +1,26 @@
-# Underhum
+# UNDERHUM
+
+A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
+
+This is **test 1**: the first jungle scene, start to end. Walk, run, jump, climb, crawl, push a log, wade, and hum to the flowers.
+
+## Controls
+
+| FM-1 | What it does |
+|---|---|
+| Lowest white key, third white key | Walk left, right. Tap twice (or hold a black key beside them) to run |
+| Second white key | Duck and crawl |
+| Highest white key | Jump. Keep going at a ledge and he climbs it |
+| Second highest white key | Hold to push, pull or take hold |
+| D, F, G, A, C in the middle | Hum |
+| SELECT, K1 | Look along, look up and down |
+| PLAY, HOME | Start or pause, title page |
+| PRESET | The FPS line on or off |
+
+## Build
+
+`./sync.sh build` copies the game into `~/fm1-base/underhum`, builds it and pushes `builds/underhum-dev.fwsc`. `./sync.sh host` runs the simulator's playthrough.
+
+The art is painted by code: `python3 underhum/tools/make_art.py` (needs numpy, scipy, Pillow and cairocffi) writes `underhum/art.h`.
+
+GPL-3.0-or-later. Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal. By Junaid Syed.
