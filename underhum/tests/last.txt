@@ -1,0 +1,39 @@
+# UNDERHUM: the Workshop, before the Voice: one ability is not enough
+expect goto12 1
+wait 300
+expect place 10
+expect at3180 1
+expect toX3180 1
+wait 1500
+tapkey 22
+wait 200
+expect runX3560 1
+wait 4500
+expect past3500 0
+expect at2820 1
+expect toX2820 1
+wait 300
+tapkey 22
+wait 200
+expect runX2930 1
+wait 8300
+expect runX3180 1
+wait 2400
+expect has24 1
+wait 800
+expect runX3560 1
+wait 4500
+expect past3500 0
+expect at2820 1
+expect toX2820 1
+wait 300
+tapkey 22
+wait 200
+expect runX3180 1
+wait 8300
+expect runX2930 1
+wait 3600
+expect has24 1
+expect runX3560 1
+wait 6500
+expect past3500 0

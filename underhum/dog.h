@@ -3,7 +3,7 @@
  * far. But it hears them before he does. It walks by itself on the same floors; where it can't, it leaps after him, and where he
  * goes a way no dog could, it finds its own and is there when he arrives. */
 enum { DG_FOOT, DG_HOP, DG_SWIM, DG_AWAY };
-static struct { float x, y, vx, vy, ph, t, stuck, a, sit, lie, fear, sing, idle, whine, x0, y0, x1, y1, len; int st, dir, go; } dg;
+static struct { float x, y, vx, vy, ph, t, stuck, a, sit, lie, fear, sing, idle, whine, glad, x0, y0, x1, y1, len; int st, dir, go, lost; } dg;                         /* lost: 1 about to run off, 2 running, 3 stuck behind a Tall One */
 
 static float dog_floor(float x, float y)         /* (asking must not change what Nilo stands on) */
 {
@@ -11,7 +11,7 @@ static float dog_floor(float x, float y)         /* (asking must not change what
     N.on_log = a; N.on_pod = b; N.on_boat = c; return f;
 }
 static void dog_put(float x, float y, int dir) { dg.x = x; dg.y = y; dg.dir = dir; dg.vx = dg.vy = dg.stuck = dg.idle = 0.0f; dg.go = 0; dg.st = DG_FOOT; }
-static void dog_begin(void) { float x = fm_maxf(N.x - 24.0f, 20.0f); memset(&dg, 0, sizeof dg); dog_put(x, dog_floor(x, N.y - 6.0f), 1); dg.a = 1.0f; }
+static void dog_begin(void) { float x = fm_maxf(N.x - 24.0f, 20.0f); memset(&dg, 0, sizeof dg); dog_put(x, dog_floor(x, N.y - 6.0f), 1); dg.a = 1.0f; dg.lost = place == 13; }
 static int dog_clear(float x1, float y1)         /* nothing solid between here and there */
 {
     for (int k = 1; k < 8; k++) {
@@ -25,6 +25,16 @@ static void dog_step(float dt)
     float dx = N.x - dg.x, ad = fm_fabsf(dx), dy = N.y - dg.y, want = 0.0f, tall = 999.0f, f;
     int i, wet = RIVER_Y < 900.0f && place != 1, firm = N.st == N_GROUND || N.st == N_PULL || (N.st == N_SWIM && N.y < FLOAT_Y + 14.0f), no = 0;
     if (still_t > 0.0f) return;                  /* it too */
+    if (dg.lost == 1 && N.x > 170.0f && N.st == N_GROUND) { dg.lost = 2; dg.st = DG_FOOT; dg.a = 1.0f; for (i = 0; i < 2; i++) { snd(SND_TRI, 520.0f + 60.0f * (float)i, 0.16f, 70.0f + 60.0f * (float)i, -900.0f); snd(SND_NOISE, 1500.0f, 0.10f, 60.0f + 60.0f * (float)i, -900.0f); } }
+    if (dg.lost > 1) {                           /* in the Held Breath: something moved, and it was off */
+        dg.sit = dg.sing = dg.idle = 0.0f;
+        if (dg.lost == 2) { dg.vx = 176.0f; dg.dir = 1; dg.x += dg.vx * dt; dg.ph += dg.vx * dt / 34.0f; dg.y = dog_floor(dg.x, dg.y - 2.0f); if (dg.x > 1010.0f) { dg.lost = 3; dg.vx = 0.0f; dg.whine = 1.0f; } return; }
+        dg.dir = -1; dg.fear += (1.0f - dg.fear) * fm_minf(1.0f, dt * 5.0f); dg.lie += (0.6f - dg.lie) * fm_minf(1.0f, dt * 5.0f); dg.whine -= dt;
+        if (dg.whine <= 0.0f) { dg.whine = 4.5f; snd(SND_SINE, 1150.0f, 0.10f * fm_clampf(1.2f - ad / 900.0f, 0.3f, 1.0f), 300.0f, -900.0f); snd(SND_SINE, 1300.0f, 0.05f, 460.0f, -700.0f); }
+        if (ad < 70.0f && N.st == N_GROUND) { dg.lost = 0; dg.glad = 2.2f; snd(SND_TRI, 620.0f, 0.14f, 80.0f, -900.0f); }
+        return;
+    }
+    dg.glad = fm_maxf(0.0f, dg.glad - dt);
     for (i = 0; i < nod; i++) if (od_[i].t == O_TALL && fm_fabsf(ob[i].y - dg.y) < 70.0f) tall = fm_minf(tall, fm_fabsf(ob[i].x - dg.x));
     dg.fear += ((tall < 210.0f ? 1.0f : 0.0f) - dg.fear) * fm_minf(1.0f, dt * 5.0f);
     dg.whine -= dt; if (tall < 210.0f && dg.whine <= 0.0f && dg.a > 0.8f) { snd(SND_SINE, 1150.0f, 0.05f, 260.0f, -900.0f); dg.whine = 14.0f; }
@@ -93,7 +103,7 @@ static void dog_step(float dt)
 static void dog_draw(float cx, float cy)         /* small, sandy, one ear that never stands up, and a scrap of his scarf round its neck */
 {
     const uint16_t c = RGB(164, 108, 58), cl = RGB(246, 204, 140), k = RGB(104, 64, 42), kl = RGB(170, 114, 74), w = RGB(214, 190, 160), wl = RGB(255, 244, 222), or = RGB(236, 92, 20), orl = RGB(255, 176, 66), ink = RGB(24, 18, 26);
-    float d = (float)dg.dir, x = dg.x - cx, y = dg.y - cy, v = fm_minf(1.0f, fm_fabsf(dg.vx) / 60.0f), run = fm_clampf((fm_fabsf(dg.vx) - 80.0f) / 60.0f, 0.0f, 1.0f), s = dg.sit, l = dg.lie, q, hx, hy, px, py, fx, fy, ex, ey, wag, sw = dg.st == DG_SWIM ? 1.0f : 0.0f, up;
+    float d = (float)dg.dir, x = dg.x - cx, y = dg.y - cy - (dg.glad > 0.0f ? 7.0f * fm_fabsf(fm_sinf(dg.glad * 9.0f)) : 0.0f), v = fm_minf(1.0f, fm_fabsf(dg.vx) / 60.0f), run = fm_clampf((fm_fabsf(dg.vx) - 80.0f) / 60.0f, 0.0f, 1.0f), s = dg.sit, l = dg.lie, q, hx, hy, px, py, fx, fy, ex, ey, wag, sw = dg.st == DG_SWIM ? 1.0f : 0.0f, up;
     int i;
     if (dg.a <= 0.02f || x < -40.0f || x > 280.0f) return;
     q = dg.st == DG_HOP ? (dg.t / dg.len - 0.5f) * 2.0f : 0.0f;                  /* -1 leaping up .. 1 coming down */

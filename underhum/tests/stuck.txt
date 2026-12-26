@@ -3,7 +3,7 @@ expect goto7 1
 wait 300
 expect place 7
 # the Court, dry: back up by the deck
-expect at2930 1
+expect at1394 1
 wait 200
 key 24 down 100
 wait 1400
@@ -14,16 +14,16 @@ wait 1400
 key 24 up
 wait 6000
 expect level 334
-expect at3152 1
+expect at1616 1
 wait 200
-expect toX3090 1
+expect toX1554 1
 wait 50
 key 26 down 100
 wait 60
 key 26 up
 wait 2500
 expect yX264 1
-expect toX3030 1
+expect toX1494 1
 wait 100
 key 26 down 100
 wait 60
@@ -31,40 +31,40 @@ key 26 up
 wait 2500
 expect yX226 1
 # from beyond the wall, over it
-expect at3350 1
+expect at1814 1
 wait 100
-expect toX3200 1
+expect toX1664 1
 wait 50
 key 26 down 100
 wait 60
 key 26 up
 wait 5000
-expect past3290 0
+expect past1754 0
 # standing on the plate does not get him through the inner door
-expect at3430 1
-expect toX3430 1
+expect at1894 1
+expect toX1894 1
 wait 1500
 expect has16 1
-expect runX3760 1
+expect runX2224 1
 wait 4500
-expect past3690 0
+expect past2154 0
 # the Hollow: a crate let fall comes back
 expect goto4 1
 wait 300
 expect place 5
-expect at2960 1
+expect at2000 1
 key 24 down 100
-expect toX3400 1
+expect toX2440 1
 wait 14000
 key 24 up
 wait 2500
-expect ox13 2990
+expect ox5 2030
 expect gone 0
 # the Mill: one on the plate, a run for the door: too late
 expect goto2 1
 wait 300
 expect place 4
-expect tX22_2815 1
+expect tX18_2815 1
 expect at2950 1
 expect toX2950 1
 wait 900

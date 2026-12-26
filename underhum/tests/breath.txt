@@ -2,13 +2,19 @@
 expect goto8 1
 wait 300
 expect place 13
-# past a Tall One: he stops everything, and runs
-expect at200 1
-expect tX1_-840 1
-wait 300
+# the dog runs ahead, and is stuck; past the Tall One: he stops everything, and runs
+expect at100 1
+expect toX250 1
+wait 4000
+expect lost 2
+shot hb0.png
+wait 5500
+expect lost 3
+shot hb0b.png
+expect tX2_-840 1
 expect toX430 1
 wait 3700
-expect tX1_-640 1
+expect tX2_-640 1
 shot hb1.png
 wait 200
 tapkey 22
@@ -18,27 +24,43 @@ expect runX1060 1
 wait 1500
 shot hb3.png
 wait 4000
-expect past1000 1
+expect past990 1
 expect gone 0
+wait 1500
+expect lost 0
+shot hb3b.png
+# up in two steps
+expect toX1200 1
+expect jumpX1116 1
+wait 4500
+expect past1164 1
+expect yX154 1
+expect toX1400 1
+expect jumpX1308 1
+wait 5000
+expect past1356 1
+expect yX82 1
+shot hb3c.png
+expect toX1800 1
+wait 7000
+expect yX226 1
 # the lift, caught half way
-expect at1240 1
-wait 200
-expect toX1300 1
-wait 1000
-wait 1200
+expect toX1950 1
+wait 2500
+wait 1100
 tapkey 22
 wait 200
-expect runX1640 1
+expect runX2290 1
 wait 2700
 shot hb4.png
-expect toX1700 1
+expect toX2350 1
 wait 60
 key 26 down 100
 wait 60
 key 26 up
 wait 1500
 shot hb5.png
-expect toX1720 1
+expect toX2370 1
 wait 100
 key 26 down 100
 wait 60
@@ -46,49 +68,10 @@ key 26 up
 wait 2200
 expect yX106 1
 shot hb6.png
-expect runX1960 1
+expect runX2610 1
 wait 3500
-expect past1920 1
-# somebody heavy, caught on the plate
-expect at2060 1
-expect tX6_-2440 1
-wait 200
-expect toX2140 1
-wait 1700
-expect tX6_-2404 1
-wait 1700
-expect has2 1
-tapkey 22
-wait 200
-shot hb7.png
-expect runX2640 1
-wait 4400
-expect past2600 1
-expect gone 0
-shot hb8.png
-# both: his echo on one plate, he on the other, and stop
-wait 1200
-expect at2790 1
-expect toX2790 1
-wait 300
-tapkey 22
-wait 200
-expect em1 1
-expect runX2900 1
-wait 8300
-expect em2 1
-expect runX3150 1
-wait 2400
-expect has12 1
-wait 1000
-tapkey 22
-wait 200
-shot hb9.png
-expect runX3520 1
-wait 3300
-expect past3480 1
-shot hb10.png
+expect past2570 1
 key 4 down 100
-wait 7000
+wait 9000
 key 4 up
 expect place 2

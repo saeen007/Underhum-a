@@ -85,14 +85,22 @@ expect jumpX2370 1
 wait 3500
 expect past2410 1
 expect mode 0
-# the second choir: five
-expect toX2560 1
-wait 3000
-expect sing5 1
-wait 34000
-expect os5 3
+# a song for two: the low notes to the stones, the high ones himself
+expect at2470 1
+expect toX2540 1
+wait 1500
+expect duet5 1
+wait 9000
 shot lk4.png
-expect has7 1
+tapkey 22
+wait 200
+expect em1 1
+wait 9000
+expect em2 1
+shot lk5.png
+wait 9000
+expect os5 3
+shot lk6.png
 expect toX2700 1
 wait 2500
 key 4 down 100

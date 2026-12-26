@@ -21,66 +21,24 @@ expect runX850 1
 wait 4000
 expect past800 1
 shot ls3.png
-wait 3000
 expect em0 1
-# two jobs: the left plate, then the right one; he rides up while it does them
-expect at1000 1
-wait 300
-tapkey 22
-wait 200
-expect runX900 1
-wait 4600
-expect runX1080 1
-wait 3500
-shot ls5.png
-expect em2 1
-expect runX1224 1
-wait 4700
-shot ls6.png
-expect yX106 1
-shot ls6b.png
-expect runX1408 1
-wait 2300
-shot ls7.png
-expect runX1540 1
-wait 2600
-expect past1500 1
-shot ls8.png
-wait 1500
-expect yX226 1
-# bait: it hums on the plate; he goes over their heads
-expect at1630 1
-wait 300
-expect tX10_1965 1
-tapkey 22
-wait 200
-expect runX1800 1
-wait 1500
-key 16 down 100
-wait 900
-key 16 up
-expect runX1690 1
-wait 1100
-expect toX1750 1
-expect jumpX1692 1
-wait 1500
-shot ls9.png
-expect yX162 1
-expect runX2004 1
-shot ls10.png
-wait 4900
-expect em2 1
-shot ls11.png
-expect runX2700 1
-wait 2600
-shot ls12.png
+# a walk, a painting, a climb
+expect toX1060 1
+wait 4500
 wait 2500
-expect past2572 1
-shot ls13.png
-expect gone 0
+shot ls4.png
+expect toX1300 1
+expect jumpX1212 1
+wait 5500
+expect past1260 1
+expect yX154 1
+shot ls5.png
+expect toX1700 1
+wait 6500
+expect yX226 1
 # a chord: F from the stones, D from the tree, A from him
-expect at2920 1
-expect toX2920 1
+expect toX1980 1
+wait 5500
 wait 400
 tapkey 22
 wait 200
@@ -89,12 +47,12 @@ wait 8100
 key 12 up
 expect em2 1
 shot ls15.png
-expect runX3000 1
+expect runX2060 1
 wait 1100
 key 9 down 100
 wait 850
 key 9 up
-expect runX3076 1
+expect runX2136 1
 wait 1000
 key 16 down 100
 wait 1700
@@ -102,9 +60,9 @@ shot ls16.png
 key 16 up
 expect has16 1
 shot ls17.png
-expect toX3400 1
+expect toX2440 1
 wait 5500
 key 4 down 100
-wait 9000
+wait 15000
 key 4 up
 expect place 6

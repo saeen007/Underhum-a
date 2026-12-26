@@ -82,15 +82,8 @@ wait 2800
 expect past2118 1
 wait 2000
 expect mode 0
-# the last lever, the last door
-expect at2322 1
-wait 200
-key 24 down 100
-wait 60
-key 24 up
-wait 200
-expect has3 1
+# and away east
 key 4 down 100
-wait 9500
+wait 12000
 expect place 4
 key 4 up

@@ -10,46 +10,6 @@ expect has1 1
 expect runX900 1
 wait 5000
 expect past770 0
-# alone at the lift: he holds the plate, then runs for it
-expect at900 1
-expect toX900 1
-wait 3600
-expect has2 1
-expect toX1180 1
-wait 100
-expect runX1240 1
-wait 2600
-key 26 down 100
-wait 60
-key 26 up
-wait 700
-key 26 down 100
-wait 60
-key 26 up
-wait 700
-key 26 down 100
-wait 60
-key 26 up
-wait 2500
-expect past1262 0
-# alone with the Tall One: he hums on the plate, over the deck, and runs
-expect at1800 1
-expect toX1800 1
-expect tX10_1965 1
-wait 100
-key 16 down 100
-wait 900
-key 16 up
-expect runX1690 1
-wait 1000
-expect toX1750 1
-expect jumpX1692 1
-wait 1300
-expect runX2004 1
-wait 1900
-expect runX2700 1
-wait 6500
-expect past2575 0
 # a short one, ended by hand; then it is gone
 expect at360 1
 expect toX360 1
@@ -67,8 +27,8 @@ expect em2 1
 wait 1500
 expect em0 1
 # two notes are not three
-expect at2920 1
-expect toX2920 1
+expect at1980 1
+expect toX1980 1
 wait 300
 tapkey 22
 wait 200
@@ -76,7 +36,7 @@ key 12 down 100
 wait 8200
 key 12 up
 expect em2 1
-expect at3076 1
+expect at2136 1
 wait 200
 key 16 down 100
 wait 3000

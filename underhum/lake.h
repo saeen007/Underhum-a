@@ -6,15 +6,23 @@ static uint8_t cseq[NOBJ][NCSEQ], clen[NOBJ];                                /* 
 static struct { uint8_t lit, miss, low; float bad; } ch_[NOBJ];              /* bells he has answered; he got it wrong; the mirror is singing; how upset */
 static struct { float x0, y0, x1, y1; } ray_[24]; static int nray;           /* the light, piece by piece */
 static float smooth(float k);
+static void duet_step(int i, float dt);
+static int cool;                         /* lit blue, not gold: the lower voice */
 static void bubble(float x, float y);
 
 /* ------------------------------------------------------------- the choir ---
  * a: how long its last song is; b: where its stair begins (0: it makes none); in 1: it wants the song from its end to its beginning.
+ * in 2: every note of it is two notes, and it wants them together: cseq holds low, high, low, high.
  * st: 0 asleep, 1 singing, 2 listening, 3 content, 4 its reflection sings (the first time, and after a mistake): that is the song he must give. k: how far it has gone to be a stair */
 static void choir_set(int i)
 {
     clen[i] = (uint8_t)(od_[i].a - 2); ch_[i].lit = ch_[i].miss = ch_[i].low = 0; ch_[i].bad = 0.0f;
     for (int k = 0, was = -1; k < NCSEQ; k++) { int n; do n = (int)(rf() * 5.0f); while (n == was || n > 4); cseq[i][k] = (uint8_t)n; was = n; }
+    if (od_[i].in & 2) for (int k = 0, was = -1; k < NCSEQ; k += 2) {
+        int a, b; do a = (int)(rf() * 3.0f); while (a == was || a > 2);
+        b = a + 1 + (int)(rf() * (3.99f - (float)a)); if (b > 4) b = 4;
+        cseq[i][k] = (uint8_t)a; cseq[i][k + 1] = (uint8_t)b; was = a;
+    }
 }
 static void jelly_at(int i, int j, float *x, float *y)                       /* the top of its bell */
 {
@@ -27,6 +35,7 @@ static void choir_step(int i, float dt, uint32_t hit)
     int k, near_ = ad < 165.0f && !(N.st == N_SWIM && N.y > FLOAT_Y + 8.0f), len = clen[i], back = od_[i].in & 1;
     ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 2.0f); ch_[i].bad = fm_maxf(0.0f, ch_[i].bad - dt * 1.4f);
     if (ob[i].st == 3) { if (od_[i].b) ob[i].k = fm_minf(1.0f, ob[i].k + dt * 0.35f); return; }
+    if (od_[i].in & 2) { duet_step(i, dt); return; }
     if (!near_) { if (ad > 270.0f) ob[i].st = 0; return; }
     ob[i].t += dt;
     if (ob[i].st == 0) { ob[i].st = 1; ob[i].t = -0.5f; ob[i].on = 0; }
@@ -52,13 +61,41 @@ static void choir_step(int i, float dt, uint32_t hit)
         return;
     }
 }
+/* a choir that sings in two voices: the lower lights blue, the upper gold. It hears only two notes that sound together, and he has one
+ * voice; so the stones must hold the other. ob: st 1 sings, 2 listens; on the pair it is at; vx how long the pair has sounded */
+static void duet_step(int i, float dt)
+{
+    int m, lo, hi, want;
+    if (fm_fabsf(N.x - ob[i].x) > 230.0f && !ec.on) { ob[i].st = 0; ch_[i].lit = 0; return; }
+    ob[i].t += dt;
+    if (ec.mode == 1) { ob[i].st = 2; ob[i].on = 0; ob[i].t = 0.0f; ob[i].vx = 0.0f; ch_[i].lit = (uint8_t)sung(i, 260.0f); return; }       /* he is showing the stones: hush */
+    if (ob[i].st == 0) { ob[i].st = 1; ob[i].on = -1; ob[i].t = 0.4f; }
+    if (ob[i].st == 1) {
+        ch_[i].lit = 0;
+        if (ob[i].on >= 0 && ob[i].on < 3 && ob[i].t < 1.1f) ch_[i].lit = (uint8_t)(1u << cseq[i][2 * ob[i].on] | 1u << cseq[i][2 * ob[i].on + 1]);
+        if (ob[i].t < 1.4f) return;
+        ob[i].t = 0.0f;
+        if (++ob[i].on < 3) for (m = 0; m < 2; m++) { int n = cseq[i][2 * ob[i].on + m]; note(n, 0.26f); snd(SND_SINE, midi_hz(65.0f + (float)HUMK[n]), 0.10f, 1500.0f, 0.0f); }
+        else { ob[i].st = 2; ob[i].on = 0; ob[i].vx = 0.0f; }
+        return;
+    }
+    lo = cseq[i][2 * ob[i].on]; hi = cseq[i][2 * ob[i].on + 1]; want = 1 << lo | 1 << hi;
+    m = sung(i, 260.0f); ch_[i].lit = (uint8_t)(m & want);
+    if (m) ob[i].t = 0.0f;
+    ob[i].vx = (m & want) == want ? ob[i].vx + dt : 0.0f;
+    if (ob[i].vx > 0.22f) {
+        ob[i].vx = 0.0f;
+        snd(SND_SINE, midi_hz(77.0f + (float)HUMK[lo]), 0.08f, 900.0f, 0.0f); snd(SND_SINE, midi_hz(77.0f + (float)HUMK[hi]), 0.08f, 1100.0f, 0.0f);
+        if (++ob[i].on >= 3) { ob[i].on = 0; ob[i].st = 3; ch_[i].lit = 0; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); }
+    } else if (ob[i].t > (ec.mode ? 60.0f : ob[i].on ? 3.0f : 9.0f)) { ob[i].st = 1; ob[i].on = -1; ob[i].t = 0.4f; }     /* not to the end: it sings it all again */
+}
 static void jelly(float x, float y, float s, float lit, float ph, float up, uint32_t a)       /* its bell's top at (x, y). up: -1 is its reflection */
 {
-    uint16_t c = c565(cmix((col_t){96, 120, 190}, (col_t){255, 226, 140}, lit)), hi = c565(cmix((col_t){196, 214, 255}, (col_t){255, 252, 224}, lit)), d = c565(cmix((col_t){60, 66, 140}, (col_t){214, 140, 60}, lit));
+    uint16_t c = c565(cmix((col_t){96, 120, 190}, cool ? (col_t){110, 214, 255} : (col_t){255, 226, 140}, lit)), hi = c565(cmix((col_t){196, 214, 255}, cool ? (col_t){226, 250, 255} : (col_t){255, 252, 224}, lit)), d = c565(cmix((col_t){60, 66, 140}, cool ? (col_t){40, 120, 190} : (col_t){214, 140, 60}, lit));
     float p = 1.0f + 0.09f * fm_sinf(draw_t * 2.2f + ph), w = 15.0f * s * p, h = 11.0f * s / p;
     int i;
     if (x < -40.0f || x > 280.0f) return;
-    if (up > 0.0f) glow(x, y + 7.0f * s, 30.0f * s + 14.0f * lit, lit > 0.3f ? RGB(255, 220, 130) : RGB(130, 160, 240), 0.34f + 0.5f * lit);
+    if (up > 0.0f) glow(x, y + 7.0f * s, 30.0f * s + 14.0f * lit, lit > 0.3f ? cool ? RGB(90, 200, 255) : RGB(255, 220, 130) : RGB(130, 160, 240), 0.34f + 0.5f * lit);
     for (i = 0; i < 5; i++) {            /* its long threads */
         float q = (float)(i - 2) * 5.0f * s, yy = y + up * h, xx = x + q, l = (i & 1 ? 8.0f : 6.0f) * s;
         for (int k = 0; k < 3; k++) { float nx = x + q * (0.95f - 0.1f * (float)k) + (1.0f + (float)k) * 1.5f * fm_sinf(draw_t * 1.7f + ph + (float)k * 0.9f + (float)i * 0.4f), ny = yy + up * l; if (up > 0.0f) limb(xx, yy, 0.8f, nx, ny, 0.6f, d, c); else ell(nx, ny, 0.9f, 3.0f, d, a / 2u); xx = nx; yy = ny; }
@@ -72,7 +109,8 @@ static void choir_draw(int i, float cx, float cy)
     for (int j = 0; j < 5; j++) {
         float x, y, now_ = (int)ob[i].vy == j ? ob[i].hx : 0.0f, lit = ob[i].st == 3 ? 0.75f : fm_maxf(ch_[i].low ? 0.0f : now_, ch_[i].lit >> j & 1 ? 0.55f : 0.0f), un = ch_[i].low ? now_ : lit;
         jelly_at(i, j, &x, &y); x += 4.0f * ch_[i].bad * fm_sinf(draw_t * 38.0f + (float)j);                                  /* no: they shiver */
-        jelly(x - cx, y - cy, 1.0f, lit, (float)j * 1.1f, 1.0f, 28u);
+        if (od_[i].in & 2 && ob[i].st != 3) { lit = ch_[i].lit >> j & 1 ? 1.0f : 0.0f; cool = lit > 0.0f && cseq[i][2 * (ob[i].on < 3 ? ob[i].on : 2)] == j; }
+        jelly(x - cx, y - cy, 1.0f, lit, (float)j * 1.1f, 1.0f, 28u); cool = 0;
         if (od_[i].in & 1) {             /* the same five, upside down in the mirror */
             float yy = 2.0f * ob[i].y + 74.0f - y - cy;
             if (ch_[i].low && un > 0.05f) glow(x - cx, yy - 7.0f, 42.0f, RGB(255, 220, 130), 0.8f * un);
@@ -170,6 +208,24 @@ static void mural(float x, float y, int n, float k)
     int i, f;
 #define ML(a, b, e, g_) limb(x + (a), y + (b), 1.3f, x + (e), y + (g_), 1.3f, d, c)
     wall(x - 72.0f, y - 72.0f, 3, 5, 0.0f, 0.0f);
+    if (n == 2) {                        /* three who sing, and the stone that hears them. The third is made of light */
+        for (i = 0; i < 3; i++) {
+            float a = -44.0f + 26.0f * (float)i, w_ = i == 2 ? 1.0f : 0.0f; uint16_t c2 = w_ > 0.0f ? RGB(150, 232, 255) : c;
+            ell(x + a, y + 6.0f, 4.0f, 4.0f, c2, 32); limb(x + a, y + 12.0f, 1.6f, x + a - 1.0f, y + 26.0f, 2.6f, w_ > 0.0f ? c2 : d, c2); limb(x + a - 1.0f, y + 26.0f, 1.2f, x + a - 5.0f, y + 38.0f, 1.2f, w_ > 0.0f ? c2 : d, c2); limb(x + a, y + 26.0f, 1.2f, x + a + 4.0f, y + 38.0f, 1.2f, w_ > 0.0f ? c2 : d, c2);
+            for (f = 0; f < 4; f++) { float q = (float)f / 3.0f; ell(x + a + 5.0f + (44.0f - a - 5.0f) * q, y + 4.0f - 34.0f * q * (1.6f - q) + (float)i * 4.0f * (1.0f - q), 1.7f, 1.7f, c2, 32); }
+            if (w_ > 0.0f) glow(x + a, y + 18.0f, 26.0f, RGB(110, 214, 255), 0.35f + 0.3f * k);
+        }
+        limb(x + 48.0f, y - 24.0f, 7.0f, x + 48.0f, y + 38.0f, 9.0f, d, c); for (i = 0; i < 3; i++) ell(x + 48.0f, y - 14.0f + 14.0f * (float)i, 3.4f, 3.4f, d, 32);
+        return;
+    }
+    if (n == 3) {                        /* a bell, a Tall One gone stiff, and people going by under its hands */
+        ML(-56, -44, -56, 38); ML(-22, -44, -22, 38); ML(-60, -44, -18, -44); limb(x - 39.0f, y - 38.0f, 4.0f, x - 39.0f, y - 24.0f, 9.0f, d, c); ML(-50, -20, -28, -20);
+        for (i = 0; i < 3; i++) { float r = 16.0f + 6.0f * (float)i; for (f = -2; f < 3; f++) ell(x - 39.0f + r * fm_cosf(0.35f * (float)f), y - 28.0f + r * fm_sinf(0.35f * (float)f), 0.9f, 0.9f, c, 32); }
+        ell(x + 26.0f, y - 44.0f, 5.0f, 5.0f, c, 32); ML(26, -38, 26, 2); ML(26, 2, 14, 20); ML(14, 20, 16, 38); ML(26, 2, 40, 20); ML(40, 20, 38, 38); ML(26, -34, 8, -22); ML(8, -22, 6, -2); ML(26, -34, 46, -22); ML(46, -22, 48, -2);
+        for (i = 0; i < 4; i++) { float a = -8.0f + 17.0f * (float)i; ell(x + a, y + 20.0f, 2.6f, 2.6f, c, 32); ML(a, 24, a - 1, 31); ML(a - 1, 31, a - 5, 38); ML(a - 1, 31, a + 4, 38); }
+        if (k > 0.05f) glow(x - 39.0f, y - 28.0f, 46.0f, RGB(255, 220, 130), 0.5f * k);
+        return;
+    }
     for (f = 1; f > (n ? -2 : 0); f -= 2) for (i = 0; i < 8; i++) ML(H[i][0], (float)f * H[i][1] + (n ? -6.0f : 0.0f), H[i + 1][0], (float)f * H[i + 1][1] + (n ? -6.0f : 0.0f));
     if (n) { ML(-62, -6, 62, -6); }
     else {

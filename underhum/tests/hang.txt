@@ -3,7 +3,7 @@ expect goto2 1
 wait 300
 expect place 4
 expect at1590 1
-expect tX14_1700 1
+expect tX11_1700 1
 wait 100
 key 24 down 100
 wait 60

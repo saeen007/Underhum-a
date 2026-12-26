@@ -65,7 +65,7 @@ static void ability_step(float dt, uint32_t hit)
     if (N.st == N_GROUND) for (i = 0; i < nod; i++) if ((od_[i].t == O_RING || od_[i].t == O_BELL) && fm_fabsf(N.x - ob[i].x) < 28.0f && fm_fabsf(N.y - ob[i].y) < 14.0f) { a = od_[i].t == O_RING ? AB_ECHO : AB_STILL; ab.from = i; }
     if (a != ab.light) { ab.light = a; ab.t = 0.0f; }
     if (a && !(ab.known >> a & 1)) {
-        ab.known |= 1 << a; app_say(a == AB_ECHO ? "NILO LEARNED THE ECHO" : "NILO LEARNED THE STILLNESS", "BLACK KEY NEXT TO DUCK");
+        ab.known |= 1 << a; app_say(a == AB_ECHO ? place == 12 ? "NILO LEARNED THE ECHO" : "THE ECHO WORKS HERE" : place == 13 ? "NILO LEARNED THE STILLNESS" : "THE STILLNESS WORKS HERE", "BLACK KEY NEXT TO DUCK");
         snd(SND_SINE, 587.3f, 0.12f, 900.0f, 0.0f); snd(SND_SINE, 880.0f, 0.10f, 1400.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.07f, 2000.0f, 0.0f);
     }
     if (!(hit & K_ABIL) || N.st == N_GONE || still_t > 0.0f) return;

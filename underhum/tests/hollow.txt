@@ -49,91 +49,44 @@ expect jumpX1498 1
 wait 2500
 expect gone 0
 expect past1540 1
-# the stone: A G F D
-expect at1712 1
-wait 3800
-shot ho4.png
-tapkey 16
-wait 200
-tapkey 14
-wait 200
-tapkey 12
-wait 200
-tapkey 9
-wait 200
-wait 300
-expect has1 1
-expect toX1960 1
-wait 6500
-expect past1940 1
-# the crate to the cliff, while it listens at the tree
-expect at1980 1
-expect tX9_2500 1
-wait 200
-key 9 down 100
-wait 1000
-key 9 up
-expect toX2062 1
-wait 2200
-key 23 down 100
-wait 5000
-expect hid 1
-key 23 up
-expect toX2094 1
-wait 900
-key 24 down 100
-shot ho5.png
-expect toX2570 1
-wait 13000
-key 24 up
-shot ho6.png
-expect toX2700 1
-wait 100
-expect jumpX2540 1
-wait 900
-expect jumpX2574 1
-wait 4500
-shot ho7.png
-expect past2620 1
-wait 5000
 # two notes at once: the crate to the edge, C in the tree, F as he goes
-expect at2960 1
+expect at2000 1
 key 24 down 100
-expect toX3304 1
+expect toX2344 1
 wait 12000
 key 24 up
 wait 200
 shot ho8.png
-expect toX3206 1
+expect toX2246 1
 wait 3000
 key 19 down 100
 wait 900
 key 19 up
-expect toX3300 1
+expect toX2340 1
 wait 1500
 key 24 down 100
 key 12 down 100
-expect toX3480 1
+expect toX2520 1
 wait 6000
 shot ho9.png
 wait 1500
 key 12 up
 expect gone 0
-expect past3466 1
-expect oY130_13 1
-expect toX3718 1
+expect past2506 1
+expect oY226_5 1
+expect toX2758 1
 wait 9000
 key 24 up
 wait 300
 shot ho10.png
 wait 1000
-expect toX3712 1
-expect jumpX3690 1
+expect toX2752 1
+expect jumpX2730 1
 wait 2000
-expect toX3780 1
-expect jumpX3716 1
+expect toX2820 1
+expect jumpX2756 1
 wait 3500
-expect past3756 1
+expect past2796 1
 expect mode 0
 key 4 down 100
 wait 9000

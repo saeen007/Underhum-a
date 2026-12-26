@@ -40,23 +40,9 @@ wait 1500
 key 16 up
 expect gone 0
 expect past1250 1
-# five notes, the lift, the Voice
-expect at1362 1
-wait 4600
-tapkey 9
-wait 200
-tapkey 12
-wait 200
-tapkey 14
-wait 200
-tapkey 16
-wait 200
-tapkey 19
-wait 200
-wait 100
-expect has1 1
+# the lift, the Voice
 expect toX1500 1
-wait 6500
+wait 9000
 expect yX131 1
 expect toX1600 1
 wait 2500

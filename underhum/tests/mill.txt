@@ -65,9 +65,9 @@ key 24 up
 expect has7 1
 wait 2500
 shot mi4.png
-# the lever, a run to the lift, the crate off the high floor, on to the plate
+# the lever, a run to the lift, and over his head
 expect at1590 1
-expect tX14_1700 1
+expect tX11_1700 1
 wait 100
 key 24 down 100
 wait 60
@@ -77,31 +77,12 @@ expect jumpX1664 1
 wait 4500
 expect yX70 1
 shot mi5.png
-expect toX1850 1
-wait 3000
-key 24 down 100
-expect toX1974 1
-wait 4500
-key 24 up
-wait 1500
-expect oY226_11 1
+expect toX2060 1
+wait 6500
+expect past2000 1
+expect yX226 1
+expect gone 0
 shot mi6.png
-expect at1968 1
-expect tX14_1700 1
-key 24 down 100
-expect toX2064 1
-wait 3000
-key 24 up
-wait 300
-shot mi7.png
-expect has16 1
-wait 1500
-expect tX14_1700 1
-expect runX2280 1
-expect jumpX2058 1
-wait 5000
-expect past2240 1
-shot mi8.png
 # the heavy guest: the crate on one plate
 expect at2400 1
 key 24 down 100
@@ -109,11 +90,11 @@ expect toX2572 1
 wait 6500
 key 24 up
 wait 200
-expect has63 1
+expect has47 1
 shot mi9.png
 # hum in the tree while it is far west, then hide east: it comes and stands on the other
 expect at2940 1
-expect tX22_2815 1
+expect tX18_2815 1
 key 9 down 100
 wait 900
 key 9 up
@@ -124,7 +105,7 @@ wait 300
 expect hid 1
 wait 2200
 shot mi10.png
-expect has127 1
+expect has111 1
 key 23 up
 expect toX3110 1
 wait 600

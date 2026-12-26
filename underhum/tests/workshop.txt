@@ -127,7 +127,26 @@ expect has6 1
 expect toX2740 1
 wait 5000
 expect past2720 1
-expect toX2822 1
+# all he has learned: his echo on one plate, he on the other, and stop
+expect toX2820 1
+wait 2500
+tapkey 22
+wait 200
+expect em1 1
+expect runX2930 1
+wait 8300
+expect em2 1
+expect runX3180 1
+wait 2400
+expect has24 1
+wait 1000
+tapkey 22
+wait 200
+shot ws2b.png
+expect runX3560 1
+wait 3700
+expect past3510 1
+expect toX3590 1
 wait 3000
 key 24 down 100
 wait 2600
@@ -143,15 +162,15 @@ wait 9000
 expect river 6
 expect mode 6
 shot ws6.png
-expect toX3056 1
+expect toX3824 1
 wait 6000
 key 26 down 100
 wait 1500
 key 26 up
-expect toX3176 1
-expect jumpX3060 1
+expect toX3944 1
+expect jumpX3828 1
 wait 4500
-expect past3096 1
+expect past3864 1
 expect mode 0
 shot ws7.png
 key 4 down 100
