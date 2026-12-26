@@ -1,5 +1,5 @@
 # UNDERHUM: the Canopy
-expect goto5 1
+expect goto6 1
 wait 300
 expect place 6
 expect at200 1

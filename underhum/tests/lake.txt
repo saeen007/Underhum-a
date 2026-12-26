@@ -1,5 +1,5 @@
 # UNDERHUM: the Lake Below
-expect goto8 1
+expect goto9 1
 wait 300
 expect place 8
 # the choir: two notes, three, four; then up the stair of them

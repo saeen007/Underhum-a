@@ -138,4 +138,4 @@ expect mode 0
 key 4 down 100
 wait 9000
 key 4 up
-expect place 6
+expect place 12

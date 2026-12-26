@@ -1,5 +1,5 @@
 # UNDERHUM: the Sunken Court
-expect goto6 1
+expect goto7 1
 wait 300
 expect place 7
 expect at230 1

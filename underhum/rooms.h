@@ -61,6 +61,19 @@ static const tip_t HO_T[] = {
     {1560, 1, "THE STONE SINGS", "SING IT BACK", "HUM A, G, F, D", "ONE AFTER THE OTHER"}, {1920, 0, "THE CLIFF NEEDS A STEP", "AND SOMEBODY IS IN THE WAY", "TREE FIRST, THEN PUSH THE", "CRATE TO THE CLIFF"}, {2640, 0, "THE CRATE MUST CROSS", "TWO FLOWERS, ONE VOICE", "CRATE TO THE EDGE. C IN THE", "TREE, THEN HUM F AND PUSH"}, {3500, 0, "TOO HIGH", "AGAIN", "PUSH THE CRATE TO THE CLIFF", "AND CLIMB"}};
 static const look_t HO_L[] = {{380, 1120, 42}, {1120, 1560, 41}, {1560, 1900, 56}, {1950, 2700, 41}, {3080, 3530, 50}, {3530, 3856, 42}};
 
+/* ---- the Listening Stones: the mountain does what he does. A plate for one; two plates and a lift for one; a way past; a chord */
+static const box_t LS_B[] = {{736, -38, 48, 168, B_STONE}, {1256, 106, 240, 120, B_STONE}, {1416, -158, 48, 168, B_STONE}, {1710, 162, 300, 6, B_DECK}, {2536, -38, 48, 168, B_STONE}, {3216, -38, 48, 168, B_STONE}};
+static const odef_t LS_O[] = {
+    {O_RING, 360, 0, 0, 0, 0, 0}, {O_PLATE, 540, 0, 0, 0, 0, 1}, {O_DOOR, 760, 226, 96, 0, 1, 0},
+    {O_PLATE, 900, 0, 0, 0, 0, 2}, {O_RING, 1000, 0, 0, 0, 0, 0}, {O_PLATE, 1080, 0, 0, 0, 0, 4}, {O_LIFT, 1224, 224, 106, 58, 2, 0}, {O_DOOR, 1440, 106, 96, 0, 4, 0},
+    {O_RING, 1630, 0, 0, 0, 0, 0}, {O_PLATE, 1800, 0, 0, 0, 0, 8}, {O_TALL, 1960, 226, 2120, 34, 0, 0}, {O_DOOR, 2560, 226, 96, 0, 8, 0},
+    {O_RING, 2920, 0, 0, 0, 0, 0}, {O_TREE, 3000, 0, 0, 0, 0, 0}, {O_CHORD, 3090, 0, 11, 0, 0, 16}, {O_DOOR, 3240, 226, 96, 0, 16, 0}, {O_SPOOK, 3420, 0, 0, 0, 0, 0}};
+static const int16_t LS_S[] = {60, 840, 1570, 2640, 3300};
+static const tip_t LS_T[] = {
+    {0, 0, "THE STONES LISTEN", "THEN THEY REPEAT", "GRAB IN THE RING, STAND ON THE", "PLATE, WAIT. THEN WALK THROUGH"}, {800, 0, "ONE ECHO, TWO JOBS", "EIGHT SECONDS", "RECORD: LEFT PLATE, WAIT, RIGHT", "PLATE. THEN RIDE THE LIFT"},
+    {1500, 0, "IT GOES TO A SOUND", "WHOSE?", "RECORD A HUM ON THE PLATE. WAIT", "ON THE DECK TILL IT IS UNDER YOU"}, {2580, 16, "THREE NOTES, ONE BREATH", "WHO ELSE CAN SING?", "RECORD F, HELD. HUM D IN THE", "TREE. THEN HUM A AT THE STONE"}, {3250, 0, "THE WAY IS OPEN", "GO EAST", "WALK ON", "EAST"}};
+static const look_t LS_L[] = {{280, 800, 46}, {840, 1500, 41}, {1560, 2620, 40}, {2820, 3280, 46}, {3300, 3648, 46}};
+
 /* ---- the Canopy: vines, flowers, a long song, and the first Voice */
 static const odef_t CA_O[] = {{O_CARVE, 720, 0, 2, 0, 0, 0}, {O_ECHO, 1390, 0, 2, 0, 0, 1}, {O_LIFT, 1500, 224, 131, 56, 0x8001, 0}, {O_CARVE, 1700, 0, 3, 0, 0, 0}};
 static const poddef_t CA_P[] = {{934, 168, 0, 40}, {1166, 206, 3, 60}};
@@ -129,7 +142,7 @@ static const tip_t SH_T[] = {{0, 0, "IT IS VERY QUIET", "", "WALK ON", "EAST"}};
 static const look_t SH_L[] = {{0, 2000, 64}};
 
 #define ARR(a) a, sizeof a / sizeof a[0]
-static const room_t ROOMS[9] = {
+static const room_t ROOMS[10] = {
     {"THE REED BEDS", "012]----abefab++++[01B2A30]----efb++++++++[012Cd01", 1, 0, 246, 0, ARR(RB_B2), ARR(RB_O), 0, 0, 0, 0, ARR(RB_S), ARR(RB_T), ARR(RB_L)},
     {"THE OLD MILL", "0123AB01C2D310B2A3C0121D201B0A2C3D102", 1, 0, 0, 0, ARR(MI_B), ARR(MI_O), 0, 0, 0, 0, ARR(MI_S), ARR(MI_T), ARR(MI_L)},
     {"THE HOLLOW", "012A3B0C1D20]   [0B13A2D0C1++++[0121A0] [0B++++[0120", 2, 1, 0, 0, ARR(HO_B), ARR(HO_O), ARR(HO_P), 0, 0, ARR(HO_S), ARR(HO_T), ARR(HO_L)},
@@ -138,7 +151,8 @@ static const room_t ROOMS[9] = {
     {"THE LAKE BELOW", "012]----abefab++++++++[01A]----------abefabefab++++++[0B12D01", 4, 3, 246, 0, ARR(LK_B), ARR(LK_O), 0, 0, 0, 0, ARR(LK_S), ARR(LK_T), ARR(LK_L)},
     {"THE HALL OF MIRRORS", "0123AB0123]------abefabefabef++++++[0A1B2C3D012A0B3C1D201", 4, 3, 246, 0, ARR(HM_B), ARR(HM_O), 0, 0, 0, 0, ARR(HM_S), ARR(HM_T), ARR(HM_L)},
     {"THE WORKSHOP", "0123]------abefabef++++++[012A]------abefab+++++[0A1B20+++++++++++[012B0", 4, 3, 254, 2856, ARR(WS_B), ARR(WS_O), 0, 0, 0, 0, ARR(WS_S), ARR(WS_T), ARR(WS_L)},
-    {"THE SHORE", "0123A0B12C3D0123", 1, 0, 0, 0, 0, 0, ARR(SH_O), 0, 0, 0, 0, ARR(SH_S), ARR(SH_T), ARR(SH_L)}};
+    {"THE SHORE", "0123A0B12C3D0123", 1, 0, 0, 0, 0, 0, ARR(SH_O), 0, 0, 0, 0, ARR(SH_S), ARR(SH_T), ARR(SH_L)},
+    {"THE LISTENING STONES", "012A3B0C1D20B3A1C02D13A0B2C1D3012A0B12", 2, 1, 0, 0, ARR(LS_B), ARR(LS_O), 0, 0, 0, 0, ARR(LS_S), ARR(LS_T), ARR(LS_L)}};
 #define ROOM (&ROOMS[place - 3])
 
 static struct { uint8_t s, flip; int16_t y; } pc_[48];

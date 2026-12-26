@@ -1,5 +1,5 @@
 # UNDERHUM: the Hall of Mirrors
-expect goto9 1
+expect goto10 1
 wait 300
 expect place 9
 # the first beam

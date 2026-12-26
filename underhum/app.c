@@ -81,10 +81,10 @@ static struct { uint32_t magic; uint8_t reached, last, found, move; } set;      
 enum { MOVE_TWIST, MOVE_TURN, MOVE_KEYS, NMOVE };
 static struct { int on, was; } menu;     /* the settings: open; what they opened over */
 
-#define NPLACE 12
+#define NPLACE 13
 /* the way he goes. 0 the village, 1 the Green, 2 the Steps; from 3 the rooms made of pieces */
-static const uint8_t PATH[NPLACE] = {0, 3, 4, 1, 5, 6, 7, 2, 8, 9, 10, 11};
-static const struct { const char *chapter, *name; } TITLES[NPLACE] = {{"1.1", "THE STILL VILLAGE"}, {"1.2", "THE REED BEDS"}, {"1.3", "THE OLD MILL"}, {"2.1", "THE GREEN"}, {"2.2", "THE HOLLOW"}, {"2.3", "THE CANOPY"}, {"3.1", "THE SUNKEN COURT"}, {"3.2", "THE DROWNED STEPS"}, {"4.1", "THE LAKE BELOW"}, {"4.2", "THE HALL OF MIRRORS"}, {"4.3", "THE WORKSHOP"}, {"4.4", "THE SHORE"}};
+static const uint8_t PATH[NPLACE] = {0, 3, 4, 1, 5, 12, 6, 7, 2, 8, 9, 10, 11};
+static const struct { const char *chapter, *name; } TITLES[NPLACE] = {{"1.1", "THE STILL VILLAGE"}, {"1.2", "THE REED BEDS"}, {"1.3", "THE OLD MILL"}, {"2.1", "THE GREEN"}, {"2.2", "THE HOLLOW"}, {"2.3", "THE LISTENING STONES"}, {"2.4", "THE CANOPY"}, {"3.1", "THE SUNKEN COURT"}, {"3.2", "THE DROWNED STEPS"}, {"4.1", "THE LAKE BELOW"}, {"4.2", "THE HALL OF MIRRORS"}, {"4.3", "THE WORKSHOP"}, {"4.4", "THE SHORE"}};
 static float eye_t;                      /* the Shore: since he stopped to look */
 static int path_at(void) { for (int i = 0; i < NPLACE; i++) if (PATH[i] == place) return i; return 0; }
 enum { ST_TITLE, ST_PLAY, ST_PAUSE };
@@ -330,7 +330,7 @@ static void room_play(float dt)
     if (N.st == N_AIR && N.y > (RIVER_Y < 900.0f ? 900.0f : kill_y) && g.gone <= 0.0f) { g.gone = 0.01f; N.st = N_GONE; snd(SND_NOISE, 900.0f, 0.25f, 300.0f, -700.0f); }
     river_step(dt);
     if (place == 3) T.dark += ((N.st == N_SWIM && N.y > FLOAT_Y + 16.0f ? 0.8f : 0.0f) - T.dark) * fm_minf(1.0f, dt * 2.0f);
-    if (place >= 8) {
+    if (place >= 8 && place < 12) {
         static float air;
         int roof = N.st == N_SWIM && N.y > FLOAT_Y + 8.0f && thing_block(N.x, N.y - 130.0f, N.y - 28.0f, 0, -1);
         T.dark += ((roof ? 0.92f : N.st == N_SWIM && N.y > FLOAT_Y + 16.0f ? 0.3f : 0.0f) - T.dark) * fm_minf(1.0f, dt * 2.4f);
@@ -350,7 +350,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 16"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 17"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -435,6 +435,7 @@ static void play(float dt, uint32_t hit)
     if (!g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 34.0f && (g.keys & K_GRAB) && N.st == N_GROUND) { mv = 0; g.go = 0; }
     for (i = 0; i < 5; i++) if (g.keys >> HUMK[i] & 1u) note = HUMK[i];
     if (g.gone > 0.0f) { mv = 0; jump = 0; note = -1; }
+    if (spook.t >= 0.0f && spook.t < 4.4f) { mv = 0; jump = 0; note = -1; g.go = 0; }      /* he stands and stares */
     if (N.st == N_SWIM && N.y > FLOAT_Y + 6.0f) note = -1;                  /* no humming under water */
     N.humming = note >= 0;
     hum_note = note;
@@ -475,7 +476,7 @@ static void play(float dt, uint32_t hit)
     } else g.hum_t = fm_maxf(0.0f, g.hum_t - dt * 3.0f);
     for (i = 0; i < npods; i++) {
         float d = fm_fabsf(N.x - pods[i].x);
-        int by_tree = 0;
+        int by_tree = ec.on && ec.hum >= 0 && fm_fabsf(ec.x - pods[i].x) < 190.0f && (pods[i].note > 4 || pods[i].note == ec.hum);
         for (int k = 0; k < nod; k++) if (od_[k].t == O_TREE && ob[k].t > 0.0f && (int)ob[k].hx == pods[i].note && fm_fabsf(ob[k].x - pods[i].x) < 260.0f) by_tree = 1;       /* a tree that keeps its note will do */
         if (by_tree || (N.humming && d < 190.0f && g.hum_t > 0.12f && (pods[i].note > 4 || HUMK[pods[i].note] == note)))  {
             if (pods[i].hold <= 0.0f && pods[i].open < 0.5f) { snd(SND_SINE, i ? 698.5f : 587.3f, 0.10f, 420.0f, 0.0f); snd(SND_SINE, i ? 1046.5f : 880.0f, 0.06f, 520.0f, 0.0f); }
@@ -667,7 +668,7 @@ static void many(const put_t *p, int n, int layer)
 /* one of the Tall Ones: a hundred and more pixels of leg, and one pale light */
 static void tall_one(float x, float y, float ph, float k, int look, float d)
 {
-    int jungle = place == 1 || place == 5 || place == 6;
+    int jungle = place == 1 || place == 5 || place == 6 || place == 12;
     uint16_t c = c565(cmix(jungle ? (col_t){6, 20, 30} : (col_t){8, 8, 26}, jungle ? (col_t){34, 96, 80} : (col_t){56, 58, 92}, k)), e = c565(cmix(jungle ? (col_t){24, 60, 66} : (col_t){40, 42, 74}, jungle ? (col_t){60, 126, 100} : (col_t){86, 88, 124}, k));
     float bob = fm_sinf(ph * 12.566f) * 1.5f, hy = y - 74.0f + bob;
     for (int i = 0; i < 3; i++) {
@@ -1263,7 +1264,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 16", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 17", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1333,7 +1334,7 @@ void app_frame(void)
             mx_under = 0.0f; mx_hum = 0.0f;
             mx_water = fm_minf(1.0f, w); mx_music = g.st == ST_TITLE ? 0.9f : 0.75f; mx_warm = g.ribbon; mx_leaves = 0.6f;
             if (place >= 3) { mx_water = RIVER_Y < 900.0f ? 0.5f : 0.05f; mx_music = 0.75f; mx_leaves = ROOM->theme ? 0.55f : 0.25f; mx_under = g.st != ST_TITLE && N.st == N_SWIM && N.y > FLOAT_Y + 8.0f ? 1.0f : 0.0f; }
-            if (place >= 8) { mx_leaves = 0.0f; mx_water = 0.35f + 0.5f * T.shake; mx_music = 0.9f; }
+            if (place >= 8 && place < 12) { mx_leaves = 0.0f; mx_water = 0.35f + 0.5f * T.shake; mx_music = 0.9f; }
             if (place == 11) { mx_water = 0.12f; mx_music = 0.0f; mx_hum = 0.0f; }
             if (place == 2) { mx_water = 0.55f + 0.35f * T.shake; mx_music = 0.8f; mx_leaves = 0.3f; mx_under = g.st != ST_TITLE && N.st == N_SWIM && N.y > FLOAT_Y + 8.0f ? 1.0f : 0.0f; }
             if (!place) {                /* the hum, and then nothing but the river */
@@ -1405,6 +1406,9 @@ int app_expect(const char *what, int *got)
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
     if (!strncmp(what, "ox", 2)) { *got = (int)ob[atoi(what + 2)].x; return 1; }
+    if (!strncmp(what, "et", 2)) { ec.t = (float)atoi(what + 2) * 0.1f; ec.pop = 0; *got = ec.mode == 2; return 1; }
+    if (!strcmp(what, "ecx")) { *got = ec.on ? (int)ec.x + (ec.hum + 1) * 10000 : -1; return 1; }
+    if (!strncmp(what, "em", 2)) { *got = ec.mode == atoi(what + 2); return 1; }
     if (!strncmp(what, "has", 3)) { uint32_t m = (uint32_t)atoi(what + 3); *got = (sig_ & m) == m; return 1; }
     if (!strncmp(what, "past", 4)) { *got = N.x > (float)atoi(what + 4); return 1; }
 #endif

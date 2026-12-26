@@ -187,4 +187,4 @@ static void river_step(float dt)          /* bubbles, and the boat on the water 
     ferry.y = RIVER_Y - 6.0f + 0.9f * fm_sinf(draw_t * 1.3f) + (N.on_boat ? 1.5f : 0.0f);
     if (ferry.tied) ferry.x = 905.0f + 3.0f * fm_sinf(draw_t * 0.4f);
 }
-static int V_shell_held(void) { return place != 1 && place != 5 && place != 6 && V.shell; }
+static int V_shell_held(void) { return place != 1 && place != 5 && place != 6 && place != 12 && V.shell; }
