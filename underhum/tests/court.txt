@@ -166,4 +166,4 @@ shot co12.png
 key 4 down 100
 wait 8000
 key 4 up
-expect place 2
+expect place 13

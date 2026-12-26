@@ -27,6 +27,7 @@ static float voice_x = 2170.0f, voice_g = 126.0f;                            /* 
 #define K_RUN (1u << 1 | 1u << 3 | 1u << 5)
 #define K_GRAB (1u << 24)
 #define K_CLOSE (1u << 25)                /* the black key between them: a closer look */
+#define K_ABIL (1u << 22)                 /* the black key by duck: what he can do here */
 #define K_JUMP (1u << 26)
 #define K_HUM (1u << 9 | 1u << 12 | 1u << 14 | 1u << 16 | 1u << 19)
 #include "nilo.h"
@@ -81,10 +82,10 @@ static struct { uint32_t magic; uint8_t reached, last, found, move; } set;      
 enum { MOVE_TWIST, MOVE_TURN, MOVE_KEYS, NMOVE };
 static struct { int on, was; } menu;     /* the settings: open; what they opened over */
 
-#define NPLACE 13
+#define NPLACE 14
 /* the way he goes. 0 the village, 1 the Green, 2 the Steps; from 3 the rooms made of pieces */
-static const uint8_t PATH[NPLACE] = {0, 3, 4, 1, 5, 12, 6, 7, 2, 8, 9, 10, 11};
-static const struct { const char *chapter, *name; } TITLES[NPLACE] = {{"1.1", "THE STILL VILLAGE"}, {"1.2", "THE REED BEDS"}, {"1.3", "THE OLD MILL"}, {"2.1", "THE GREEN"}, {"2.2", "THE HOLLOW"}, {"2.3", "THE LISTENING STONES"}, {"2.4", "THE CANOPY"}, {"3.1", "THE SUNKEN COURT"}, {"3.2", "THE DROWNED STEPS"}, {"4.1", "THE LAKE BELOW"}, {"4.2", "THE HALL OF MIRRORS"}, {"4.3", "THE WORKSHOP"}, {"4.4", "THE SHORE"}};
+static const uint8_t PATH[NPLACE] = {0, 3, 4, 1, 5, 12, 6, 7, 13, 2, 8, 9, 10, 11};
+static const struct { const char *chapter, *name; } TITLES[NPLACE] = {{"1.1", "THE STILL VILLAGE"}, {"1.2", "THE REED BEDS"}, {"1.3", "THE OLD MILL"}, {"2.1", "THE GREEN"}, {"2.2", "THE HOLLOW"}, {"2.3", "THE LISTENING STONES"}, {"2.4", "THE CANOPY"}, {"3.1", "THE SUNKEN COURT"}, {"3.2", "THE HELD BREATH"}, {"3.3", "THE DROWNED STEPS"}, {"4.1", "THE LAKE BELOW"}, {"4.2", "THE HALL OF MIRRORS"}, {"4.3", "THE WORKSHOP"}, {"4.4", "THE SHORE"}};
 static float eye_t;                      /* the Shore: since he stopped to look */
 static int path_at(void) { for (int i = 0; i < NPLACE; i++) if (PATH[i] == place) return i; return 0; }
 enum { ST_TITLE, ST_PLAY, ST_PAUSE };
@@ -143,6 +144,8 @@ static void poll(void)                   /* the panel, more than once a frame: a
 }
 void app_input_only(void) { poll(); }
 
+static int dog_off;                      /* he is drawn again, over the stillness: it is not */
+#include "dog.h"
 static const odef_t GR_O[] = {{O_ECHO, 2120, 126, 0, 0, 0, 1}, {O_DOOR, 2244, 129, 96, 0, 1, 0}};         /* the Green's last: a stone that sings three notes */
 static const box_t GR_B[] = {{2220, -63, 48, 96, B_STONE}};
 static void go_to(int where)             /* a place: its ground, its colours, its things */
@@ -189,6 +192,7 @@ static void begin(void)
     on_rope = was_rope = -1; for (int k = 0; k < 4; k++) ropes[k].a = ropes[k].w = ropes[k].tail = ropes[k].tw = 0.0f;
     g.go = g.twist = g.clicks = g.spent = g.hop = g.with = 0; g.sx = 52.0f; g.voice = 0; g.wedge = g.ribbon = g.done_t = 0.0f; g.fade = 1.0f; g.gone = 0.0f; g.spoken_hint = 0; g.told = 0; g.to_next = 0; g.shot = 0.0f; cam_z = 0.78f; horn_on = 0;
     g.tall_x = 250.0f; g.tall_v = 5.0f; g.camx = 0.0f; g.camy = 60.0f;
+    dog_begin();
 }
 
 static void lift_wedge(void)
@@ -350,7 +354,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 18"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 19"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -458,7 +462,7 @@ static void play(float dt, uint32_t hit)
     }
     if (N.st == N_ROPE && was_st != N_ROPE) { g.with = 0; if (on_rope == 0 || was_st == N_GROUND) g.go = 0; else g.go = N.dir; }
     if (was_st == N_ROPE && N.st == N_AIR) { g.go = N.dir; g.hop = 1; }
-    ropes_step(dt);
+    ropes_step(still_t > 0.0f && on_rope < 0 ? 0.0f : dt);
     if (N.vx * (float)N.dir < 0.0f && N.st == N_GROUND && mv) N.vx *= 0.7f;
     /* footsteps */
     {
@@ -474,7 +478,7 @@ static void play(float dt, uint32_t hit)
         g.ringx = N.x; g.ringy = N.y - 26.0f;
         g.tall_stop = 2.5f;
     } else g.hum_t = fm_maxf(0.0f, g.hum_t - dt * 3.0f);
-    for (i = 0; i < npods; i++) {
+    for (i = 0; i < npods && still_t <= 0.0f; i++) {
         float d = fm_fabsf(N.x - pods[i].x);
         int by_tree = ec.on && ec.hum >= 0 && fm_fabsf(ec.x - pods[i].x) < 190.0f && (pods[i].note > 4 || pods[i].note == ec.hum);
         for (int k = 0; k < nod; k++) if (od_[k].t == O_TREE && ob[k].t > 0.0f && (int)ob[k].hx == pods[i].note && fm_fabsf(ob[k].x - pods[i].x) < 260.0f) by_tree = 1;       /* a tree that keeps its note will do */
@@ -490,6 +494,7 @@ static void play(float dt, uint32_t hit)
     if (au_sing >= 0) { static float w_; int i_ = au_sing, n_ = clen[i_]; w_ += dt; if (ob[i_].st == 3) au_sing = -1; else if (ob[i_].st == 2 && w_ > 0.35f) { w_ = 0.0f; hit |= 1u << HUMK[cseq[i_][(od_[i_].in & 1) ? n_ - 1 - ob[i_].on : ob[i_].on]]; } }
 #endif
     if (nod) things_step(dt, hit);
+    dog_step(dt);
     if (carved_new >= 0) {
         int n = 0;
         char b[24], *e;
@@ -803,6 +808,7 @@ static void him(float cx, float cy)      /* Nilo, his hum, and the lamp-shell he
             for (int k = 0; k < 26; k++) { float an = (float)k * 0.2417f + (float)i; ell(g.ringx - cx + r * fm_cosf(an), g.ringy - cy + r * fm_sinf(an), 0.9f, 0.9f, RGB(255, 236, 176), (uint32_t)(26.0f * a)); }
         }
     if (g.st != ST_TITLE) {
+        if (!dog_off) dog_draw(cx, cy);
         nilo_draw(cx, cy);
         if (V.shell && N.st != N_GONE && !(place == 2 && g.voice)) { /* it lights his way */
             float d = (float)N.dir, x = N.x + d * (N.pose[P_H0X] + 1.0f) - cx, y = N.y + N.pose[P_H0Y] - cy, k = N.st == N_SWIM && N.y > FLOAT_Y + 6.0f ? 1.0f : 0.55f;
@@ -1183,6 +1189,8 @@ static void room_scene(void)
     if (place == 11) for (i = 0; i < 3 && eye_t > 13.0f; i++) { static const int16_t TX[3] = {-124, -62, 152}; float q = fm_clampf(eye_t - 13.0f - 0.6f * (float)i, 0.0f, 5.0f), w = (float)TX[i] * (1.0f + (5.0f - q) * 0.34f); tall_one(N.x + w - cx, ground(N.x + w) - cy, w * 0.021f, 0.05f, q >= 5.0f ? 5 : 0, TX[i] < 0 ? 1.0f : -1.0f); }
     darkness(cx, cy);
     lake_lights(cx, cy);
+    if (still_t > 0.0f) { still_draw(); dog_off = 1; him(cx, cy); dog_off = 0; }
+    light_draw(cx, cy);
     pollen(cx, cy);
     if (th == 3) ROUND(LNEAR_, L_NEAR, 2300.0f); else if (th) ROUND(RNEAR_, L_NEAR, 2300.0f);
     breath(cx, cy);
@@ -1226,7 +1234,7 @@ static void scene(void)                  /* the band by0 .. by1, back to front *
         }
     things_draw(cx, cy);
     ropes_draw(cx, cy);
-    if (g.st != ST_TITLE) nilo_draw(cx, cy);
+    if (g.st != ST_TITLE) { dog_draw(cx, cy); nilo_draw(cx, cy); }
     hides_draw(cx, cy);
     MANY(FRONT_, L_PLAY);
     for (i = 0; i < 3; i++) {            /* the pools: everything drawn so far, upside down */
@@ -1264,7 +1272,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 18", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 19", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1275,7 +1283,7 @@ static void hud(void)
             uint32_t a = (uint32_t)(g.fade * 32.0f);
             for (int i = by0 * SCR; i < by1 * SCR; i++) cv_px[i] = mixs(cv_px[i], spread(RGB(0, 8, 10)), a);
         }
-        if (g.st == ST_PAUSE && !menu.on) { dim_rows(88, 156, 24, RGB(2, 22, 26)); mid(100, &FONT_M, "PAUSED", RGB(255, 246, 220)); mid(130, &FONT_XS, "GLO: HINT   SEL BUTTON: SETTINGS", RGB(170, 206, 200)); }
+        if (g.st == ST_PAUSE && !menu.on) { dim_rows(88, 156, 24, RGB(2, 22, 26)); mid(100, &FONT_M, "PAUSED", RGB(255, 246, 220)); mid(130, &FONT_XS, "GLO: HINT   SEL BUTTON: SETTINGS", RGB(170, 206, 200)); if (ab.known) mid(144, &FONT_XS, "BLACK KEY NEXT TO DUCK: ABILITY", RGB(170, 206, 200)); }
     }
     if (menu.on) {
         static const char *const W[NMOVE][3] = {{"KNOB: TWIST TO GO", "ONE TWIST AND HE WALKS, ONE MORE", "AND HE RUNS. TWIST BACK TO STOP"},
@@ -1345,6 +1353,7 @@ void app_frame(void)
             }
         }
     }
+    if (still_t > 0.0f) { mx_music = mx_leaves = mx_water = mx_hum = 0.0f; }
     us = 0;
     /* two bands: while one goes out to the screen the other is drawn. A band's memory is free again once the next one's
      * sending has begun, which itself waits for it (lcd_blit) */
@@ -1358,7 +1367,7 @@ void app_frame(void)
     }
     g.us_draw = g.us_draw ? g.us_draw + ((int32_t)(us - g.us_draw) >> 3) : us;
     plat_glow(1);
-    plat_leds((menu.on ? 1u << B_PLAY | 1u << B_SEL : g.st == ST_TITLE ? 1u << B_PLAY | 1u << B_SEL : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? (set.move == MOVE_KEYS ? K_LEFT | K_RIGHT : 0u) | 1u << 23 | K_JUMP | K_CLOSE | K_GRAB | K_HUM : 0u);
+    plat_leds((menu.on ? 1u << B_PLAY | 1u << B_SEL : g.st == ST_TITLE ? 1u << B_PLAY | 1u << B_SEL : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? (ab.light || ec.mode == 1 ? K_ABIL : 0u) | (set.move == MOVE_KEYS ? K_LEFT | K_RIGHT : 0u) | 1u << 23 | K_JUMP | K_CLOSE | K_GRAB | K_HUM : 0u);
     ann_tick(plat_ms());
     if (ann_on() && ann_where()) ann_say(g.st == ST_TITLE ? TITLES[g.start].name : g.spoken, 0, ANN_NOW);
 }
@@ -1405,9 +1414,12 @@ int app_expect(const char *what, int *got)
     if (!strncmp(what, "hush", 4)) { V.shell = V.still = V.seen = 1; V.since = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
+    if (!strncmp(what, "oh", 2)) { *got = (int)ob[atoi(what + 2)].y; return 1; }
     if (!strncmp(what, "ox", 2)) { *got = (int)ob[atoi(what + 2)].x; return 1; }
     if (!strncmp(what, "et", 2)) { ec.t = (float)atoi(what + 2) * 0.1f; ec.pop = 0; *got = ec.mode == 2; return 1; }
     if (!strcmp(what, "ecx")) { *got = ec.on ? (int)ec.x + (ec.hum + 1) * 10000 : -1; return 1; }
+    if (!strcmp(what, "dog")) { *got = dg.a < 0.5f ? -1 : (int)(fm_fabsf(N.x - dg.x) + fm_fabsf(N.y - dg.y)); return 1; }
+    if (!strcmp(what, "st0")) { *got = still_t <= 0.0f; return 1; }
     if (!strncmp(what, "em", 2)) { *got = ec.mode == atoi(what + 2); return 1; }
     if (!strncmp(what, "has", 3)) { uint32_t m = (uint32_t)atoi(what + 3); *got = (sig_ & m) == m; return 1; }
     if (!strncmp(what, "past", 4)) { *got = N.x > (float)atoi(what + 4); return 1; }

@@ -4,11 +4,9 @@ wait 300
 expect place 12
 # one plate, one door: his echo stands on it, once
 expect at360 1
-wait 300
-key 24 down 100
-wait 60
-key 24 up
-wait 100
+wait 400
+tapkey 22
+wait 200
 expect em1 1
 expect runX540 1
 wait 8300
@@ -28,10 +26,8 @@ expect em0 1
 # two jobs: the left plate, then the right one; he rides up while it does them
 expect at1000 1
 wait 300
-key 24 down 100
-wait 60
-key 24 up
-wait 50
+tapkey 22
+wait 200
 expect runX900 1
 wait 4600
 expect runX1080 1
@@ -54,12 +50,10 @@ wait 1500
 expect yX226 1
 # bait: it hums on the plate; he goes over their heads
 expect at1630 1
-expect tX10_1965 1
 wait 300
-key 24 down 100
-wait 60
-key 24 up
-wait 50
+expect tX10_1965 1
+tapkey 22
+wait 200
 expect runX1800 1
 wait 1500
 key 16 down 100
@@ -88,10 +82,8 @@ expect gone 0
 expect at2920 1
 expect toX2920 1
 wait 400
-key 24 down 100
-wait 60
-key 24 up
-wait 100
+tapkey 22
+wait 200
 key 12 down 100
 wait 8100
 key 12 up

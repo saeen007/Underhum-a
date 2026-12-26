@@ -359,7 +359,7 @@ add('LOTUS', lotus())
 
 # ------------------------------------------------------------------ so near the eye that they are only shapes
 def soft(A, s):
-    A.a = ndi.gaussian_filter(A.a, s); return A
+    A.a = ndi.gaussian_filter(A.a, s); A.sh = (np.round(ndi.gaussian_filter(A.sh, (.6, 1.2)) * 31 / 2) * 2 / 31).astype(np.float32); return A
 def near_leaves():
     A = Art(130, 118); r = random.Random(15)
     for a, L, W in ((-.2, 104, 17), (.35, 100, 18), (.85, 98, 17), (1.35, 92, 15)): bigleaf(A, 4, 4, a, L, W, .05, .5, split=6, bend=12)
@@ -371,7 +371,8 @@ def near_frond():
 add('NEARFROND', near_frond())
 def near_trunk():
     A = Art(58, 330); tube(A, [(28, 342), (28, 318), (24, 200), (32, 90), (28, 12), (28, -12)], 41, 41, BARK, .02, .32, 171, moss=.3)
-    r = random.Random(3); vine(A, 47, 0, 150, r, .1, .35); return soft(A, .7)
+    r = random.Random(3); vine(A, 47, 0, 150, r, .1, .35); A = soft(A, .7)
+    A.sh = (np.round(ndi.gaussian_filter(A.sh, (5.0, 3.4)) * 31 / 3) * 3 / 31).astype(np.float32); return A                # out of focus: broad strokes will do, and they pack small
 add('NEARTRUNK', near_trunk())
 
 # ================================================================== the ground

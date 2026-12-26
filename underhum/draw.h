@@ -116,10 +116,11 @@ static void stamp(int id, float xf, float yf, int layer, int flip, const sway_t 
 }
 
 /* a limb: from one round end to the other, the side to the light brighter */
+static int limb_a = 32;                  /* how solid limbs are, 0..32 */
 static int ghost;                        /* drawing the echo: 1 + how much of it there is, 0..31. All it is made of is light */
 static __attribute__((noinline)) void limb(float x0, float y0, float ra, float x1, float y1, float rb, uint16_t dark, uint16_t lit)
 {
-    uint32_t full = ghost ? (uint32_t)ghost - 1u : 32u;
+    uint32_t full = ghost ? (uint32_t)ghost - 1u : (uint32_t)limb_a;
     if (ghost) { dark = RGB(74, 150, 196); lit = RGB(220, 250, 255); }
     x0 = zx(x0); y0 = zy(y0); x1 = zx(x1); y1 = zy(y1); ra *= Z; rb *= Z;
     {

@@ -2,13 +2,14 @@
  * UNDERHUM: the things puzzles are made of, for any place: stone boxes and decks, crates, plates, levers, doors, lifts, listening
  * stones, hollow trees, hiding places, and the Tall Ones who walk between them. A place is a list of them (rooms.h).
  * They talk by sixteen signals: a plate, a lever or a stone sets bits; a door or a lift waits for bits. */
-enum { O_CRATE, O_PLATE, O_LEVER, O_DOOR, O_LIFT, O_ECHO, O_TREE, O_TALL, O_CARVE, O_WHEEL, O_HIDE, O_CHOIR, O_SUN, O_MIRROR, O_BULB, O_VENT, O_BENCH, O_MURAL, O_RING, O_CHORD, O_SPOOK };
+enum { O_CRATE, O_PLATE, O_LEVER, O_DOOR, O_LIFT, O_ECHO, O_TREE, O_TALL, O_CARVE, O_WHEEL, O_HIDE, O_CHOIR, O_SUN, O_MIRROR, O_BULB, O_VENT, O_BENCH, O_MURAL, O_RING, O_CHORD, O_SPOOK, O_BELL };
 enum { B_STONE, B_DECK };
 typedef struct { int16_t x, y, w, h; uint8_t kind; } box_t;                  /* h in pixels, 24 a course; a deck is only a floor */
 typedef struct { uint8_t t; int16_t x, y, a, b; uint16_t in, out; } odef_t;
 #define NOBJ 32
 static void choir_set(int i);
 static void ec_clear(void);
+static float still_t;                    /* the world holds its breath for this much longer */
 static float jelly_floor(int i, float x, float y, float g_);
 static void note(int n, float amp);
 static void jelly_at(int i, int j, float *x, float *y);
@@ -62,12 +63,11 @@ static float thing_floor(float x, float y, float g_, int skip)
     }
     return g_;
 }
+static float edge_off;                   /* where on it his hands are */
 static int edge_moved(float *ex, float *ey)                                  /* where the thing he hangs from has its edge now */
 {
-    float w;
     if (edge_ob >= nod) return 0;
-    w = od_[edge_ob].t == O_LIFT ? (float)od_[edge_ob].b * 0.5f : CR_W;
-    *ex = ob[edge_ob].x - (float)N.dir * (w - 1.0f); *ey = ob[edge_ob].y - (od_[edge_ob].t == O_LIFT ? 0.0f : CR_H);
+    *ex = ob[edge_ob].x + edge_off; *ey = ob[edge_ob].y - (od_[edge_ob].t == O_LIFT ? 0.0f : CR_H);
     return 1;
 }
 static int thing_edge(float xx, float *ex, float *ey)                        /* the edge of something at xx, for his hands */
@@ -79,10 +79,14 @@ static int thing_edge(float xx, float *ex, float *ey)                        /* 
         else if (od_[i - nbx].t == O_CRATE) { x0 = ob[i - nbx].x - CR_W; x1 = x0 + 2.0f * CR_W; y = ob[i - nbx].y - CR_H; }
         else if (od_[i - nbx].t == O_LIFT) { x0 = ob[i - nbx].x - (float)od_[i - nbx].b * 0.5f; x1 = x0 + (float)od_[i - nbx].b; y = ob[i - nbx].y; }
         else continue;
-        if (xx < x0 || xx > x1 || (N.dir > 0 ? N.x > x0 + 12.0f : N.x < x1 - 12.0f) || y > N.y - 14.0f) continue;
+        if (xx < x0 || xx > x1 || y > N.y - 14.0f || N.y - 40.0f > y + 3.0f || N.y - 40.0f < y - 9.0f) continue;      /* (only what his hands are at: a high wall must not hide the lift beside it) */
         *ex = N.dir > 0 ? x0 + 1.0f : x1 - 1.0f; *ey = y;
+        if (N.dir > 0 ? N.x > x0 + 12.0f : N.x < x1 - 12.0f) {               /* already under it. A lift has a gap in its boards for that; a crate or a wall has not */
+            if (i < nbx || od_[i - nbx].t != O_LIFT) continue;
+            *ex = fm_clampf(N.x + 6.0f * (float)N.dir, x0 + 9.0f, x1 - 9.0f);
+        }
         if (thing_block(*ex + (float)N.dir * 8.0f, y - 30.0f, y - 2.0f, 1, -1)) continue;
-        edge_ob = i - nbx;
+        edge_ob = i - nbx; if (edge_ob >= 0) edge_off = *ex - ob[edge_ob].x;
         return 1;
     }
     return 0;
@@ -99,6 +103,7 @@ static float crate_floor(int i, float x, float y)
 }
 static int crate_go(int i, float d)      /* along, if there is room */
 {
+    if (still_t > 0.0f) return 0;
     float nx = ob[i].x + d, e = nx + (d > 0.0f ? CR_W : -CR_W);
     if (nx < 30.0f || nx > world_w - 40.0f || ground(e) < ob[i].y - (ob[i].y > RIVER_Y + 4.0f && ob[i].y < RIVER_Y + 24.0f ? 18.0f : 6.0f) || thing_block(e, ob[i].y - CR_H + 1.0f, ob[i].y - 3.0f, 1, i)) return 0;
     ob[i].x = nx; return 1;
@@ -174,6 +179,8 @@ static void things_step(float dt, uint32_t hit)
     uint32_t s = 0;
     static float squeak;
     squeak += dt;
+    ability_step(dt, hit);
+    if (still_step(dt)) return;
     echo_step(dt, hit); rays_step();
     for (i = 0; i < nod; i++) {
         const odef_t *o = &od_[i];
@@ -352,6 +359,7 @@ static void things_draw(float cx, float cy)                                  /* 
             }
             if (ob[i].k > 0.02f) glow(x, y - 34.0f, 30.0f + 40.0f * ob[i].k, RGB(255, 226, 150), 0.7f * ob[i].k);
         } else if (od_[i].t == O_RING) { ring_draw(i, x, y);
+        } else if (od_[i].t == O_BELL) { bell_draw(i, x, y);
         } else if (od_[i].t == O_MURAL) mural(x, y - 50.0f, od_[i].a, ob[i].k);
         else if (od_[i].t == O_BENCH) bench_draw(x, y);
         else if (od_[i].t == O_VENT) stamp(S_TUBES, x - 22.0f, y - 48.0f, L_PLAY, 0, 0);

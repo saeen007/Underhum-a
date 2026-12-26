@@ -54,16 +54,13 @@ expect past2575 0
 expect at360 1
 expect toX360 1
 wait 300
-key 24 down 100
-wait 60
-key 24 up
-wait 100
+expect em0 1
+tapkey 22
+wait 200
 expect em1 1
 wait 1500
-key 24 down 100
-wait 60
-key 24 up
-wait 100
+tapkey 22
+wait 200
 expect em2 1
 wait 1000
 expect em2 1
@@ -73,10 +70,8 @@ expect em0 1
 expect at2920 1
 expect toX2920 1
 wait 300
-key 24 down 100
-wait 60
-key 24 up
-wait 100
+tapkey 22
+wait 200
 key 12 down 100
 wait 8200
 key 12 up

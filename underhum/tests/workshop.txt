@@ -1,5 +1,5 @@
 # UNDERHUM: the Workshop, and the Shore
-expect goto11 1
+expect goto12 1
 wait 300
 expect place 10
 expect at300 1

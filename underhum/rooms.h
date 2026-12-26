@@ -70,8 +70,8 @@ static const odef_t LS_O[] = {
     {O_RING, 2920, 0, 0, 0, 0, 0}, {O_TREE, 3000, 0, 0, 0, 0, 0}, {O_CHORD, 3090, 0, 11, 0, 0, 16}, {O_DOOR, 3240, 226, 96, 0, 16, 0}, {O_SPOOK, 3420, 0, 0, 0, 0, 0}};
 static const int16_t LS_S[] = {60, 840, 1570, 2640, 3300};
 static const tip_t LS_T[] = {
-    {0, 0, "THE STONES LISTEN", "THEN THEY REPEAT IT, ONCE", "GRAB IN THE RING, STAND ON THE", "PLATE. THEN GO TO THE DOOR"}, {800, 0, "ONE ECHO, TWO JOBS", "EIGHT SECONDS", "SHOW IT: LEFT PLATE, WAIT, RIGHT", "PLATE. THEN QUICK, THE LIFT"},
-    {1500, 0, "IT GOES TO A SOUND", "WHOSE?", "SHOW IT A HUM ON THE PLATE, THEN", "UP. IT PASSES UNDER YOU: RUN"}, {2580, 16, "THREE NOTES, ONE BREATH", "WHO ELSE CAN SING?", "HOLD F IN THE RING. QUICK: HUM D", "IN THE TREE, THEN A AT THE STONE"}, {3250, 0, "THE WAY IS OPEN", "GO EAST", "WALK ON", "EAST"}};
+    {0, 0, "THE STONES LISTEN", "THEN THEY REPEAT IT, ONCE", "IN THE STONES: ABILITY KEY. STAND", "ON THE PLATE. THEN TO THE DOOR"}, {800, 0, "ONE ECHO, TWO JOBS", "EIGHT SECONDS", "SHOW IT: LEFT PLATE, WAIT, RIGHT", "PLATE. THEN QUICK, THE LIFT"},
+    {1500, 0, "IT GOES TO A SOUND", "WHOSE?", "SHOW IT A HUM ON THE PLATE, THEN", "UP. IT PASSES UNDER YOU: RUN"}, {2580, 16, "THREE NOTES, ONE BREATH", "WHO ELSE CAN SING?", "SHOW IT F, HELD. QUICK: HUM D IN", "THE TREE, THEN A AT THE STONE"}, {3250, 0, "THE WAY IS OPEN", "GO EAST", "WALK ON", "EAST"}};
 static const look_t LS_L[] = {{280, 800, 46}, {840, 1500, 41}, {1560, 2620, 40}, {2820, 3280, 46}, {3300, 3648, 46}};
 
 /* ---- the Canopy: vines, flowers, a long song, and the first Voice */
@@ -97,6 +97,19 @@ static const tip_t CO_T[] = {
     {0, 1, "WATER LIFTS WHAT FLOATS", "THE WHEEL MOVES THE WATER", "RAISE IT, SWIM THE CRATE TO", "THE WALL. LEVER BEYOND, BELOW"}, {1280, 2, "ITS SONG CALLS THE TALL ONE", "KEEP IT BUSY ELSEWHERE", "HUM IN THE TREE, THEN SING", "D, A, F, C TO THE STONE"},
     {1900, 12, "TWO PLATES AGAIN", "ONE CRATE IS ON THE LEDGE", "CRATE ON THE LEFT PLATE, UP BY", "DECK AND LIFT, PUSH IT OFF"}, {2630, 32, "WATER CARRIES IT OVER,", "BUT NOT DOWN", "RAISE IT, CRATE OVER THE WALL,", "LOWER IT, CRATE ON THE PLATE"}, {3560, 32, "A LEVER, IN THE DRY", "THE WATER LETS YOU OUT", "PULL IT, THEN BACK TO THE", "WHEEL. SWIM TO THE FAR BANK"}, {4000, 0, "THE TEMPLE IS CLOSE", "", "WALK ON", "EAST"}};
 static const look_t CO_L[] = {{160, 1160, 42}, {1290, 1880, 42}, {1920, 2640, 41}, {2880, 3900, 41}};
+
+/* ---- the Held Breath: everything stops, except him. Past a Tall One; a lift caught half way; a weight caught in passing; and both his abilities */
+static const box_t HB_B[] = {{1672, 106, 240, 120, B_STONE}, {2556, -38, 48, 168, B_STONE}, {3436, -38, 48, 168, B_STONE}};
+static const odef_t HB_O[] = {
+    {O_BELL, 430, 0, 0, 0, 0, 0}, {O_TALL, 600, 226, 860, 40, 0, 0},
+    {O_BELL, 1300, 0, 0, 0, 0, 0}, {O_PLATE, 1300, 0, 0, 0, 0, 1}, {O_LIFT, 1640, 224, 106, 58, 1, 0},
+    {O_BELL, 2140, 0, 0, 0, 0, 0}, {O_TALL, 2300, 226, 2460, 24, 0, 0}, {O_PLATE, 2380, 0, 0, 0, 0, 2}, {O_DOOR, 2580, 226, 96, 0, 2, 0},
+    {O_RING, 2790, 0, 0, 0, 0, 0}, {O_PLATE, 2900, 0, 0, 0, 0, 4}, {O_BELL, 3150, 0, 0, 0, 0, 0}, {O_PLATE, 3150, 0, 0, 0, 0, 8}, {O_DOOR, 3460, 226, 96, 0, 12, 0}};
+static const int16_t HB_S[] = {60, 1080, 1990, 2680, 3560};
+static const tip_t HB_T[] = {
+    {0, 0, "THE BELL STOPS EVERYTHING", "BUT NOT YOU", "RING IT WHEN SOMEBODY IS CLOSE,", "AND RUN PAST"}, {1080, 0, "THE LIFT IS TOO QUICK", "OR TOO HIGH", "RING WHEN THE LIFT IS HALF WAY.", "RUN, CLIMB ON, AND UP"},
+    {1960, 0, "SOMEBODY OPENS THE DOOR", "NOW AND THEN", "RING WHILE IT STANDS ON", "THE PLATE. RUN THROUGH"}, {2620, 0, "TWO PLATES, FAR FROM THE DOOR", "YOU KNOW TWO THINGS NOW", "ECHO ON THE LEFT PLATE. YOU ON", "THE RIGHT ONE: RING, AND RUN"}, {3470, 0, "THE WAY IS OPEN", "GO EAST", "WALK ON", "EAST"}};
+static const look_t HB_L[] = {{240, 1060, 41}, {1120, 1960, 41}, {2020, 2640, 41}, {2740, 3500, 40}};
 
 /* ---- the Lake Below: a choir that answers him, a stair of singers, a way through the dark from breath to breath */
 static const box_t LK_B[] = {{1560, 106, 624, 192, B_STONE}, {2816, -38, 48, 168, B_STONE}};
@@ -142,7 +155,7 @@ static const tip_t SH_T[] = {{0, 0, "IT IS VERY QUIET", "", "WALK ON", "EAST"}};
 static const look_t SH_L[] = {{0, 2000, 64}};
 
 #define ARR(a) a, sizeof a / sizeof a[0]
-static const room_t ROOMS[10] = {
+static const room_t ROOMS[11] = {
     {"THE REED BEDS", "012]----abefab++++[01B2A30]----efb++++++++[012Cd01", 1, 0, 246, 0, ARR(RB_B2), ARR(RB_O), 0, 0, 0, 0, ARR(RB_S), ARR(RB_T), ARR(RB_L)},
     {"THE OLD MILL", "0123AB01C2D310B2A3C0121D201B0A2C3D102", 1, 0, 0, 0, ARR(MI_B), ARR(MI_O), 0, 0, 0, 0, ARR(MI_S), ARR(MI_T), ARR(MI_L)},
     {"THE HOLLOW", "012A3B0C1D20]   [0B13A2D0C1++++[0121A0] [0B++++[0120", 2, 1, 0, 0, ARR(HO_B), ARR(HO_O), ARR(HO_P), 0, 0, ARR(HO_S), ARR(HO_T), ARR(HO_L)},
@@ -152,7 +165,8 @@ static const room_t ROOMS[10] = {
     {"THE HALL OF MIRRORS", "0123AB0123]------abefabefabef++++++[0A1B2C3D012A0B3C1D201", 4, 3, 246, 0, ARR(HM_B), ARR(HM_O), 0, 0, 0, 0, ARR(HM_S), ARR(HM_T), ARR(HM_L)},
     {"THE WORKSHOP", "0123]------abefabef++++++[012A]------abefab+++++[0A1B20+++++++++++[012B0", 4, 3, 254, 2856, ARR(WS_B), ARR(WS_O), 0, 0, 0, 0, ARR(WS_S), ARR(WS_T), ARR(WS_L)},
     {"THE SHORE", "0123A0B12C3D0123", 1, 0, 0, 0, 0, 0, ARR(SH_O), 0, 0, 0, 0, ARR(SH_S), ARR(SH_T), ARR(SH_L)},
-    {"THE LISTENING STONES", "012A3B0C1D20B3A1C02D13A0B2C1D3012A0B12", 2, 1, 0, 0, ARR(LS_B), ARR(LS_O), 0, 0, 0, 0, ARR(LS_S), ARR(LS_T), ARR(LS_L)}};
+    {"THE LISTENING STONES", "012A3B0C1D20B3A1C02D13A0B2C1D3012A0B12", 2, 1, 0, 0, ARR(LS_B), ARR(LS_O), 0, 0, 0, 0, ARR(LS_S), ARR(LS_T), ARR(LS_L)},
+    {"THE HELD BREATH", "012A3B0C1D20B3A1C02D13A0B2C1D3012A0B1230", 3, 2, 0, 0, ARR(HB_B), ARR(HB_O), 0, 0, 0, 0, ARR(HB_S), ARR(HB_T), ARR(HB_L)}};
 #define ROOM (&ROOMS[place - 3])
 
 static struct { uint8_t s, flip; int16_t y; } pc_[48];

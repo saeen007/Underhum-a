@@ -73,7 +73,7 @@ expect runX3400 1
 wait 5000
 expect past3300 0
 # the Workshop at low water: out by the west deck, and up on the cage
-expect goto11 1
+expect goto12 1
 wait 300
 expect place 10
 expect at1690 1

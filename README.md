@@ -2,7 +2,7 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 12**: four chapters in twelve places, up to the turn of the story. SELECT on the title page chooses where to start.
+This is **test 19**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
 
 | | Place | What is there |
 |---|---|---|
@@ -11,13 +11,17 @@ This is **test 12**: four chapters in twelve places, up to the turn of the story
 | 1.3 | The Old Mill | Plates, lifts and crates, and somebody tall on the ground floor |
 | 2.1 | The Green | Climb, crawl, push a log, hum to the flowers, swing, and answer a stone that sings |
 | 2.2 | The Hollow | A tree that keeps a sound, flowers that each know one note |
-| 2.3 | The Canopy | Vines over nothing, a longer song, and the first Voice |
+| 2.3 | The Listening Stones | Nilo learns the echo: the mountain repeats what he does, once |
+| 2.4 | The Canopy | Vines over nothing, a longer song, and the first Voice |
 | 3.1 | The Sunken Court | Water that lifts what floats, a song that calls the wrong listener |
-| 3.2 | The Drowned Steps | Two wheels, fish that follow the lamp, three bells, and the second Voice |
+| 3.2 | The Held Breath | Nilo learns the stillness: for five seconds nothing moves but him |
+| 3.3 | The Drowned Steps | Two wheels, fish that follow the lamp, three bells, and the second Voice |
 | 4.1 | The Lake Below | A choir of jellyfish that sings for him to answer, longer each time, and a dark tunnel from breath to breath |
 | 4.2 | The Hall of Mirrors | Polished shells that turn a sunbeam, over and under water, and a choir in a mirror |
 | 4.3 | The Workshop | The great wall, a bench he knows, the third Voice, and the lake coming in |
 | 4.4 | The Shore | Only to see |
+
+A small dog goes with him. It is no part of any puzzle, but it hears the Tall Ones first.
 
 The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives the answer. Eight carvings are hidden along the way; together they tell the other half of the story.
 
@@ -32,6 +36,7 @@ The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives th
 | Second highest white key | Hold to push, pull or take hold. On a vine: climb up |
 | Third highest white key | Hold to duck and crawl. On a vine: slide down. In the river: dive |
 | SELECT on a vine | Swing: a twist with each swing, back and forth, then jump |
+| The black key left of duck | Ability: in a ring of stones the echo, under an old bell the stillness. The light at his shoulder shows that it works here |
 | D, F, G, A, C in the middle | Hum |
 | K2, K1 | Look along, look up and down |
 | K3 | Closer or wider. The camera also zooms by itself: close for people and big moments, wide for puzzles and views |
