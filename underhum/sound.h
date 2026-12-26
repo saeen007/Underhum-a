@@ -151,7 +151,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         for (k = 0; k < NV; k++) {
             voice_t *v = &vo_[k];
             if (v->amp < 0.0004f) continue;
-            v->ph += v->inc; v->inc += (uint32_t)v->slide;
+            v->ph += v->inc;
+            if (v->slide < 0 && v->inc < 5000000u + (uint32_t)-v->slide) v->slide = 0;   /* a falling sound stops at 50 Hz: past nothing it would come round as a shriek */
+            v->inc += (uint32_t)v->slide;
             if (v->kind == SND_NOISE) { v->lp += (x - v->lp) * (float)(v->inc >> 16) * (1.0f / 16384.0f); y = v->lp * 1.6f; }
             else y = v->kind == SND_SINE ? rounded(v->ph) : tri(v->ph);
             y *= v->amp; s += y; e += y * 0.45f;
@@ -195,9 +197,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         }
         l = s + echo_out[0]; r_ = s + echo_out[1];
         if (under_now > 0.004f) {        /* everything far away, through water */
-            float c = 1.0f - 0.945f * under_now;
+            float c = 1.0f - 0.77f * under_now, d_ = 0.14f * under_now;    /* softened, never shut out: a small speaker has nothing below 300 Hz */
             under_l += (l - under_l) * c; under_l2 += (under_l - under_l2) * c; under_r += (r_ - under_r) * c; under_r2 += (under_r - under_r2) * c;
-            l = under_l2 * (1.0f + 0.7f * under_now); r_ = under_r2 * (1.0f + 0.7f * under_now);
+            y = (water_lp - water_l2) * 0.10f * under_now;                      /* the water itself, close to his ears */
+            l = under_l2 * (1.0f + 0.12f * under_now) + l * d_ + y; r_ = under_r2 * (1.0f + 0.12f * under_now) + r_ * d_ + y;
         } else { under_l = under_l2 = l; under_r = under_r2 = r_; }
         l = fm_clampf(l, -1.4f, 1.4f); r_ = fm_clampf(r_, -1.4f, 1.4f);          /* the loudest moments bend, never clip */
         lr[2 * i] = (int32_t)((l - l * l * l * 0.17f) * gain_now);
