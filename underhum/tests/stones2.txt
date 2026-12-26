@@ -34,10 +34,11 @@ wait 2500
 expect past1262 0
 # alone with the Tall One: he hums on the plate, over the deck, and runs
 expect at1800 1
+expect toX1800 1
 expect tX10_1965 1
 wait 100
 key 16 down 100
-wait 500
+wait 900
 key 16 up
 expect runX1690 1
 wait 1000
@@ -45,11 +46,11 @@ expect toX1750 1
 expect jumpX1692 1
 wait 1300
 expect runX2004 1
-wait 2800
-expect runX2620 1
+wait 1900
+expect runX2700 1
 wait 6500
 expect past2575 0
-# caught while it listens: it forgets; and a short one, ended by hand
+# a short one, ended by hand; then it is gone
 expect at360 1
 expect toX360 1
 wait 300
@@ -64,8 +65,10 @@ wait 60
 key 24 up
 wait 100
 expect em2 1
-wait 2500
+wait 1000
 expect em2 1
+wait 1500
+expect em0 1
 # two notes are not three
 expect at2920 1
 expect toX2920 1
@@ -79,8 +82,6 @@ wait 8200
 key 12 up
 expect em2 1
 expect at3076 1
-wait 200
-expect et0 1
 wait 200
 key 16 down 100
 wait 3000

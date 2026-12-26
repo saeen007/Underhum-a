@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * UNDERHUM: the mountain listens. In a ring of stones it takes in what he does for eight seconds, and then does it too: a second
- * Nilo, made of light, again and again, until he gives it something new. It stands on plates, pulls levers, pushes what he pushed,
+ * UNDERHUM: the mountain listens. In a ring of stones it takes in what he does for eight seconds, and then does it too, once: a second
+ * Nilo, made of light. Missed it? He must show it again. It stands on plates, pulls levers, pushes what he pushed,
  * hums what he hummed. Tall Ones hear it, and see it. (things.h steps this first; everything there may ask ec.on) */
 #define EC_HZ 15
 #define EC_MAX (8 * EC_HZ)
@@ -42,7 +42,7 @@ static void echo_step(float dt, uint32_t hit)
         float was = ec.x, q;
         int here = ec.on, old = ec.t > 0.0f ? (int)(ec.t * (float)EC_HZ) : -1, a, h;
         ec.t += dt;
-        if (ec.t * (float)EC_HZ >= (float)(ec.n - 1)) { ec.t = -0.8f; ec.pop = 0; }        /* and from the beginning */
+        if (ec.t * (float)EC_HZ >= (float)(ec.n - 1)) { ec.mode = ec.on = 0; ec.hum = -1; snd(SND_SINE, 440.0f, 0.07f, 700.0f, -60.0f); return; }        /* once, and it is gone */
         ec.on = ec.t >= 0.0f && !ec.pop; h = ec.hum; ec.hum = -1;
         if (!ec.on) return;
         q = ec.t * (float)EC_HZ; a = (int)q; q -= (float)a;
@@ -126,6 +126,11 @@ static void echo_draw(float cx, float cy)
         a = fm_clampf(fm_minf(ec.t * 3.0f, end), 0.0f, 1.0f);
         if (ec.hum >= 0) for (k = 0; k < 22; k++) { float an = (float)k * 0.2856f, r0 = draw_t * 1.1f, r; r0 -= fm_floorf(r0); r = 8.0f + 46.0f * r0; ell(ec.x - cx + r * fm_cosf(an), ec.y - 26.0f - cy + r * fm_sinf(an), 0.9f, 0.9f, RGB(190, 242, 255), (uint32_t)(24.0f * (1.0f - r0))); }
         ghost_draw(ec.x, ec.y, ec.dir, p, cx, cy, a);
+        for (k = 0; k < 8; k++) {        /* and over its head: how long it will still be here */
+            float an = -3.1416f + 0.4488f * (float)k, px = ec.x - cx + 24.0f * fm_cosf(an), py = ec.y - 34.0f - cy + 22.0f * fm_sinf(an);
+            if ((float)k + 1.0f > (float)(ec.n - 1) / (float)EC_HZ + 0.5f) break;
+            ell(px, py, 2.6f, 2.6f, RGB(8, 34, 48), 30); if ((float)k >= ec.t) ell(px, py, 1.7f, 1.7f, RGB(214, 250, 255), 32);
+        }
     }
     if (spook.t > 0.0f) {
         static const float ST[NP] = {0.0f, -15.0f, 0.02f, 0.8f, 0.0f, 2.6f, 0.0f, -2.8f, 0.0f, 1.8f, -14.5f, -1.4f, -14.5f};

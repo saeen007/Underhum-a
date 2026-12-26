@@ -143,10 +143,10 @@ static void tall_step(int i, float dt)
     for (k = 0; k < nod; k++) if (od_[k].t == O_TREE && ob[k].t > 0.0f && fm_fabsf(ob[k].x - ob[i].x) < 760.0f) lure = ob[k].x;
     if (lure == 0.0f) for (k = 0; k < nod; k++) if (od_[k].t == O_ECHO && ob[k].st == 1 && fm_fabsf(ob[k].x - ob[i].x) < 240.0f) lure = ob[k].x;
     if (lure == 0.0f && N.humming && ad < 235.0f && near_) lure = N.x;
-    if (lure == 0.0f && ec.on && fm_fabsf(ec.y - ob[i].y) < 60.0f) {         /* the other one, made of light: heard, or seen */
+    if (lure == 0.0f && ec.on && fm_fabsf(ec.y - ob[i].y) < 60.0f) {         /* the other one, made of light: heard, not seen */
         float ex = ec.x - ob[i].x;
-        if ((ec.hum >= 0 && fm_fabsf(ex) < 235.0f) || (ex * dir > 0.0f && fm_fabsf(ex) < 132.0f)) lure = ec.x;
-        if (fm_fabsf(ex) < 13.0f && ob[i].st != 3) { ec.pop = 1; ec.on = 0; ec.hum = -1; ob[i].st = 2; ob[i].t = 4.2f; snd(SND_SINE, 698.5f, 0.10f, 240.0f, -500.0f); return; }      /* it closes its hands on nothing */
+        if (ec.hum >= 0 && fm_fabsf(ex) < 235.0f) lure = ec.x;               /* (it has no smell, and no weight in the grass: he does not see it) */
+        if (fm_fabsf(ex) < 13.0f && ob[i].st != 3) { ec.pop = 1; ec.on = 0; ec.hum = -1; ob[i].st = 2; ob[i].t = 5.6f; snd(SND_SINE, 698.5f, 0.10f, 240.0f, -500.0f); return; }      /* it closes its hands on nothing */
     }
     sees = N.st != N_GONE && near_ && !hidden() && ((dx * dir > -8.0f && ad < 132.0f) || ad < 20.0f);
     if (sees) for (k = 1; k < 6; k++) if (thing_block(ob[i].x + dx * (float)k / 6.0f, ob[i].y - 50.0f, ob[i].y - 34.0f, 0, -1)) { sees = 0; break; }
@@ -209,7 +209,7 @@ static void things_step(float dt, uint32_t hit)
         case O_DOOR: {
             float to = (sig_ & o->in) == o->in ? 1.0f : 0.0f, was = ob[i].k;
             if (to < ob[i].k && fm_fabsf(dx) < 18.0f && fm_fabsf(N.y - ob[i].y) < 60.0f) to = ob[i].k;       /* never down on him */
-            ob[i].k = to > ob[i].k ? fm_minf(to, ob[i].k + dt * 0.55f) : fm_maxf(to, ob[i].k - dt * 0.8f);
+            ob[i].k = to > ob[i].k ? fm_minf(to, ob[i].k + dt * (o->b ? 0.01f * (float)o->b : 0.55f)) : fm_maxf(to, ob[i].k - dt * 0.8f);
             if (ob[i].k != was && squeak > 0.12f) snd(SND_NOISE, 280.0f + rf() * 160.0f, 0.2f, 90.0f, 0.0f);
             break; }
         case O_LIFT: {
