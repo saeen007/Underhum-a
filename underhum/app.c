@@ -1286,9 +1286,13 @@ void app_frame(void)
     float dt;
     us = (now - g.frame_at) / PLAT_TICKS_PER_US;
 #ifdef PLAT_HOST
+#ifdef __EMSCRIPTEN__
+    dt = fm_clampf((float)(plat_ms() - g.last) * 0.001f, 0.004f, 0.06f); g.last = plat_ms();   /* a browser: every frame it is asked for, 60 a second */
+#else
     if (plat_ms() - g.last < 31u) return;
     g.last = plat_ms();
     dt = 0.032f;                         /* the simulator's frames are all alike */
+#endif
 #else
     dt = fm_clampf((float)us * 1e-6f, 0.004f, 0.06f);
 #endif
