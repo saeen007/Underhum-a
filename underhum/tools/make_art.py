@@ -172,28 +172,35 @@ def pod(k):
         A.fill(lambda c: (c.save(), c.translate(cx, y0 - 6.3), c.scale(2 + 10 * k, .9 + .5 * k), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), GOLD, 1.0)
     return A
 for i in range(5): add('POD%d' % i, pod(i / 4))
+def ss_dark(at): return np.clip((at - .45) / .55, 0, 1)
 def voice():
-    """an old Voice: a great horn of living wood, bound in gold, its mouth to the sky"""
-    w, h = 132, 150; A = Art(w, h)
-    pts = []
-    for i in range(26):
-        t = i / 25; a = 2.5 - t * 6.6; r_ = 8 + 34 * t ** .8; pts.append((62 + math.cos(a) * r_ , 104 + math.sin(a) * r_ * .92))
-    pts += [(96, 60), (92, 34), (78, 16)]
-    tube(A, [(18, h + 4), (34, 132), (60, 128)], 24, 14, BARK, .15, .7, 141, moss=.6); tube(A, [(112, h + 4), (92, 134), (70, 130)], 26, 14, BARK, .15, .8, 142, moss=.6)
-    tube(A, pts, 8, 46, BARK, .18, .95, 143, moss=.3, taper=1.7)
-    A.fill(lambda c: (c.save(), c.translate(74, 13), c.rotate(-.55), c.scale(27, 10), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), GOLD, .7)
-    A.fill(lambda c: (c.save(), c.translate(74, 13), c.rotate(-.55), c.scale(23, 7.5), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), INK, .1)
-    P = np.array(pts)
-    for i, wd in ((10, 11), (17, 17), (23, 23), (27, 30)):
-        d = P[min(i + 1, len(P) - 1)] - P[i - 1]; d /= np.linalg.norm(d); n = np.array([-d[1], d[0]])
-        for lw, s in ((4, .55), (1.4, 1.0)): A.fill(lambda c: (c.set_line_width(lw), c.move_to(*(P[i] - n * wd * .62)), c.line_to(*(P[i] + n * wd * .62)), c.stroke()), GOLD, s)
-    clump(A, 30, 140, 22, 7, 60, 7, .25, .95, random.Random(2), MOSS); clump(A, 104, 140, 20, 7, 60, 7, .25, .95, random.Random(3), MOSS)
+    """an old Voice: a great golden horn. Its mouthpiece low on the left, one long curl, its bell open to the sky"""
+    w, h = 132, 150; A = Art(w, h); ss = np.linspace(0, 1, 400)
+    from scipy.interpolate import CubicSpline
+    P = np.array([(43, 119), (62, 126), (84, 126), (103, 114), (109, 93), (102, 70), (90, 46), (79, 20)], float); tt = np.linspace(0, 1, len(P))
+    path = CubicSpline(tt, P)(ss); d = np.gradient(path, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; n = np.stack([-d[:, 1], d[:, 0]], 1)
+    rad = 6.0 + 6.5 * ss + 27 * np.clip((ss - .52) / .48, 0, 1) ** 2.6 + 3.0 * np.exp(-(ss / .03) ** 2)
+    tube(A, [(58, h + 4), (62, 140), (70, 124)], 11, 8, ROCK, .2, .7, 141, moss=.3); tube(A, [(112, h + 4), (107, 138), (100, 118)], 12, 8, ROCK, .2, .75, 142, moss=.3)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); m = np.zeros((h, w), np.float32); sh = np.zeros((h, w), np.float32); at = np.zeros((h, w), np.float32)
+    best = np.full((h, w), 1e9)
+    for i in range(400):                                            # which piece of the pipe is nearest; how far across it
+        rx, ry = xx - path[i, 0], yy - path[i, 1]; r2 = np.hypot(rx, ry) / rad[i]; k = r2 < best
+        best[k] = r2[k]; q = (rx * n[i, 0] + ry * n[i, 1]) / rad[i]; sh[k] = q[k]; at[k] = ss[i]
+    m = np.clip((1.0 - best) * 7, 0, 1).astype(np.float32); m[(yy < 17 + (80 - xx) * .30)] = 0
+    lx = np.interp(at, ss, n[:, 0]) * sh; ly = np.interp(at, ss, n[:, 1]) * sh                                                  # light from up and left
+    body = .40 - .30 * (lx * .6 + ly * .8) + .30 * np.exp(-((lx * .6 + ly * .8 + .55) / .16) ** 2) - .22 * np.clip(np.abs(sh) - .82, 0, 1) / .18 + (noise(h, w, 5, 9, 143) - .5) * .22 - .10 * ss_dark(at)
+    tarn = np.clip((noise(h, w, 5, 8, 144) - .69) * 6, 0, 1) * m
+    A.put(m, GOLD, np.clip(body, .05, .95).astype(np.float32)); A.put((tarn > .4).astype(np.float32) * m, MOSS, np.clip(body * .9, .1, .8).astype(np.float32))
+    for c_ in (.10, .27, .44, .60, .76):                             # rings that go right round it
+        A.put(m * (np.abs(at - c_) < .013).astype(np.float32), GOLD, np.clip(body + .34, .3, 1).astype(np.float32)); A.put(m * (np.abs(at - c_ - .021) < .008).astype(np.float32), GOLD, np.full((h, w), .10, np.float32))
+    def lip(rx, ry, mat, v): A.fill(lambda c: (c.save(), c.translate(74, 15), c.rotate(-.28), c.scale(rx, ry), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), mat, v)
+    lip(45, 13.5, GOLD, .55); lip(43.5, 12, GOLD, 1.0); lip(39.5, 9.6, GOLD, .22); lip(33, 6.8, INK, .1)
+    A.fill(lambda c: (c.save(), c.translate(43, 119), c.rotate(.25), c.scale(5, 11), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), GOLD, 1.0)
+    A.fill(lambda c: (c.save(), c.translate(42.5, 119), c.rotate(.25), c.scale(3.2, 8.5), c.arc(0, 0, 1, 0, 7), c.restore(), c.fill()), INK, .05)
+    for cx_, cy_, a_, b_, n_ in ((112, 92, 5, 9, 16), (100, 66, 5, 7, 12), (106, 34, 6, 9, 16), (72, 118, 9, 3, 14)): clump(A, cx_, cy_, a_, b_, n_, 5, .3, .95, random.Random(cx_), MOSS)       # it has stood here a long time
+    clump(A, 60, 142, 14, 5, 34, 6, .25, .95, random.Random(2), MOSS); clump(A, 108, 142, 14, 5, 34, 6, .25, .95, random.Random(3), MOSS)
     return A
 add('VOICE', voice())
-def wedge():
-    A = Art(22, 18)
-    A.fill(lambda c: (c.move_to(1, 8), c.line_to(20, 2), c.line_to(21, 12), c.fill()), BARK, .8); A.fill(lambda c: (c.move_to(1, 8), c.line_to(20, 2), c.line_to(20, 5), c.fill()), GOLD, .9); return A
-add('WEDGE', wedge())
 def fallen():
     """the fallen giant: too low to walk under"""
     w, h = 150, 74; A = Art(w, h)

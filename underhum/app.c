@@ -298,10 +298,18 @@ static void leave(float dt)              /* the picture goes dark, and it is the
     set.last = (uint8_t)at; keep_it();
     g.start = at; app_say(TITLES[at].name, ""); g.msg_until = plat_ms() + 2600u;
 }
+static float choke = 3.0f;               /* since the jammed horn last tried to sing */
+static int in_reach(void) { return !g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 34.0f && N.st == N_GROUND; }
 static void voice_play(float dt)
 {
+    float far_ = fm_fabsf(N.x - VOICE_X);
+    choke += dt;
+    if (!g.voice && far_ < 330.0f && choke > 3.4f) {                         /* two notes begin, and are cut off */
+        float a = 0.26f * (1.0f - far_ / 400.0f);
+        choke = 0.0f; snd(SND_TRI, 146.8f, a, 190.0f, 40.0f); snd(SND_TRI, 293.7f, a * 0.6f, 150.0f, 60.0f); snd(SND_NOISE, 900.0f, a * 0.5f, 130.0f, 0.0f);
+    }
     /* the Voice, and the wedge in it */
-    if (!g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 26.0f && (g.keys & K_GRAB) && N.st == N_GROUND) {
+    if (!g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 34.0f && (g.keys & K_GRAB) && N.st == N_GROUND) {
         static float cr;
         g.wedge += dt * 0.55f; N.dir = 1; cr += dt;
         if (cr > 0.16f) { cr = 0.0f; snd(SND_TRI, 90.0f + rf() * 50.0f + g.wedge * 60.0f, 0.12f, 50.0f, 0.0f); }
@@ -341,7 +349,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 14"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 15"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -423,7 +431,7 @@ static void play(float dt, uint32_t hit)
     if (g.gone > 0.0f) g.go = g.hop = 0;
     if (g.hop && N.st == N_GROUND) g.go = g.hop = 0;                         /* down from a vine: he waits for you */
     if (!mv && g.go) mv = g.go > 0 ? 1 : -1;
-    if (!g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 26.0f && (g.keys & K_GRAB) && N.st == N_GROUND) { mv = 0; g.go = 0; }
+    if (!g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 34.0f && (g.keys & K_GRAB) && N.st == N_GROUND) { mv = 0; g.go = 0; }
     for (i = 0; i < 5; i++) if (g.keys >> HUMK[i] & 1u) note = HUMK[i];
     if (g.gone > 0.0f) { mv = 0; jump = 0; note = -1; }
     if (N.st == N_SWIM && N.y > FLOAT_Y + 6.0f) note = -1;                  /* no humming under water */
@@ -581,7 +589,7 @@ static float want_zoom(void)
         if (T.shake > 0.3f && !(T.open && slab_up < 1.0f)) return 0.76f;                 /* something big is moving */
         if (T.dark > 0.4f) return 1.35f;
         if (N.st == N_SWIM) return x > 1790.0f ? (N.y > FLOAT_Y + 14.0f ? 0.95f : 0.80f) : N.y > FLOAT_Y + 14.0f ? 1.15f : 0.9f;
-        return x < 540.0f ? 1.6f : x < 1000.0f ? 0.9f : x < 1390.0f ? 1.25f : x < 2196.0f ? 0.86f : g.wedge > 0.05f ? 1.6f : x < 2290.0f ? 1.6f : 1.1f;
+        return x < 540.0f ? 1.6f : x < 1000.0f ? 0.9f : x < 1390.0f ? 1.25f : x < 2196.0f ? 0.86f : g.wedge > 0.05f ? 1.5f : 1.05f;
     }
     if (g.look_t > 0.0f && fm_fabsf(N.vx) < 90.0f) return 1.9f;
     if (place == 11) return eye_t > 0.0f ? 0.76f : g.shot < 3.2f ? 0.78f : 1.5f - 0.6f * fm_clampf((x - 300.0f) * 0.002f, 0.0f, 1.0f);
@@ -926,12 +934,23 @@ static void pods_draw(float cx, float cy)
 }
 static void voice_draw(float cx, float cy)
 {
-    if (voice_x < 0.0f) return;
+    static const int8_t PIPE[9][2] = {{-22, -18}, {-6, -12}, {16, -12}, {33, -22}, {41, -45}, {35, -68}, {23, -90}, {12, -112}, {6, -124}};
+    float x = VOICE_X - cx, y = voice_g - cy, t = choke < 0.7f ? choke / 0.7f : 0.0f, push = 4.0f * t * (1.0f - t), in = in_reach() ? 1.0f : 0.0f, wx, wy;
     int i;
-    (void)i;
-    stamp(S_VOICE, VOICE_X - 68.0f - cx, voice_g - 138.0f - cy, L_PLAY, 0, 0);
-    if (g.voice) { glow(VOICE_X + 6.0f - cx, voice_g - 125.0f - cy, 52.0f, RGB(255, 226, 140), 0.75f * fm_minf(1.0f, g.done_t)); }
-    if (g.wedge < 1.0f) stamp(S_WEDGE, VOICE_X - 44.0f - g.wedge * 11.0f - cx + rf() * (g.wedge > 0.0f ? 1.6f : 0.0f), voice_g - 28.0f - cy, L_PLAY, 1, 0);
+    if (voice_x < 0.0f) return;
+    stamp(S_VOICE, VOICE_X - 68.0f - cx + (push > 0.1f ? (rf() - 0.5f) * 1.6f * push : 0.0f), voice_g - 138.0f - cy, L_PLAY, 0, 0);
+    if (g.voice) {                       /* free: the note runs up the pipe and out of the bell */
+        for (i = 0; i < 9; i++) { float k = g.done_t * 7.0f - (float)i; if (k > 0.0f) glow(x + (float)PIPE[i][0], y + (float)PIPE[i][1], 15.0f + 2.0f * (float)i, RGB(255, 226, 140), fm_maxf(0.22f, 0.8f - 0.2f * k) * (horn_on ? 1.0f : 0.5f)); }
+        glow(x + 6.0f, y - 125.0f, 56.0f, RGB(255, 226, 140), 0.75f * fm_minf(1.0f, g.done_t)); return;
+    }
+    /* jammed: every few breaths it tries. The light gets as far as the wedge, and no further */
+    glow(x - 24.0f, y - 19.0f, 22.0f + 12.0f * push + 6.0f * in, RGB(255, 190, 90), 0.34f + 0.5f * push + 0.25f * in);
+    wx = x - 41.0f - g.wedge * 17.0f + (push + (g.wedge > 0.0f ? 1.0f : 0.0f)) * (rf() - 0.5f) * 2.6f; wy = y - 22.0f - g.wedge * 3.0f + push * (rf() - 0.5f) * 1.6f;
+    wedge_draw(wx, wy, 1.0f);
+    for (i = 0; i < 6 && choke < 1.1f; i++) {   /* what does get out, round its edges */
+        float k = choke / 1.1f, a = 2.5f + 0.27f * (float)i, r = 8.0f + 30.0f * k * (0.7f + 0.1f * (float)(i * 5 % 4));
+        ell(x - 27.0f + r * fm_cosf(a), y - 20.0f - r * fm_sinf(a) * 0.8f + 9.0f * k * k, 1.5f * (1.0f - k) + 0.4f, 1.5f * (1.0f - k) + 0.4f, RGB(255, 232, 150), (uint32_t)(30.0f * (1.0f - k)));
+    }
 }
 
 static const put_t SFAR_[] = {
@@ -1241,7 +1260,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 14", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 15", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {

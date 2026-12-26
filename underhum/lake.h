@@ -147,12 +147,16 @@ static void bulb_draw(int i, float x, float y)                               /* 
 }
 
 /* Oda's bench: her tools, and wedges, half made */
-static void wedge_draw(float x, float y) { stamp(S_WEDGE, x, y, L_PLAY, 0, 0); }
+static void wedge_draw(float x, float y, float s)                            /* its thick end at (x, y), its point to the right: pale new wood, the only new thing down here */
+{
+    limb(x, y, 6.0f * s, x + 21.0f * s, y + 3.0f * s, 1.3f * s, RGB(120, 62, 34), RGB(255, 224, 168));
+    ell(x - 2.0f * s, y, 3.2f * s, 6.0f * s, RGB(255, 236, 196), 32); ell(x - 2.0f * s, y, 1.8f * s, 3.8f * s, RGB(206, 140, 84), 32); ell(x - 2.0f * s, y, 0.8f * s, 1.8f * s, RGB(255, 226, 176), 32);
+}
 static void bench_draw(float x, float y)
 {
     int i;
     limb(x - 34.0f, y - 21.0f, 2.2f, x + 34.0f, y - 21.0f, 2.2f, RGB(64, 44, 40), RGB(190, 140, 94)); for (i = -1; i < 2; i += 2) { limb(x + (float)i * 28.0f, y - 20.0f, 1.8f, x + (float)i * 31.0f, y, 1.8f, RGB(48, 34, 36), RGB(140, 100, 72)); }
-    for (i = 0; i < 3; i++) wedge_draw(x - 37.0f + (float)i * 15.0f, y - 23.0f - (float)STAMPS[S_WEDGE].h + 2.0f);
+    for (i = 0; i < 3; i++) wedge_draw(x - 34.0f + (float)i * 17.0f, y - 26.0f, 0.62f);
     limb(x + 20.0f, y - 24.0f, 1.2f, x + 29.0f, y - 25.0f, 1.2f, RGB(92, 66, 44), RGB(214, 168, 104)); limb(x + 29.0f, y - 27.0f, 1.8f, x + 29.0f, y - 23.0f, 1.8f, RGB(70, 80, 84), RGB(190, 206, 200));
     stamp(S_LANTERN, x + 4.0f, y - 70.0f, L_PLAY, 0, 0); limb(x + 10.0f, y - 150.0f, 0.7f, x + 10.0f, y - 68.0f, 0.7f, RGB(80, 66, 50), RGB(170, 140, 96)); glow(x + 10.0f, y - 57.0f, 54.0f, RGB(255, 196, 100), 0.6f);
     for (i = 0; i < 9; i++) limb(x - 58.0f + (float)(i * 23 % 40) * 0.6f - 20.0f, y - 1.0f, 0.8f, x - 55.0f + (float)(i * 23 % 40) * 0.6f - 20.0f, y - 2.5f, 0.8f, RGB(130, 92, 60), RGB(220, 176, 120));     /* shavings */
