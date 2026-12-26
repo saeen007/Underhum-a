@@ -3,16 +3,17 @@
  * polished shells that turn them; plants that wake in the light and breathe out air. (things.h steps and draws these) */
 #define NCSEQ 6
 static uint8_t cseq[NOBJ][NCSEQ], clen[NOBJ];                                /* a choir's song so far */
+static struct { uint8_t lit, miss, low; float bad; } ch_[NOBJ];              /* bells he has answered; he got it wrong; the mirror is singing; how upset */
 static struct { float x0, y0, x1, y1; } ray_[24]; static int nray;           /* the light, piece by piece */
 static float smooth(float k);
 static void bubble(float x, float y);
 
 /* ------------------------------------------------------------- the choir ---
  * a: how long its last song is; b: where its stair begins (0: it makes none); in 1: it wants the song from its end to its beginning.
- * st: 0 asleep, 1 singing, 2 listening, 3 content. k: how far it has gone to be a stair */
+ * st: 0 asleep, 1 singing, 2 listening, 3 content, 4 its reflection sings (the first time, and after a mistake): that is the song he must give. k: how far it has gone to be a stair */
 static void choir_set(int i)
 {
-    clen[i] = (uint8_t)(od_[i].a - 2);
+    clen[i] = (uint8_t)(od_[i].a - 2); ch_[i].lit = ch_[i].miss = ch_[i].low = 0; ch_[i].bad = 0.0f;
     for (int k = 0, was = -1; k < NCSEQ; k++) { int n; do n = (int)(rf() * 5.0f); while (n == was || n > 4); cseq[i][k] = (uint8_t)n; was = n; }
 }
 static void jelly_at(int i, int j, float *x, float *y)                       /* the top of its bell */
@@ -24,24 +25,29 @@ static void choir_step(int i, float dt, uint32_t hit)
 {
     float ad = fm_fabsf(N.x - ob[i].x);
     int k, near_ = ad < 165.0f && !(N.st == N_SWIM && N.y > FLOAT_Y + 8.0f), len = clen[i], back = od_[i].in & 1;
-    ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 2.0f);
+    ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 2.0f); ch_[i].bad = fm_maxf(0.0f, ch_[i].bad - dt * 1.4f);
     if (ob[i].st == 3) { if (od_[i].b) ob[i].k = fm_minf(1.0f, ob[i].k + dt * 0.35f); return; }
     if (!near_) { if (ad > 270.0f) ob[i].st = 0; return; }
     ob[i].t += dt;
     if (ob[i].st == 0) { ob[i].st = 1; ob[i].t = -0.5f; ob[i].on = 0; }
-    if (ob[i].st == 1) {
+    if (ob[i].st != 2 && ob[i].on >= len && ob[i].t > 0.12f && (ob[i].st == 4 || !back || !(ch_[i].miss || len == od_[i].a - 2)))
+        for (k = 0; k < 5; k++) if (hit >> HUMK[k] & 1u) { ob[i].st = 2; ob[i].on = 0; }                 /* he need not wait for the last note to fade */
+    if (ob[i].st == 1 || ob[i].st == 4) {
+        if (ob[i].st == 1 && ob[i].on == 0) ch_[i].lit = ch_[i].low = 0;
         if (ob[i].t < 0.62f) return;
         ob[i].t = 0.0f;
-        if (ob[i].on < len) { int n = cseq[i][ob[i].on++]; note(n, 0.34f); snd(SND_TRI, midi_hz(65.0f + (float)HUMK[n]), 0.05f, 500.0f, 0.0f); ob[i].vy = (float)n; ob[i].hx = 1.0f; }
+        if (ob[i].on < len) { int w = ob[i].st == 4, n = cseq[i][w ? len - 1 - ob[i].on : ob[i].on]; ob[i].on++; note(n, w ? 0.24f : 0.34f); if (!w) snd(SND_TRI, midi_hz(65.0f + (float)HUMK[n]), 0.05f, 500.0f, 0.0f); ob[i].vy = (float)n; ob[i].hx = 1.0f; }
+        else if (ob[i].st == 1 && back && (ch_[i].miss || len == od_[i].a - 2)) { ob[i].st = 4; ob[i].on = 0; ob[i].t = 0.1f; ch_[i].low = 1; }
         else { ob[i].st = 2; ob[i].on = 0; }
         return;
     }
     if (ob[i].t > 8.0f) { ob[i].st = 1; ob[i].t = 0.0f; ob[i].on = 0; return; }               /* no answer: it sings it again */
     for (k = 0; k < 5; k++) if (hit >> HUMK[k] & 1u) {
-        ob[i].vy = (float)k; ob[i].hx = 1.0f; ob[i].t = 0.0f;
-        if (cseq[i][back ? len - 1 - ob[i].on : ob[i].on] != k) { ob[i].st = 1; ob[i].t = -1.0f; ob[i].on = 0; snd(SND_TRI, 69.0f, 0.25f, 260.0f, -14.0f); return; }
+        ob[i].vy = (float)k; ob[i].hx = 1.0f; ob[i].t = 0.0f; ch_[i].low = 0;
+        if (cseq[i][back ? len - 1 - ob[i].on : ob[i].on] != k) { ob[i].hx = 0.0f; ch_[i].lit = 0; ch_[i].miss = 1; ch_[i].bad = 1.0f; ob[i].st = 1; ob[i].t = -1.0f; ob[i].on = 0; snd(SND_TRI, 69.0f, 0.25f, 260.0f, -14.0f); return; }
+        ch_[i].lit |= (uint8_t)(1u << k);                                    /* yes: that one stays lit */
         if (++ob[i].on < len) continue;
-        if (len < od_[i].a) { clen[i]++; ob[i].st = 1; ob[i].t = -1.1f; ob[i].on = 0; snd(SND_SINE, 1174.7f, 0.08f, 600.0f, 0.0f); }                /* yes. And now a longer one */
+        if (len < od_[i].a) { clen[i]++; ch_[i].miss = 0; ob[i].st = 1; ob[i].t = -1.1f; ob[i].on = 0; snd(SND_SINE, 1174.7f, 0.08f, 600.0f, 0.0f); }                /* yes. And now a longer one */
         else { ob[i].st = 3; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); }
         return;
     }
@@ -64,10 +70,14 @@ static void jelly(float x, float y, float s, float lit, float ph, float up, uint
 static void choir_draw(int i, float cx, float cy)
 {
     for (int j = 0; j < 5; j++) {
-        float x, y, lit = ob[i].st == 3 ? 0.75f : (int)ob[i].vy == j ? ob[i].hx : 0.0f;
-        jelly_at(i, j, &x, &y);
+        float x, y, now_ = (int)ob[i].vy == j ? ob[i].hx : 0.0f, lit = ob[i].st == 3 ? 0.75f : fm_maxf(ch_[i].low ? 0.0f : now_, ch_[i].lit >> j & 1 ? 0.55f : 0.0f), un = ch_[i].low ? now_ : lit;
+        jelly_at(i, j, &x, &y); x += 4.0f * ch_[i].bad * fm_sinf(draw_t * 38.0f + (float)j);                                  /* no: they shiver */
         jelly(x - cx, y - cy, 1.0f, lit, (float)j * 1.1f, 1.0f, 28u);
-        if (od_[i].in & 1) jelly(ob[i].x - (float)(j - 2) * 34.0f - cx, 2.0f * ob[i].y + 74.0f - y - cy, 0.9f, lit, (float)j * 1.1f, -1.0f, 9u);          /* the mirror turns it round */
+        if (od_[i].in & 1) {             /* the same five, upside down in the mirror */
+            float yy = 2.0f * ob[i].y + 74.0f - y - cy;
+            if (ch_[i].low && un > 0.05f) glow(x - cx, yy - 7.0f, 42.0f, RGB(255, 220, 130), 0.8f * un);
+            jelly(x - cx, yy, 0.9f, un, (float)j * 1.1f, -1.0f, ch_[i].low ? 14u + (uint32_t)(14.0f * un) : 11u);
+        }
     }
 }
 static float jelly_floor(int i, float x, float y, float g_)                  /* content, they carry him */
