@@ -53,7 +53,7 @@ wait 5500
 key 24 up
 wait 600
 shot mr3.png
-expect sig 1
+expect has1 1
 expect toX800 1
 wait 4000
 expect toX1000 1
@@ -74,7 +74,7 @@ wait 60
 key 24 up
 wait 600
 shot mr4.png
-expect sig 3
+expect has3 1
 key 23 down 100
 expect toX1420 1
 wait 6000
@@ -93,7 +93,7 @@ wait 60
 key 24 up
 wait 600
 shot mr6.png
-expect sig 7
+expect has6 1
 # the choir in the mirror
 expect toX2160 1
 wait 2500
@@ -113,9 +113,82 @@ wait 5000
 expect sing17 1
 wait 26000
 expect os17 3
-expect sig 15
+expect has8 1
 shot mr7.png
+# one beam, two plants
+expect at3100 1
+wait 1000
+shot mr8.png
+expect at3504 1
+wait 300
+shot mr9.png
+key 24 down 100
+wait 60
+key 24 up
+wait 300
+expect toX3588 1
+shot mr9b.png
+wait 1600
+expect at3672 1
+wait 200
+key 24 down 100
+wait 60
+key 24 up
+wait 300
+expect at3420 1
+wait 200
+key 24 down 100
+wait 60
+key 24 up
+wait 300
+expect toX3280 1
+wait 3500
+expect toX3350 1
+wait 450
+key 26 down 100
+wait 60
+key 26 up
+wait 1800
+expect yX168 1
+expect toX3420 1
+wait 200
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect yX130 1
+expect toX3420 1
+wait 800
+key 24 down 100
+wait 60
+key 24 up
+wait 600
+shot mr10.png
+expect has16 1
+expect at3740 1
+wait 300
+expect yX226 1
+expect toX3800 1
+wait 1300
+expect toX3740 1
+expect jumpX3790 1
+wait 1800
+expect yX168 1
+expect toX3672 1
+expect jumpX3728 1
+wait 2500
+expect yX130 1
+expect toX3672 1
+wait 800
+key 24 down 100
+wait 60
+key 24 up
+wait 900
+shot mr11.png
+expect has48 1
+expect toX3760 1
+wait 1500
 key 4 down 100
-wait 11000
+wait 9000
 key 4 up
 expect place 10

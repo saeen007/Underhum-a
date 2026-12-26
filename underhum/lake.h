@@ -94,7 +94,7 @@ static void rays_step(void)
     int i, k, hop;
     nray = 0;
     for (i = 0; i < nod; i++) if (od_[i].t == O_BULB) ob[i].on = 0;
-    for (i = 0; i < nod; i++) if (od_[i].t == O_SUN) {
+    for (i = 0; i < nod; i++) if (od_[i].t == O_SUN && fm_fabsf(ob[i].x - N.x) < 1300.0f) {
         float x = ob[i].x, y = ob[i].y, dx = 0.0f, dy = 1.0f;
         int last = -1;
         for (hop = 0; hop < 7 && nray < 24; hop++) {
@@ -102,7 +102,7 @@ static void rays_step(void)
             int m = -1;
             for (k = 0; k < nod; k++) if (od_[k].t == O_MIRROR && k != last) {
                 float ax = ob[k].x - x, ay = ob[k].y - y, al = ax * dx + ay * dy, off = fm_fabsf(ax * dy - ay * dx);
-                if (off < 5.0f && al > 0.0f && al < to) { to = al; m = k; }
+                if (off < (od_[k].in ? 14.0f : 5.0f) && al > 0.0f && al < to) { to = al; m = k; }
             }
             for (d = 0.0f; d < to; d += 5.0f) { float px = x + dx * d, py = y + dy * d; if (ground(px) < py || thing_block(px, py - 1.0f, py + 1.0f, 1, -1)) { to = d; m = -1; break; } }
             ray_[nray].x0 = x; ray_[nray].y0 = y; x += dx * to; y += dy * to; ray_[nray].x1 = x; ray_[nray].y1 = y;
@@ -133,7 +133,8 @@ static void rays_draw(float cx, float cy)
 static void mirror_draw(int i, float x, float y)
 {
     float a = 0.7854f + (1.5708f) * ob[i].k, c = fm_cosf(a) * 15.0f, s = -fm_sinf(a) * 15.0f;
-    if (ground(ob[i].x) - ob[i].y < 60.0f) { limb(x, y, 1.6f, x, y + ground(ob[i].x) - ob[i].y, 2.4f, RGB(60, 52, 48), RGB(176, 150, 110)); }
+    if (od_[i].in) limb(x, y, 1.6f, x, y + 26.0f, 2.4f, RGB(60, 52, 48), RGB(176, 150, 110));
+    else if (ground(ob[i].x) - ob[i].y < 60.0f) { limb(x, y, 1.6f, x, y + ground(ob[i].x) - ob[i].y, 2.4f, RGB(60, 52, 48), RGB(176, 150, 110)); }
     else limb(x, y - 300.0f, 0.8f, x, y, 0.8f, RGB(96, 78, 50), RGB(206, 180, 122));
     limb(x - c, y - s, 4.2f, x + c, y + s, 4.2f, RGB(150, 92, 28), RGB(255, 214, 120)); limb(x - c * 0.9f, y - s * 0.9f, 2.4f, x + c * 0.9f, y + s * 0.9f, 2.4f, RGB(196, 220, 226), RGB(255, 255, 250));
     glow(x, y, 24.0f, RGB(255, 230, 160), 0.4f);

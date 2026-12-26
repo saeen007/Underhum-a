@@ -20,7 +20,7 @@ static float rope_s, rope_off, rope_up;  /* how far down it his hands are; since
 #define LOG_W 50.0f
 #define LOG_H 40.0f
 static struct { float x, y, vx; } wood = {985.0f, 0.0f, 0.0f};              /* the hollow log: its middle */
-static struct { float x, y, open, hold; int note; float keep; } pods[4];     /* the flowers: note 0-4 the one it knows, 9 any; keep: how long it stays */
+static struct { float x, y, open, hold; int note; float keep; } pods[6];     /* the flowers: note 0-4 the one it knows, 9 any; keep: how long it stays */
 static int npods, nropes;
 /* where we are: 0 the village, 1 the Green, 2 the Drowned Steps. (0 and 2 have a river, or something like one) */
 static int place;

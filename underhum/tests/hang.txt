@@ -31,3 +31,4 @@ key 4 up
 expect mode 0
 expect yX70 1
 expect past1683 1
+# the lever again: hanging, he comes down with it, and stands when his feet are there

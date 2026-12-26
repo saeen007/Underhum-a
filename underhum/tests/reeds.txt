@@ -13,7 +13,7 @@ key 24 down 100
 wait 60
 key 24 up
 key 23 up
-expect sig 1
+expect has1 1
 wait 1200
 expect toX790 1
 key 23 down 100
@@ -89,7 +89,7 @@ key 24 down 100
 wait 60
 key 24 up
 wait 200
-expect sig 3
+expect has3 1
 key 4 down 100
 wait 9500
 expect place 4

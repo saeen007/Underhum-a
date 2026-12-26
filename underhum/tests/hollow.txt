@@ -62,7 +62,7 @@ wait 200
 tapkey 9
 wait 200
 wait 300
-expect sig 1
+expect has1 1
 expect toX1960 1
 wait 6500
 expect past1940 1
@@ -96,6 +96,46 @@ wait 4500
 shot ho7.png
 expect past2620 1
 wait 5000
-expect runX3300 1
-wait 7000
+# two notes at once: the crate to the edge, C in the tree, F as he goes
+expect at2960 1
+key 24 down 100
+expect toX3304 1
+wait 12000
+key 24 up
+wait 200
+shot ho8.png
+expect toX3206 1
+wait 3000
+key 19 down 100
+wait 900
+key 19 up
+expect toX3300 1
+wait 1500
+key 24 down 100
+key 12 down 100
+expect toX3480 1
+wait 6000
+shot ho9.png
+wait 1500
+key 12 up
+expect gone 0
+expect past3466 1
+expect oY130_13 1
+expect toX3718 1
+wait 9000
+key 24 up
+wait 300
+shot ho10.png
+wait 1000
+expect toX3712 1
+expect jumpX3690 1
+wait 2000
+expect toX3780 1
+expect jumpX3716 1
+wait 3500
+expect past3756 1
+expect mode 0
+key 4 down 100
+wait 9000
+key 4 up
 expect place 6

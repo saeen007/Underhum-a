@@ -302,6 +302,7 @@ static float choke = 3.0f;               /* since the jammed horn last tried to 
 static int in_reach(void) { return !g.voice && fm_fabsf(N.x - (VOICE_X - 34.0f)) < 34.0f && N.st == N_GROUND; }
 static void voice_play(float dt)
 {
+    g_sings = g.voice;
     float far_ = fm_fabsf(N.x - VOICE_X);
     choke += dt;
     if (!g.voice && far_ < 330.0f && choke > 3.4f) {                         /* two notes begin, and are cut off */
@@ -349,7 +350,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 15"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 16"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -474,7 +475,9 @@ static void play(float dt, uint32_t hit)
     } else g.hum_t = fm_maxf(0.0f, g.hum_t - dt * 3.0f);
     for (i = 0; i < npods; i++) {
         float d = fm_fabsf(N.x - pods[i].x);
-        if (N.humming && d < 190.0f && g.hum_t > 0.12f && (pods[i].note > 4 || HUMK[pods[i].note] == note)) {
+        int by_tree = 0;
+        for (int k = 0; k < nod; k++) if (od_[k].t == O_TREE && ob[k].t > 0.0f && (int)ob[k].hx == pods[i].note && fm_fabsf(ob[k].x - pods[i].x) < 260.0f) by_tree = 1;       /* a tree that keeps its note will do */
+        if (by_tree || (N.humming && d < 190.0f && g.hum_t > 0.12f && (pods[i].note > 4 || HUMK[pods[i].note] == note)))  {
             if (pods[i].hold <= 0.0f && pods[i].open < 0.5f) { snd(SND_SINE, i ? 698.5f : 587.3f, 0.10f, 420.0f, 0.0f); snd(SND_SINE, i ? 1046.5f : 880.0f, 0.06f, 520.0f, 0.0f); }
             pods[i].hold = pods[i].keep;
         }
@@ -1260,7 +1263,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 15", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 16", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1401,6 +1404,8 @@ int app_expect(const char *what, int *got)
     if (!strncmp(what, "hush", 4)) { V.shell = V.still = V.seen = 1; V.since = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
+    if (!strncmp(what, "ox", 2)) { *got = (int)ob[atoi(what + 2)].x; return 1; }
+    if (!strncmp(what, "has", 3)) { uint32_t m = (uint32_t)atoi(what + 3); *got = (sig_ & m) == m; return 1; }
     if (!strncmp(what, "past", 4)) { *got = N.x > (float)atoi(what + 4); return 1; }
 #endif
     (void)what; (void)got;

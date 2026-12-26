@@ -1,0 +1,109 @@
+# UNDERHUM: no way to be stuck: low water, lost crates, and the wrong answers stay wrong
+expect goto6 1
+wait 300
+expect place 7
+# the Court, dry: back up by the deck
+expect at2930 1
+wait 200
+key 24 down 100
+wait 1400
+key 24 up
+wait 5000
+key 24 down 100
+wait 1400
+key 24 up
+wait 6000
+expect level 334
+expect at3152 1
+wait 200
+expect toX3090 1
+wait 50
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect yX264 1
+expect toX3030 1
+wait 100
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect yX226 1
+# from beyond the wall, over it
+expect at3350 1
+wait 100
+expect toX3200 1
+wait 50
+key 26 down 100
+wait 60
+key 26 up
+wait 5000
+expect past3290 0
+# standing on the plate does not get him through the inner door
+expect at3430 1
+expect toX3430 1
+wait 1500
+expect has16 1
+expect runX3760 1
+wait 4500
+expect past3690 0
+# the Hollow: a crate let fall comes back
+expect goto4 1
+wait 300
+expect place 5
+expect at2960 1
+key 24 down 100
+expect toX3400 1
+wait 14000
+key 24 up
+wait 2500
+expect ox13 2990
+expect gone 0
+# the Mill: one on the plate, a run for the door: too late
+expect goto2 1
+wait 300
+expect place 4
+expect tX22_2815 1
+expect at2950 1
+expect toX2950 1
+wait 900
+expect has64 1
+expect runX3400 1
+wait 5000
+expect past3300 0
+# the Workshop at low water: out by the west deck, and up on the cage
+expect goto10 1
+wait 300
+expect place 10
+expect at1690 1
+wait 200
+key 24 down 100
+wait 1400
+key 24 up
+wait 5000
+expect swim1960 1
+wait 300
+expect toX1790 1
+wait 1300
+key 26 down 100
+wait 60
+key 26 up
+wait 1500
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect yX226 1
+expect swim2200 1
+wait 300
+expect toX2300 1
+wait 700
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect yX272 1
+# the shell's own crate on the plate: no light, no door
+expect swim1920 1
+wait 300

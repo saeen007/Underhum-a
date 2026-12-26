@@ -54,7 +54,7 @@ wait 200
 tapkey 19
 wait 200
 wait 100
-expect sig 1
+expect has1 1
 expect toX1500 1
 wait 6500
 expect yX131 1

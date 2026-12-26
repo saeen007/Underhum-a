@@ -6,7 +6,7 @@ enum { O_CRATE, O_PLATE, O_LEVER, O_DOOR, O_LIFT, O_ECHO, O_TREE, O_TALL, O_CARV
 enum { B_STONE, B_DECK };
 typedef struct { int16_t x, y, w, h; uint8_t kind; } box_t;                  /* h in pixels, 24 a course; a deck is only a floor */
 typedef struct { uint8_t t; int16_t x, y, a, b; uint16_t in, out; } odef_t;
-#define NOBJ 20
+#define NOBJ 32
 static void choir_set(int i);
 static float jelly_floor(int i, float x, float y, float g_);
 static void note(int n, float amp);
@@ -16,8 +16,9 @@ static const odef_t *od_; static int nod;
 static struct { float x, y, vx, vy, k, t, hx; int on, st; } ob[NOBJ];
 static uint32_t sig_;                    /* the signals now */
 static float kill_y = 380.0f, room_low = 62.0f;
+static int g_sings;                      /* this place's Voice is free: the water does as it likes */
 static uint32_t g_keys;                  /* the keys held now */
-static int caught, carved_new = -1;
+static int caught, carved_new = -1, wheel_l = -1;     /* wheel_l: the wheel turned last. All of them move the one water */
 static uint16_t found;                   /* the carvings seen, kept */
 static const uint8_t HUMK[5] = {9, 12, 14, 16, 19};
 static const uint8_t TUNES[4][6] = {{3, 0, 2, 3, 0, 0}, {4, 3, 2, 1, 0, 0}, {5, 0, 1, 2, 3, 4}, {4, 0, 3, 1, 4, 0}};
@@ -27,7 +28,7 @@ static const uint8_t TUNES[4][6] = {{3, 0, 2, 3, 0, 0}, {4, 3, 2, 1, 0, 0}, {5, 
 static float obj_y(int i) { return od_[i].y ? (float)od_[i].y : ground((float)od_[i].x); }
 static void things_set(const box_t *b, int n, const odef_t *o, int m)
 {
-    bx_ = b; nbx = n; od_ = o; nod = m > NOBJ ? NOBJ : m; sig_ = 0; held_now = -1; caught = 0; carved_new = -1;
+    bx_ = b; nbx = n; od_ = o; nod = m > NOBJ ? NOBJ : m; sig_ = 0; held_now = -1; caught = 0; carved_new = wheel_l = -1;
     for (int i = 0; i < nod; i++) {
         ob[i].x = (float)o[i].x; ob[i].y = obj_y(i); ob[i].vx = ob[i].vy = ob[i].k = ob[i].t = 0.0f; ob[i].on = 0; ob[i].st = 0; ob[i].hx = 0.0f;
         if (o[i].t == O_TALL) ob[i].vx = 1.0f;
@@ -91,13 +92,14 @@ static float crate_floor(int i, float x, float y)
 {
     float a = ground(x - 11.0f), b = ground(x + 11.0f), c = ground(x), f = a < b ? a : b;
     f = c < f ? c : f;
+    for (int k = 0; k < npods; k++) if (pods[k].open > 0.7f && y <= pods[k].y + 7.0f && pods[k].y < f && (fm_fabsf(x - 11.0f - pods[k].x) < 30.6f || fm_fabsf(x + 11.0f - pods[k].x) < 30.6f)) f = pods[k].y;    /* an open flower holds it too */
     a = thing_floor(x - 11.0f, y, f, i); b = thing_floor(x + 11.0f, y, f, i);
     return a < b ? a : b;
 }
 static int crate_go(int i, float d)      /* along, if there is room */
 {
     float nx = ob[i].x + d, e = nx + (d > 0.0f ? CR_W : -CR_W);
-    if (nx < 30.0f || nx > world_w - 40.0f || ground(e) < ob[i].y - 6.0f || thing_block(e, ob[i].y - CR_H + 1.0f, ob[i].y - 3.0f, 1, i)) return 0;
+    if (nx < 30.0f || nx > world_w - 40.0f || ground(e) < ob[i].y - (ob[i].y > RIVER_Y + 4.0f && ob[i].y < RIVER_Y + 24.0f ? 18.0f : 6.0f) || thing_block(e, ob[i].y - CR_H + 1.0f, ob[i].y - 3.0f, 1, i)) return 0;
     ob[i].x = nx; return 1;
 }
 static int crate_near(float reach)       /* a crate beside him to take hold of */
@@ -152,7 +154,7 @@ static void tall_step(int i, float dt)
         if (ob[i].st == 0) { if (ob[i].x > x1) dir = -1.0f; if (ob[i].x < x0) dir = 1.0f; want = dir; v = sp_; }
         else { want = ob[i].hx > ob[i].x ? 1.0f : -1.0f; v = ob[i].st == 3 ? 88.0f : sp_ * 1.7f; }
         ob[i].vx = want;
-        if (thing_block(ob[i].x + want * 16.0f, ob[i].y - 50.0f, ob[i].y - 10.0f, 0, -1) || ground(ob[i].x + want * 20.0f) > ob[i].y + 30.0f) { if (ob[i].st == 0) ob[i].vx = -want; else if (ob[i].st == 1) { ob[i].st = 2; ob[i].t = 3.0f; } v = 0.0f; }
+        if (thing_block(ob[i].x + want * 16.0f, ob[i].y - 50.0f, ob[i].y - 10.0f, 0, -1) || fm_fabsf(ground(ob[i].x + want * 20.0f) - ob[i].y) > 30.0f) { if (ob[i].st == 0) ob[i].vx = -want; else if (ob[i].st == 1) { ob[i].st = 2; ob[i].t = 3.0f; } v = 0.0f; }
         ob[i].x += want * v * dt; ob[i].k += v * dt / 44.0f;
     }
     if (ob[i].st == 3 && ad < 17.0f && near_ && !hidden()) caught = 1;
@@ -174,7 +176,9 @@ static void things_step(float dt, uint32_t hit)
         case O_CRATE: {
             float f = crate_floor(i, ob[i].x, ob[i].y - 2.0f), top = RIVER_Y + 11.0f;
             if (RIVER_Y < 900.0f && f > top + 1.0f && ob[i].y > top - 3.0f) {                     /* it floats */
-                ob[i].vy += ((top + 0.8f * fm_sinf(draw_t * 1.4f + ob[i].x) - ob[i].y) * 26.0f - ob[i].vy * 5.0f) * dt; ob[i].y += ob[i].vy * dt;
+                ob[i].vy += ((top + 0.8f * fm_sinf(draw_t * 1.4f + ob[i].x) - ob[i].y) * 26.0f - ob[i].vy * 5.0f) * dt;
+                if (ob[i].vy < 0.0f && thing_block(ob[i].x, ob[i].y - CR_H - 2.0f, ob[i].y - CR_H + 3.0f, 0, -1)) ob[i].vy = 0.0f;       /* stone above holds it down */
+                ob[i].y += ob[i].vy * dt;
             } else if (ob[i].y < f - 0.6f) {
                 ob[i].vy += 700.0f * dt; ob[i].y += ob[i].vy * dt;
                 if (ob[i].y >= f) { if (ob[i].vy > 70.0f) { snd(SND_NOISE, 340.0f, 0.4f, 90.0f, 0.0f); snd(SND_TRI, 82.0f, 0.3f, 130.0f, -40.0f); } ob[i].y = f; ob[i].vy = 0.0f; }
@@ -184,6 +188,7 @@ static void things_step(float dt, uint32_t hit)
         case O_PLATE: {
             int on = N.st == N_GROUND && fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 7.0f;
             for (k = 0; k < nod; k++) if (od_[k].t == O_CRATE && fm_fabsf(ob[k].x - ob[i].x) < 24.0f && fm_fabsf(ob[k].y - ob[i].y) < 6.0f) on = 1;
+                else if (od_[k].t == O_TALL && fm_fabsf(ob[k].x - ob[i].x) < 22.0f && fm_fabsf(ob[k].y - ob[i].y) < 8.0f) on = 1;         /* somebody tall is somebody heavy */
             if (on && !ob[i].on) snd(SND_TRI, 98.0f, 0.3f, 160.0f, 0.0f);
             if (!on && ob[i].on && !o->a) snd(SND_TRI, 74.0f, 0.2f, 160.0f, 0.0f);
             ob[i].on = on || (o->a && ob[i].on); ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 9.0f);
@@ -234,16 +239,17 @@ static void things_step(float dt, uint32_t hit)
             ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 1.6f);
             break;
         case O_WHEEL:
-            if (by_him && (g_keys & K_GRAB) && ob[i].st == 0) { ob[i].t += dt * 0.9f; ob[i].k += dt * 3.0f; if (squeak > 0.12f) snd(SND_TRI, 95.0f + 30.0f * rf(), 0.14f, 45.0f, 0.0f); if (ob[i].t >= 1.0f) { ob[i].t = 0.0f; ob[i].st = 1; ob[i].on ^= 1; snd(SND_TRI, 65.4f, 0.4f, 700.0f, 0.0f); } }
+            if (by_him && (g_keys & K_GRAB) && ob[i].st == 0) { ob[i].t += dt * 0.9f; ob[i].k += dt * 3.0f; if (squeak > 0.12f) snd(SND_TRI, 95.0f + 30.0f * rf(), 0.14f, 45.0f, 0.0f); if (ob[i].t >= 1.0f) { ob[i].t = 0.0f; ob[i].st = 1; ob[i].on = fm_fabsf(river_y - (float)o->a) < fm_fabsf(river_y - (float)o->b); wheel_l = i; snd(SND_TRI, 65.4f, 0.4f, 700.0f, 0.0f); } }
             else { ob[i].t = 0.0f; if (!(g_keys & K_GRAB)) ob[i].st = 0; }
-            {
+            if (wheel_l == i && !g_sings) {
                 float to = (float)(ob[i].on ? o->b : o->a), d = to - river_y, m = 24.0f * dt;
                 if (fm_fabsf(d) > 0.2f) { river_y += d > m ? m : d < -m ? -m : d; if (squeak > 0.12f) snd(SND_NOISE, 260.0f + rf() * 200.0f, 0.2f, 120.0f, 0.0f); }
             }
             break;
         case O_CHOIR: choir_step(i, dt, hit); if (ob[i].st == 3) s |= o->out; break;
         case O_MIRROR:
-            if (grab && fm_fabsf(dx) < 27.0f && fm_fabsf(N.y - 26.0f - ob[i].y) < 32.0f) { ob[i].st ^= 1; snd(SND_SINE, 1396.9f, 0.10f, 260.0f, 0.0f); snd(SND_TRI, 220.0f, 0.2f, 70.0f, 0.0f); }
+            if (o->in) { k = o->in - 1; ob[i].x = ob[k].x; ob[i].y = ob[k].y - CR_H - 26.0f; }           /* it stands on a crate, and he turns it from up there */
+            if (grab && fm_fabsf(dx) < 27.0f && (o->in ? fm_fabsf(N.y - 26.0f - ob[i].y) < 9.0f : fm_fabsf(N.y - 26.0f - ob[i].y) < 32.0f)) { ob[i].st ^= 1; snd(SND_SINE, 1396.9f, 0.10f, 260.0f, 0.0f); snd(SND_TRI, 220.0f, 0.2f, 70.0f, 0.0f); }
             ob[i].k += ((float)ob[i].st - ob[i].k) * fm_minf(1.0f, dt * 9.0f);
             break;
         case O_BULB:

@@ -27,8 +27,108 @@ expect mode 0
 expect toX1470 1
 wait 3500
 shot ws2.png
-expect toX1766 1
-wait 6500
+# the floating shell: under the light, and turned
+expect toX1690 1
+wait 5000
+shot wt1.png
+expect swim1900 1
+wait 500
+key 24 down 100
+expect toX2051 1
+wait 6000
+key 24 up
+wait 500
+shot wt2.png
+expect toX2090 1
+wait 200
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect toX2080 1
+wait 900
+expect yX231 1
+key 24 down 100
+wait 60
+key 24 up
+wait 500
+shot wt3.png
+expect has4 1
+# low water: it wakes the low plant, the cage opens
+expect at1690 1
+wait 200
+key 24 down 100
+wait 1400
+key 24 up
+wait 5000
+shot wt4.png
+expect has1 1
+expect swim2280 1
+wait 300
+expect toX2307 1
+wait 1500
+shot wt5.png
+key 24 down 100
+expect toX2170 1
+wait 7000
+key 24 up
+wait 300
+shot wt6.png
+expect at1690 1
+wait 200
+key 24 down 100
+wait 1400
+key 24 up
+wait 5000
+shot wt7.png
+expect swim2040 1
+wait 300
+expect toX2090 1
+wait 300
+key 26 down 100
+wait 60
+key 26 up
+wait 2500
+expect toX2080 1
+wait 900
+expect has4 1
+expect swim2170 1
+wait 400
+key 24 down 100
+expect toX2390 1
+wait 9000
+key 24 up
+wait 500
+shot wt8.png
+expect swim2330 1
+wait 300
+expect toX2440 1
+wait 200
+key 26 down 100
+wait 60
+key 26 up
+wait 1500
+key 26 down 100
+wait 60
+key 26 up
+wait 3000
+expect yX250 1
+expect past2410 1
+shot wt8b.png
+expect toX2417 1
+wait 1200
+key 24 down 100
+expect toX2508 1
+wait 4500
+key 24 up
+wait 400
+shot wt9.png
+expect has6 1
+expect toX2740 1
+wait 5000
+expect past2720 1
+expect toX2822 1
+wait 3000
 key 24 down 100
 wait 2600
 key 24 up
@@ -43,15 +143,15 @@ wait 9000
 expect river 6
 expect mode 6
 shot ws6.png
-expect toX2000 1
+expect toX3056 1
 wait 6000
 key 26 down 100
 wait 1500
 key 26 up
-expect toX2120 1
-expect jumpX2004 1
+expect toX3176 1
+expect jumpX3060 1
 wait 4500
-expect past2040 1
+expect past3096 1
 expect mode 0
 shot ws7.png
 key 4 down 100
