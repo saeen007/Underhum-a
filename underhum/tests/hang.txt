@@ -1,0 +1,33 @@
+# UNDERHUM: hanging from a lift, he goes up with it (the Old Mill)
+expect goto2 1
+wait 300
+expect place 4
+expect at1590 1
+expect tX14_1700 1
+wait 100
+key 24 down 100
+wait 60
+key 24 up
+expect toX1673 1
+wait 1450
+key 24 down 100
+key 26 down 100
+wait 60
+key 26 up
+wait 700
+key 24 up
+expect mode 2
+shot hg1.png
+wait 700
+expect mode 2
+shot hg2.png
+wait 2500
+expect mode 2
+expect yX110 1
+shot hg3.png
+key 4 down 100
+wait 1500
+key 4 up
+expect mode 0
+expect yX70 1
+expect past1683 1

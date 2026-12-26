@@ -60,6 +60,14 @@ static float thing_floor(float x, float y, float g_, int skip)
     }
     return g_;
 }
+static int edge_moved(float *ex, float *ey)                                  /* where the thing he hangs from has its edge now */
+{
+    float w;
+    if (edge_ob >= nod) return 0;
+    w = od_[edge_ob].t == O_LIFT ? (float)od_[edge_ob].b * 0.5f : CR_W;
+    *ex = ob[edge_ob].x - (float)N.dir * (w - 1.0f); *ey = ob[edge_ob].y - (od_[edge_ob].t == O_LIFT ? 0.0f : CR_H);
+    return 1;
+}
 static int thing_edge(float xx, float *ex, float *ey)                        /* the edge of something at xx, for his hands */
 {
     float x0 = 0.0f, x1 = 0.0f, y = 0.0f;
@@ -72,6 +80,7 @@ static int thing_edge(float xx, float *ex, float *ey)                        /* 
         if (xx < x0 || xx > x1 || (N.dir > 0 ? N.x > x0 + 12.0f : N.x < x1 - 12.0f) || y > N.y - 14.0f) continue;
         *ex = N.dir > 0 ? x0 + 1.0f : x1 - 1.0f; *ey = y;
         if (thing_block(*ex + (float)N.dir * 8.0f, y - 30.0f, y - 2.0f, 1, -1)) continue;
+        edge_ob = i - nbx;
         return 1;
     }
     return 0;

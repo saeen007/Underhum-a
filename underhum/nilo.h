@@ -117,10 +117,13 @@ static void nilo_put(float x, float y, int dir)
     for (int i = 0; i < 7; i++) { N.px[i] = N.qx[i] = x - 2.0f * (float)i; N.py[i] = N.qy[i] = y - 24.0f + 2.0f * (float)i; }
 }
 
+static int edge_ob = -1;                 /* what he hangs from, when it is a thing that moves: a lift, a crate */
+static int edge_moved(float *ex, float *ey);
 static int try_ledge(void)               /* the edge of something, in reach of his hands */
 {
     float hands = N.y - 40.0f, ex = 0.0f, ey = 0.0f;
     int i, ok = 0;
+    edge_ob = -1;
     for (i = 3; i < 13 && !ok; i++) {
         float xx = N.x + (float)(N.dir * i), g_ = ground(xx);
         if (g_ < N.y - 20.0f && ground(xx - (float)(N.dir * 3)) > g_ + 20.0f) { ex = xx - (float)N.dir; ey = g_; ok = 1; }
@@ -210,6 +213,10 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
     N.wade = N.st == N_GROUND && N.y > RIVER_Y + 1.0f && (place != 1 || (N.x > POOL0_X0 && N.x < POOL0_X1));
     if (N.st == N_SWIM) { swim(dt, mv, run, duck, jump, up, grab); return; }
     N.breath = fm_minf(1.0f, N.breath + dt * 0.8f);
+    if ((N.st == N_HANG || N.st == N_CLIMB) && edge_ob >= 0 && edge_moved(&N.edge_x, &N.edge_y) && N.st == N_HANG) {        /* he goes where it goes */
+        N.x = N.edge_x - (float)N.dir * 6.0f; N.y = N.edge_y + 40.0f;
+        if (N.y >= ground(N.x)) { N.st = N_GROUND; N.y = ground(N.x); N.t = 0.0f; edge_ob = -1; }                          /* down to the ground: he stands */
+    }
     if (N.st == N_CLIMB) {
         float k = fm_minf(N.t / 0.62f, 1.0f), a = smooth(fm_minf(k * 1.45f, 1.0f)), b = smooth(fm_clampf(k * 2.0f - 1.0f, 0.0f, 1.0f));
         N.x = N.edge_x - (float)N.dir * 6.0f + (float)N.dir * 13.0f * b;
