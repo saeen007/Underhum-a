@@ -42,3 +42,5 @@ key 16 down 100
 wait 3000
 key 16 up
 expect has16 0
+# the dog never went through a wall
+expect dogbad 0

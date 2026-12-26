@@ -2,7 +2,7 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 20**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
+This is **test 21**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
 
 | | Place | What is there |
 |---|---|---|

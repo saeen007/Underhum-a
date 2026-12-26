@@ -107,3 +107,5 @@ expect yX272 1
 # the shell's own crate on the plate: no light, no door
 expect swim1920 1
 wait 300
+# the dog never went through a wall
+expect dogbad 0

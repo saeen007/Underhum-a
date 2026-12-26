@@ -37,3 +37,5 @@ expect has24 1
 expect runX3560 1
 wait 6500
 expect past3500 0
+# the dog never went through a wall
+expect dogbad 0

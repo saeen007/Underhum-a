@@ -14,12 +14,16 @@ static void dog_put(float x, float y, int dir) { dg.x = x; dg.y = y; dg.dir = di
 static void dog_begin(void) { float x = fm_maxf(N.x - 24.0f, 20.0f); memset(&dg, 0, sizeof dg); dog_put(x, dog_floor(x, N.y - 6.0f), 1); dg.a = 1.0f; dg.lost = place == 13; }
 static int dog_clear(float x1, float y1)         /* nothing solid between here and there */
 {
-    for (int k = 1; k < 8; k++) {
-        float q = (float)k / 8.0f, x = dg.x + (x1 - dg.x) * q, y = dg.y + (y1 - dg.y) * q - 26.0f * 4.0f * q * (1.0f - q);
-        if (thing_block(x, y - 12.0f, y - 5.0f, 0, -1)) return 0;
+    for (int k = 1; k < 20; k++) {
+        float q = (float)k / 20.0f, x = dg.x + (x1 - dg.x) * q, y = dg.y + (y1 - dg.y) * q - 26.0f * 4.0f * q * (1.0f - q);
+        if (stone_at(x, y - 12.0f, y - 5.0f)) return 0;
     }
     return 1;
 }
+static int dog_in_stone(void) { return stone_at(dg.x, dg.y - 11.0f, dg.y - 4.0f); }
+#ifdef PLAT_HOST
+static int dog_bad;                              /* a test counts the moments he could be seen inside a wall */
+#endif
 static void dog_step(float dt)
 {
     float dx = N.x - dg.x, ad = fm_fabsf(dx), dy = N.y - dg.y, want = 0.0f, tall = 999.0f, f;
@@ -47,14 +51,19 @@ static void dog_step(float dt)
         dg.a = fm_maxf(0.0f, dg.a - dt * 3.5f); dg.t += dt;
         if (dg.a <= 0.0f && dg.t > 0.8f && firm && g.gone <= 0.0f) {
             float s = -(float)N.dir * 26.0f, x = N.x + s, y;
-            if (N.st == N_SWIM) { dog_put(x, RIVER_Y + 9.0f, N.dir); dg.st = DG_SWIM; return; }
+            if (N.st == N_SWIM) {
+                y = RIVER_Y + 9.0f; if (blocked(x, y, 13.0f, 1)) x = N.x;
+                if (!blocked(x, y, 13.0f, 1)) { dog_put(x, y, N.dir); dg.st = DG_SWIM; }
+                return;
+            }
             y = dog_floor(x, N.y - 5.0f);
-            if (fm_fabsf(y - N.y) > 16.0f || thing_block(x, y - 14.0f, y - 3.0f, 1, -1)) { x = N.x - (float)N.dir * 8.0f; y = dog_floor(x, N.y - 5.0f); }
+            if (fm_fabsf(y - N.y) > 16.0f || blocked(x, y, 14.0f, 1)) { x = N.x - (float)N.dir * 8.0f; y = dog_floor(x, N.y - 5.0f); }
             if (fm_fabsf(y - N.y) < 16.0f) dog_put(x, y, N.dir);
         }
         return;
     }
     dg.a = fm_minf(1.0f, dg.a + dt * 3.0f);
+    if (dg.st != DG_HOP && dog_in_stone()) { dg.st = DG_AWAY; dg.t = 0.0f; dg.a = fm_minf(dg.a, 0.3f); return; }       /* a gate came down, or the water took him under a roof: he is out of there */
     if (N.st == N_GONE || ad > 210.0f || fm_fabsf(dy) > 190.0f) { dg.st = DG_AWAY; dg.t = 0.0f; return; }
 
     if (dg.st == DG_HOP) {
@@ -70,9 +79,9 @@ static void dog_step(float dt)
     dg.vx += (want - dg.vx) * fm_minf(1.0f, dt * 9.0f);
     if (fm_fabsf(dg.vx) > 6.0f) dg.dir = dg.vx > 0.0f ? 1 : -1; else if (ad > 8.0f && dg.idle > 0.3f) dg.dir = dx > 0.0f ? 1 : -1;
     {
-        float nx = dg.x + dg.vx * dt, s = dg.vx > 0.0f ? 7.0f : -7.0f, top = dg.y - 13.0f;
+        float nx = dg.x + dg.vx * dt, s = dg.vx > 0.0f ? 9.0f : -9.0f;
         if (want != 0.0f) {
-            if (ground(nx + s) < dg.y - 9.0f || thing_block(nx + s, top, dg.y - 3.0f, 1, -1)) no = 1;
+            if (blocked(nx + s, dg.y, 13.0f, 1)) no = 1;                              /* the same walls that stop Nilo */
             else if (dg.st == DG_FOOT && dog_floor(nx + s, dg.y) > dg.y + 44.0f && !(wet && ground(nx + s) > RIVER_Y + 14.0f && dg.y > RIVER_Y - 60.0f)) no = 1;       /* a drop: it waits to see where he goes */
         }
         if (no) dg.vx = 0.0f; else dg.x = nx;

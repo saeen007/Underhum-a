@@ -85,3 +85,5 @@ wait 3500
 expect place 3
 wait 1500
 shot w9.png
+# the dog never went through a wall
+expect dogbad 0

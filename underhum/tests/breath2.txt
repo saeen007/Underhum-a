@@ -34,3 +34,5 @@ expect at2750 1
 tapkey 22
 wait 200
 expect st0 1
+# the dog never went through a wall
+expect dogbad 0

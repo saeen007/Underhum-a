@@ -95,3 +95,5 @@ key 4 down 100
 wait 8000
 key 4 up
 expect place 13
+# the dog never went through a wall
+expect dogbad 0

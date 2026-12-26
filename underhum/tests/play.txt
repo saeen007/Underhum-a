@@ -174,3 +174,5 @@ wait 4200
 key 4 up
 wait 2500
 expect place 5
+# the dog never went through a wall
+expect dogbad 0

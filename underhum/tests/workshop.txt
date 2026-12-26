@@ -199,3 +199,5 @@ wait 5000
 shot sh7.png
 wait 6000
 shot sh8.png
+# the dog never went through a wall
+expect dogbad 0
