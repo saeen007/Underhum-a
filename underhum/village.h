@@ -17,6 +17,9 @@ static struct {
     float bx[NBUB], by[NBUB], bl[NBUB], bub;
     float fx[NFISH], fy[NFISH], fv[NFISH], fw[NFISH];
 } V;
+/* what he hums of an evening, and the mountain's answer: the same notes, as far apart as he set them */
+#define NTUNE 12
+static struct { int n, last, all, back; float t, quiet, at[NTUNE]; uint8_t key[NTUNE]; } tune;       /* back: it is answering */
 #define SHELL_X 836.0f
 #define CINE 10.0f                       /* the look back: Nilo, then Oda's hand, then what she seems to point at */
 
@@ -28,7 +31,7 @@ static void bubble(float x, float y)
 static void village_begin(void)
 {
     river_y = 234.0f; ferry_lo = 640.0f; ferry_hi = 1151.0f;
-    V.still = V.shell = V.seen = 0; V.told = 0; V.since = V.cine = V.untie = V.tale = V.cut = V.tstop = V.glow = 0.0f; V.act = place ? 11 : 0; V.wave = 0;
+    V.still = V.shell = V.seen = 0; V.told = 0; V.since = V.cine = V.untie = V.tale = V.cut = V.tstop = V.glow = 0.0f; V.act = place ? 11 : 0; V.wave = 0; memset(&tune, 0, sizeof tune); tune.last = -1;
     for (int i = 0; i < NBUB; i++) V.bl[i] = 0.0f;
     for (int i = 0; i < NFISH; i++) { V.fx[i] = 560.0f + 95.0f * (float)i; V.fy[i] = 290.0f + (float)(i * 37 % 80); V.fv[i] = i & 1 ? 14.0f : -14.0f; }
     ferry.x = 905.0f; ferry.tied = 1; ferry.vx = 0.0f;
@@ -80,14 +83,18 @@ static void person(float x, float y, int kind, int dir, float t, float grey)
     if (grey > 0.0f) glow(sx, sy + 3.0f, 8.0f, RGB(255, 214, 140), grey * (0.5f + 0.18f * fm_sinf(draw_t * 0.8f + x)));
 }
 static float grey_now(void) { return V.still ? fm_minf(1.0f, V.since * 2.0f) : 0.0f; }
+static float folk_x(int i, float t, float *dir)
+{
+    float x = (float)FOLK[i].x, u = t * 0.16f;
+    *dir = (float)FOLK[i].dir;
+    if (FOLK[i].kind == F_CHILD) { u -= fm_floorf(u); *dir = u < 0.5f ? 1.0f : -1.0f; x += (u < 0.5f ? u : 1.0f - u) * 96.0f - 24.0f; }       /* to and fro */
+    return x;
+}
 static void folk_draw(float cx, float cy)
 {
     float k = grey_now(), t = V.still ? V.tstop : draw_t;
     for (unsigned i = 0; i < sizeof FOLK / sizeof FOLK[0]; i++) {
-        float x = (float)FOLK[i].x - cx, dir = (float)FOLK[i].dir, tt = t;
-        if (FOLK[i].kind == F_CHILD) {   /* to and fro */
-            float u = t * 0.16f; u -= fm_floorf(u); dir = u < 0.5f ? 1.0f : -1.0f; x += (u < 0.5f ? u : 1.0f - u) * 96.0f - 24.0f;
-        }
+        float dir, x = folk_x((int)i, t, &dir) - cx, tt = t;
         if (x < -100.0f || x > 340.0f) continue;
         person(x, (float)FOLK[i].y - cy, FOLK[i].kind, dir > 0.0f ? 1 : -1, tt, k);
     }

@@ -44,18 +44,43 @@ expect act 5
 expect toX200 1
 wait 1200
 shot e7.png
-# he hums; all of them hum
+# one note: the mountain gives it back, but it is not yet a tune
 key 12 down 100
-wait 1000
+wait 500
 key 12 up
+wait 1000
+shot e8a.png
+expect back 2
+expect act 5
+wait 1500
+expect tune 0
+# two more, another key each: now it is
+key 9 down 100
+wait 400
+key 9 up
+wait 200
+key 16 down 100
+wait 400
+key 16 up
+wait 200
+key 14 down 100
+wait 400
+key 14 up
+expect tune 3
+wait 1200
 expect act 6
-wait 2200
+expect glow 1
 shot e8.png
-wait 3000
+wait 700
+shot e8b.png
+wait 3200
 expect act 7
+wait 500
+shot e8c.png
 expect toX300 1
 wait 2500
 expect act 8
+shot e9a.png
 wait 3500
 shot e9.png
 turn SELECT 3 40
