@@ -108,6 +108,7 @@ static int crate_go(int i, float d)      /* along, if there is room */
     if (nx < 30.0f || nx > world_w - 40.0f || ground(e) < ob[i].y - (ob[i].y > RIVER_Y + 4.0f && ob[i].y < RIVER_Y + 24.0f ? 18.0f : 6.0f) || thing_block(e, ob[i].y - CR_H + 1.0f, ob[i].y - 3.0f, 1, i)) return 0;
     ob[i].x = nx; return 1;
 }
+static float side_floor(int i, float dx) { float x = ob[i].x + dx; return thing_floor(x, ob[i].y - 2.0f, ground(x), i); }
 static int crate_near(float reach)       /* a crate beside him to take hold of */
 {
     for (int i = 0; i < nod; i++) {
@@ -196,7 +197,22 @@ static void things_step(float dt, uint32_t hit)
             } else if (ob[i].y < f - 0.6f) {
                 ob[i].vy += 700.0f * dt; ob[i].y += ob[i].vy * dt;
                 if (ob[i].y >= f) { if (ob[i].vy > 70.0f) { snd(SND_NOISE, 340.0f, 0.4f, 90.0f, 0.0f); snd(SND_TRI, 82.0f, 0.3f, 130.0f, -40.0f); } ob[i].y = f; ob[i].vy = 0.0f; }
-            } else { ob[i].y = f; ob[i].vy = 0.0f; }
+            } else {
+                ob[i].vy = 0.0f;
+                if (ob[i].vx == 0.0f && RIVER_Y < 900.0f && ob[i].y > f + 6.0f) ob[i].vx = side_floor(i, 11.0f) < side_floor(i, -11.0f) ? 1.0f : -1.0f;      /* out of the water: a corner is on the bank */
+                if (ob[i].vx != 0.0f && ob[i].y > f + 1.0f) ob[i].y = fm_maxf(f, ob[i].y - 110.0f * dt);
+                else {
+                    ob[i].y = f;
+                    if (ob[i].vx != 0.0f) {                     /* and the rest of it follows, until all of it lies on the ground */
+                        float d = ob[i].vx * 80.0f * dt; int on_it = fm_fabsf(dx) < CR_W && fm_fabsf(N.y - ob[i].y + CR_H) < 4.0f;
+                        if (side_floor(i, -17.0f * ob[i].vx) < ob[i].y + 5.0f || !crate_go(i, d)) ob[i].vx = 0.0f;
+                        else if (on_it) N.x += d;
+                    }
+                }
+                goto lies;
+            }
+            ob[i].vx = 0.0f;
+        lies:
             if (ob[i].y > kill_y + 60.0f) { ob[i].x = (float)o->x; ob[i].y = obj_y(i); ob[i].vy = 0.0f; if (held_now == i) held_now = -1; }
             break; }
         case O_PLATE: {

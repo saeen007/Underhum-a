@@ -99,6 +99,7 @@ expect toX2390 1
 wait 9000
 key 24 up
 wait 500
+expect ox9 2417
 shot wt8.png
 expect swim2330 1
 wait 300
