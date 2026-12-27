@@ -285,6 +285,7 @@ static void water(int x0, int x1, int wy, int seed, float see)               /* 
 }
 
 /* =============================================================== the colours === */
+static int col_only = -1;                /* when the silence comes down from the mountain: only this layer changes */
 static void colours(int where)           /* 0 the village at dusk, 1 the village gone still, 2 the Green, 3 the Drowned Steps */
 {
     /* each material: dark, middle, light. The fifth is lamplight: a window, a lantern */
@@ -307,9 +308,12 @@ static void colours(int where)           /* 0 the village at dusk, 1 the village
         {{70, 58, 122}, {236, 156, 140}, {255, 214, 146}, {84, 122, 1.6f}}, {{26, 32, 66}, {112, 114, 144}, {168, 172, 190}, {84, 118, 2.4f}}, {{58, 124, 108}, {140, 190, 140}, {250, 250, 196}, {176, 36, 2.6f}}, {{104, 142, 146}, {238, 206, 150}, {255, 244, 200}, {150, 84, 1.5f}}, {{16, 42, 72}, {8, 22, 44}, {126, 206, 214}, {150, -16, 1.9f}}};
     int l, m, i, x, y;
     M[4][0] = where == 1 ? (col_t){10, 14, 32} : (col_t){190, 84, 30}; M[4][1] = where == 1 ? (col_t){22, 28, 52} : (col_t){255, 176, 70}; M[4][2] = where == 1 ? (col_t){52, 62, 92} : (col_t){255, 246, 196};
+    if (col_only < 0) {
     WATER_C = where == 0 ? (col_t){44, 38, 84} : where == 1 ? (col_t){14, 20, 48} : where == 3 ? (col_t){52, 84, 74} : where == 4 ? (col_t){6, 30, 58} : (col_t){6, 44, 50};
     WATER_L = where == 0 ? RGB(255, 206, 178) : where == 1 ? RGB(130, 144, 178) : where == 3 ? RGB(255, 236, 178) : where == 4 ? RGB(150, 214, 236) : RGB(170, 226, 202);
+    }
     for (l = 0; l < NLAYER; l++)
+        if (col_only < 0 || l == col_only)
         for (m = 0; m < MISTS; m++) {
             float t = (float)m / (float)(MISTS - 1), k = YY[where][l].a + (YY[where][l].b - YY[where][l].a) * t;
             col_t mc = cmix(YY[where][l].ca, YY[where][l].cb, t);
@@ -326,7 +330,7 @@ static void colours(int where)           /* 0 the village at dusk, 1 the village
                 tints[l][m][i] = swap16(c565(cmix(c, mc, kk)));
             }
         }
-    for (y = 0; y < SKY_H; y++)
+    if (col_only <= 0) for (y = 0; y < SKY_H; y++)
         for (x = 0; x < SCR; x++) {
             static const uint8_t BAY[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
             const col_t *q = SKY[where];

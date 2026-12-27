@@ -17,6 +17,7 @@ turn SELECT -8
 wait 300
 tap PLAY
 wait 700
+expect eve11 1
 # he walks while it turns, and stops with it
 expect at60 1
 turn SELECT 12 110
@@ -74,6 +75,7 @@ expect menu 0
 expect state 0
 tap PLAY
 wait 700
+expect eve11 1
 expect at60 1
 turn SELECT 1 40
 wait 1200

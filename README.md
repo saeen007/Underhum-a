@@ -2,11 +2,11 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 22**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
+This is **test 23**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
 
 | | Place | What is there |
 |---|---|---|
-| 1.1 | The Still Village | A river to dive in, a lamp-shell on its bed, and the moment the hum stops |
+| 1.1 | The Still Village | The last evening: Woof runs off, a crate for a neighbour, the village hums, and Oda drops her lamp-shell in the river. Then the hum stops |
 | 1.2 | The Reed Beds | A weir with a gate under water, the first Tall One close to, a crate that floats |
 | 1.3 | The Old Mill | Plates, lifts and crates, and somebody tall on the ground floor |
 | 2.1 | The Green | Climb, crawl, push a log, hum to the flowers, swing, and answer a stone that sings |
@@ -21,7 +21,7 @@ This is **test 22**: four chapters in fourteen places, up to the turn of the sto
 | 4.3 | The Workshop | The great wall, a bench he knows, a shell that floats, everything he has learned at once, the third Voice, and the lake coming in |
 | 4.4 | The Shore | Only to see |
 
-A small dog goes with him. It is no part of any puzzle, but it hears the Tall Ones first.
+Woof, a small dog, goes with him. It is no part of any puzzle, but it hears the Tall Ones first.
 
 The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives the answer. Eight carvings are hidden along the way; together they tell the other half of the story.
 

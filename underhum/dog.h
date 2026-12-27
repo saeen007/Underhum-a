@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * UNDERHUM: the dog. It goes where Nilo goes. It has no part in any puzzle: too light for a plate, and Tall Ones don't look down that
+ * UNDERHUM: Woof, the dog. It goes where Nilo goes. It has no part in any puzzle: too light for a plate, and Tall Ones don't look down that
  * far. But it hears them before he does. It walks by itself on the same floors; where it can't, it leaps after him, and where he
  * goes a way no dog could, it finds its own and is there when he arrives. */
 enum { DG_FOOT, DG_HOP, DG_SWIM, DG_AWAY };
@@ -24,12 +24,34 @@ static int dog_in_stone(void) { return stone_at(dg.x, dg.y - 11.0f, dg.y - 4.0f)
 #ifdef PLAT_HOST
 static int dog_bad;                              /* a test counts the moments he could be seen inside a wall */
 #endif
+static int dog_arc(float dt)                     /* through the air, from there to there */
+{
+    float q;
+    dg.t += dt; q = fm_minf(1.0f, dg.t / dg.len);
+    dg.x = dg.x0 + (dg.x1 - dg.x0) * q; dg.y = dg.y0 + (dg.y1 - dg.y0) * q - (18.0f + 0.16f * fm_fabsf(dg.x1 - dg.x0)) * 4.0f * q * (1.0f - q) * (dg.y1 < dg.y0 - 30.0f ? 0.6f : 1.0f);
+    if (q >= 1.0f) { dg.st = DG_FOOT; dg.vy = 0.0f; dg.vx = 40.0f * (float)dg.dir; dg.stuck = 0.0f; }
+    return q >= 1.0f;
+}
+static void dog_leap(float x1, float y1, float len) { dg.st = DG_HOP; dg.t = 0.0f; dg.x0 = dg.x; dg.y0 = dg.y; dg.x1 = x1; dg.y1 = y1; dg.len = len; dg.dir = x1 > dg.x ? 1 : -1; }
+static void dog_bark(void) { for (int i = 0; i < 2; i++) { snd(SND_TRI, 520.0f + 60.0f * (float)i, 0.16f, 70.0f + 60.0f * (float)i, -900.0f); snd(SND_NOISE, 1500.0f, 0.10f, 60.0f + 60.0f * (float)i, -900.0f); } }
+static void dog_play(float dt)                   /* the first evening: off, up on the crate, and there it waits for him */
+{
+    float c = ob[0].x;
+    dg.a = 1.0f; dg.idle = 0.5f; dg.sit = dg.lost == 6 ? fm_minf(1.0f, dg.sit + dt * 4.0f) : 0.0f;
+    if (dg.lost == 4) { dg.vx = 150.0f; dg.dir = 1; dg.x += dg.vx * dt; dg.ph += dg.vx * dt / 34.0f; dg.y = ground(dg.x); if (dg.x > c - 36.0f) { dg.lost = 5; dog_leap(c, ob[0].y - CR_H, 0.45f); } }
+    else if (dg.lost == 6) {
+        dg.vx = 0.0f; dg.dir = N.x > c ? 1 : -1; dg.whine -= dt;
+        if (dg.whine <= 0.0f) { dg.whine = 3.2f; dog_bark(); }
+        if (N.x > c - 30.0f || held_now >= 0) { dg.lost = 7; dog_leap(c + 50.0f, ground(c + 50.0f), 0.5f); }
+    } else if (dog_arc(dt)) { dg.lost = dg.lost == 5 ? 6 : 0; dg.whine = 0.2f; if (!dg.lost) dg.glad = 1.4f; }
+}
 static void dog_step(float dt)
 {
     float dx = N.x - dg.x, ad = fm_fabsf(dx), dy = N.y - dg.y, want = 0.0f, tall = 999.0f, f;
     int i, wet = RIVER_Y < 900.0f && place != 1, firm = N.st == N_GROUND || N.st == N_PULL || (N.st == N_SWIM && N.y < FLOAT_Y + 14.0f), no = 0;
     if (still_t > 0.0f) return;                  /* it too */
-    if (dg.lost == 1 && N.x > 170.0f && N.st == N_GROUND) { dg.lost = 2; dg.st = DG_FOOT; dg.a = 1.0f; for (i = 0; i < 2; i++) { snd(SND_TRI, 520.0f + 60.0f * (float)i, 0.16f, 70.0f + 60.0f * (float)i, -900.0f); snd(SND_NOISE, 1500.0f, 0.10f, 60.0f + 60.0f * (float)i, -900.0f); } }
+    if (dg.lost == 1 && N.x > 170.0f && N.st == N_GROUND) { dg.lost = 2; dg.st = DG_FOOT; dg.a = 1.0f; dog_bark(); }
+    if (dg.lost > 3) { dog_play(dt); return; }
     if (dg.lost > 1) {                           /* in the Held Breath: something moved, and it was off */
         dg.sit = dg.sing = dg.idle = 0.0f;
         if (dg.lost == 2) { dg.vx = 176.0f; dg.dir = 1; dg.x += dg.vx * dt; dg.ph += dg.vx * dt / 34.0f; dg.y = dog_floor(dg.x, dg.y - 2.0f); if (dg.x > 1010.0f) { dg.lost = 3; dg.vx = 0.0f; dg.whine = 1.0f; } return; }
@@ -67,10 +89,7 @@ static void dog_step(float dt)
     if (N.st == N_GONE || ad > 210.0f || fm_fabsf(dy) > 190.0f) { dg.st = DG_AWAY; dg.t = 0.0f; return; }
 
     if (dg.st == DG_HOP) {
-        float q;
-        dg.t += dt; q = fm_minf(1.0f, dg.t / dg.len);
-        dg.x = dg.x0 + (dg.x1 - dg.x0) * q; dg.y = dg.y0 + (dg.y1 - dg.y0) * q - (18.0f + 0.16f * fm_fabsf(dg.x1 - dg.x0)) * 4.0f * q * (1.0f - q) * (dg.y1 < dg.y0 - 30.0f ? 0.6f : 1.0f);
-        if (q >= 1.0f) { dg.st = DG_FOOT; dg.vy = 0.0f; dg.vx = 40.0f * (float)dg.dir; dg.stuck = 0.0f; }
+        (void)dog_arc(dt);
         return;
     }
     /* how it keeps up: it lets him go a little, then trots, then runs */
@@ -105,7 +124,7 @@ static void dog_step(float dt)
     if (dg.stuck > 0.28f) {
         float x1 = N.x - (dx > 0.0f ? 12.0f : -12.0f), y1 = N.st == N_SWIM ? RIVER_Y + 9.0f : dog_floor(x1, N.y - 6.0f);
         if (N.st == N_GROUND && fm_fabsf(y1 - N.y) > 14.0f) { x1 = N.x; y1 = N.y; }
-        if (ad < 150.0f && fm_fabsf(dy) < 130.0f && dog_clear(x1, y1)) { dg.st = DG_HOP; dg.t = 0.0f; dg.x0 = dg.x; dg.y0 = dg.y; dg.x1 = x1; dg.y1 = y1; dg.len = 0.34f + 0.0022f * ad + 0.0018f * fm_fabsf(dy); dg.dir = dx > 0.0f ? 1 : -1; dg.stuck = 0.0f; }
+        if (ad < 150.0f && fm_fabsf(dy) < 130.0f && dog_clear(x1, y1)) { dog_leap(x1, y1, 0.34f + 0.0022f * ad + 0.0018f * fm_fabsf(dy)); dg.dir = dx > 0.0f ? 1 : -1; dg.stuck = 0.0f; }
         else if (dg.stuck > 2.2f && ad > 60.0f) { dg.st = DG_AWAY; dg.t = 0.0f; dg.stuck = 0.0f; }
     }
 }

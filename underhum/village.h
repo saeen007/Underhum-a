@@ -2,7 +2,7 @@
  * UNDERHUM: the Still Village. Its people, the river and what is under it, and the evening the hum stops. */
 typedef struct { int16_t x, y; uint8_t kind; int8_t dir; } folk_t;
 enum { F_ODA, F_SWEEP, F_FISH, F_CHILD, F_CARRY, F_SIT };
-static const folk_t FOLK[] = {{318, 221, F_ODA, 1}, {96, 223, F_SWEEP, 1}, {540, PIER_Y, F_FISH, 1}, {196, 222, F_CHILD, -1}, {246, 221, F_CARRY, -1}, {162, 223, F_SIT, 1}};
+static const folk_t FOLK[] = {{318, 221, F_ODA, 1}, {96, 223, F_SWEEP, 1}, {540, PIER_Y, F_FISH, 1}, {178, 222, F_CHILD, -1}, {246, 221, F_CARRY, -1}, {26, 223, F_SIT, 1}};
 #define NBUB 14
 #define NFISH 7
 static struct {
@@ -11,6 +11,9 @@ static struct {
     int told;                            /* the look at the mountain has had its words */
     int seen;                            /* he has come up and seen them */
     float since, cine, untie, tale;      /* since it stopped; the look back at the village; the knot; how long at Oda's side */
+    int act;                             /* the evening before: 0 its first words, 1 Woof is off, 2 the crate in the way, 3 a hand for the man, 4 thanks, 5 the child, 6 all of them hum, 7 Oda calls, 8 her shell, 9 in the water, 10 at the shell; 11 none of that */
+    int wave;                            /* how many layers of the picture have gone still, from the mountain down */
+    float cut, tstop, glow;              /* the look at the village while he is under water; the moment they stopped in; the mountain answering */
     float bx[NBUB], by[NBUB], bl[NBUB], bub;
     float fx[NFISH], fy[NFISH], fv[NFISH], fw[NFISH];
 } V;
@@ -25,7 +28,7 @@ static void bubble(float x, float y)
 static void village_begin(void)
 {
     river_y = 234.0f; ferry_lo = 640.0f; ferry_hi = 1151.0f;
-    V.still = V.shell = V.seen = 0; V.told = 0; V.since = V.cine = V.untie = V.tale = 0.0f;
+    V.still = V.shell = V.seen = 0; V.told = 0; V.since = V.cine = V.untie = V.tale = V.cut = V.tstop = V.glow = 0.0f; V.act = place ? 11 : 0; V.wave = 0;
     for (int i = 0; i < NBUB; i++) V.bl[i] = 0.0f;
     for (int i = 0; i < NFISH; i++) { V.fx[i] = 560.0f + 95.0f * (float)i; V.fy[i] = 290.0f + (float)(i * 37 % 80); V.fv[i] = i & 1 ? 14.0f : -14.0f; }
     ferry.x = 905.0f; ferry.tied = 1; ferry.vx = 0.0f;
@@ -79,7 +82,7 @@ static void person(float x, float y, int kind, int dir, float t, float grey)
 static float grey_now(void) { return V.still ? fm_minf(1.0f, V.since * 2.0f) : 0.0f; }
 static void folk_draw(float cx, float cy)
 {
-    float k = grey_now(), t = V.still ? 1.1f : draw_t;
+    float k = grey_now(), t = V.still ? V.tstop : draw_t;
     for (unsigned i = 0; i < sizeof FOLK / sizeof FOLK[0]; i++) {
         float x = (float)FOLK[i].x - cx, dir = (float)FOLK[i].dir, tt = t;
         if (FOLK[i].kind == F_CHILD) {   /* to and fro */

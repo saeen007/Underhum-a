@@ -3,11 +3,67 @@ wait 900
 expect place 0
 tap PLAY
 wait 700
+# the evening: first words, then Woof is off, up on the crate
+wait 2600
+shot e0.png
+expect act 0
+wait 3000
+shot e1.png
+wait 3300
+expect act 1
+expect lost 6
+shot e2.png
+# up after him, over it
+expect toX240 1
+expect jumpX92 1
+wait 900
+expect act 2
+shot e3.png
+wait 4500
+expect act 3
+expect lost 0
+shot e4.png
+# not into the river yet
+expect toX420 1
+wait 3000
+expect past370 0
+expect mode 0
+# the crate to the man
+expect toX158 1
+wait 4500
+key 24 down 100
+expect toX244 1
+wait 1500
+shot e5.png
+wait 1700
+expect act 4
+key 24 up
+shot e6.png
+wait 2600
+expect act 5
+expect toX200 1
+wait 1200
+shot e7.png
+# he hums; all of them hum
+key 12 down 100
+wait 1000
+key 12 up
+expect act 6
+wait 2200
+shot e8.png
+wait 3000
+expect act 7
+expect toX300 1
+wait 2500
+expect act 8
+wait 3500
+shot e9.png
 turn SELECT 3 40
-wait 8600
+wait 7000
 expect past558 1
 expect mode 6
 expect still 0
+expect act 9
 # down into the light, to the shell
 key 23 down 100
 wait 2300
@@ -21,8 +77,22 @@ wait 300
 key 24 up
 key 23 up
 expect shell 1
-expect still 1
+expect cut 1
+expect still 0
+wait 1300
+shot k0.png
+wait 1500
+shot k1.png
+wait 1000
+shot k2.png
 wait 900
+shot k3.png
+wait 3000
+expect still 1
+shot k4.png
+wait 2600
+expect cut 0
+wait 700
 shot w1.png
 # up: and they are all standing still
 key 26 down 100
