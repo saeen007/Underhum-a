@@ -241,26 +241,33 @@ static void knob(float dt, int32_t d)
 }
 
 /* the first evening, a word at a time: what is said, and (GLO) what more there is to say */
-static const char *const EVE[11][4] = {
+static const char *const EVE[13][4] = {
     {"EVERY EVENING,", "THE MOUNTAIN HUMMED", "", ""},
     {"WOOF! COME BACK!", "TWIST SELECT TO WALK", "TWICE TO RUN,", "BACK TO STOP"}, {"UP ON THE CRATE, AFTER WOOF", "JUMP: THE LAST WHITE KEY", "WALK AT IT AND JUMP,", "HE CLIMBS UP"},
-    {"NILO! PULL THAT CRATE TO ME?", "HOLD GRAB: KEY LEFT OF JUMP", "STAND AT THE CRATE, HOLD GRAB", "AND WALK EAST"}, {"THANK YOU, NILO!", "", "", ""}, {"NILO, HUM US A TUNE!", "3 NOTES OR MORE: D F G A C", "THE FIVE KEYS IN THE MIDDLE", "ARE HIS VOICE"},
-    {"LISTEN...", "THE MOUNTAIN HUMS IT BACK", "", ""}, {"GRANNY ODA IS CALLING", "BY THE PIER", "WALK EAST", "TO GRANNY ODA"}, {"MY LAMP-SHELL FELL IN!", "WILL YOU DIVE FOR IT, NILO?", "OFF THE BANK, INTO THE RIVER.", "DUCK KEY DIVES"},
-    {"DIVE: KEY LEFT OF GRAB", "SWIM UP: JUMP", "FOLLOW THE WINDOWS' LIGHT", "DOWN TO THE RIVERBED"}, {"THE LAMP-SHELL!", "HOLD GRAB", "THE KEY NEXT TO JUMP", ""}};
+    {"NILO! PULL THAT CRATE TO ME?", "HOLD GRAB: KEY LEFT OF JUMP", "STAND AT THE CRATE, HOLD GRAB", "AND WALK EAST"}, {"THANK YOU, NILO!", "GRANNY IS LOOKING FOR YOU", "", ""}, {"NILO! COME HERE, MY BOY", "GO TO GRANNY ODA", "WALK EAST", "TO GRANNY ODA"},
+    {"", "", "", ""}, {"NOW OUR SONG. HUM WITH ME", "3 NOTES OR MORE: D F G A C", "THE FIVE KEYS IN THE MIDDLE", "ARE HIS VOICE"}, {"LISTEN...", "THE MOUNTAIN HUMS IT BACK", "", ""}, {"", "", "", ""},
+    {"BRING BACK GRANNY'S LAMP", "INTO THE RIVER, EAST", "PAST THE PIER,", "THEN DUCK KEY DIVES"}, {"DIVE: KEY LEFT OF GRAB", "SWIM UP: JUMP", "ITS LIGHT RISES IN THE WATER.", "DIVE THERE"}, {"GRANNY'S LAMP-SHELL!", "HOLD GRAB", "THE KEY NEXT TO JUMP", ""}};
+/* Nilo and Oda. (She means every word of it) */
+static const struct { int8_t act, who; const char *a, *b; float t; } HER[7] = {                  /* who: 0 her, 1 her, with a heart, -1 nobody */
+    {6, -1, "GRANNY ODA RAISED NILO", "SINCE HE WAS VERY SMALL", 3.6f}, {6, 0, "LOOK AT YOU. YOUR SCARF", "HAS COME LOOSE AGAIN", 3.4f}, {6, 1, "I MADE IT ORANGE, SO I CAN", "ALWAYS FIND YOU", 3.8f},
+    {9, 0, "IT KNOWS YOUR VOICE, NILO.", "BUT IT SOUNDS SO TIRED...", 3.8f}, {9, 0, "OH! MY LAMP-SHELL!", "", FALL + 1.6f}, {9, 0, "WILL YOU DIVE FOR IT,", "MY LITTLE FISH?", 3.2f}, {9, 1, "TAKE YOUR TIME DOWN THERE.", "I LOVE YOU, NILO", 3.8f}};
+static int her(void) { return V.act == 6 ? V.line : V.act == 9 ? 3 + V.line : -1; }
+static void her_say(void) { int k = her(); app_say(HER[k].a, HER[k].b); g.msg_until = plat_ms() + (uint32_t)(fm_minf(HER[k].t, 3.7f) * 1000.0f); }
 static void eve_say(int k)
 {
     const char *b = EVE[k][1];
+    if (k == 6 || k == 9) { her_say(); return; }
     if (k == 1 && set.move == MOVE_TURN) b = "KEEP TURNING SELECT TO WALK";
     if (k == 1 && set.move == MOVE_KEYS) b = "WHITE KEYS, LEFT: 1ST AND 3RD";
-    app_say(EVE[k][0], b); g.msg_until = plat_ms() + (k == 4 ? 1900u : k == 6 ? 3400u : k == 8 ? 4600u : 9000u);
+    app_say(EVE[k][0], b); g.msg_until = plat_ms() + (k == 4 ? 2400u : k == 8 ? 3400u : k == 10 ? 5000u : 9000u);
 }
-static void eve(int k) { V.act = k; V.tale = 0.0f; eve_say(k); }
+static void eve(int k) { V.act = k; V.tale = 0.0f; V.line = 0; eve_say(k); }
 /* a hint, only when he asks for one (GLO): first a nudge; asked again, the answer */
 static void village_tip(const char **t)
 {
-    static const char *const W[3][4] = {{"THE FAR PIER IS HIGH", "A BOAT WOULD HELP", "IT IS TIED UNDER WATER:", "HOLD GRAB AT THE KNOT"},
-        {"THE BOAT IS FREE", "BRING IT TO THE PIER", "SWIM BEHIND IT, HOLD GRAB,", "PUSH IT EAST"}, {"UP INTO THE BOAT", "AND THEN UP AGAIN", "JUMP INTO THE BOAT, THEN", "JUMP AT THE BROKEN PIER"}};
-    const char *const *w = V.shell ? W[ferry.tied ? 0 : ferry.x < 1110.0f ? 1 : 2] : EVE[V.act < 1 ? 1 : V.act > 10 ? 9 : V.act];
+    static const char *const W[3][4] = {{"THE FAR PIER IS HIGH", "A BOAT WOULD HELP", "DIVE TO THE STAKE UNDER IT.", "HOLD GRAB AND JUMP: PULL UP"},
+        {"THE BOAT IS FREE", "BRING IT TO THE PIER", "SWIM TO ITS WEST SIDE,", "THEN PUSH IT EAST"}, {"UP INTO THE BOAT", "AND THEN UP AGAIN", "JUMP INTO THE BOAT, THEN", "JUMP AT THE BROKEN PIER"}};
+    const char *const *w = V.shell ? W[ferry.tied ? 0 : ferry.x < 1110.0f ? 1 : 2] : EVE[V.act < 1 ? 1 : V.act > 12 ? 11 : V.act];
     if (N.x > 1200.0f) return;
     for (int i = 0; i < 4; i++) t[i] = w[i];
     if (!V.shell && V.act < 2 && set.move == MOVE_TURN) { t[1] = "KEEP TURNING SELECT TO WALK"; t[2] = "FASTER"; t[3] = "TO RUN"; }
@@ -369,7 +376,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 24"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 25"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -457,14 +464,19 @@ static void answer(float dt)             /* he hums, the others hum along; he st
 /* who is speaking: a small bubble over them, or at the edge of the picture on the side where they are */
 static void speaker(float cx, float cy)
 {
-    static const int8_t WHO[9] = {-1, 6, -1, 4, 4, 3, -1, 0, 0};             /* by V.act: one of FOLK, or 6, Nilo */
-    int w = V.act < 9 && !V.still && plat_ms() < g.msg_until ? WHO[V.act] : -1;
+    static const int8_t WHO[13] = {-1, 6, -1, 4, 4, 0, -1, 0, -1, -1, -1, -1, -1};             /* by V.act: one of FOLK, or 6, Nilo */
+    int k_ = her(), w = V.act > 12 || V.still || plat_ms() >= g.msg_until ? -1 : k_ >= 0 ? (HER[k_].who < 0 ? -1 : 0) : WHO[V.act];
     float x, y, d, e = 120.0f / Z - 15.0f, pop;
-    if (w < 0 || g.st == ST_TITLE) return;
+    if (w < 0 || g.st == ST_TITLE || (V.fall > 0.5f && V.line == 1 && V.act == 9)) return;
     x = (w == 6 ? N.x : folk_x(w, draw_t, &d)) + 9.0f - cx; y = (w == 6 ? N.y - 57.0f : w == 4 ? 162.0f : w == 3 ? 183.0f : 175.0f) - cy;
     x = fm_clampf(x, 120.0f - e, 120.0f + e); pop = fm_minf(1.0f, 0.3f + V.tale * 5.0f);
     limb(x - 5.0f, y + 5.0f, 2.6f, x - 9.0f, y + 12.0f, 0.5f, RGB(252, 244, 222), RGB(252, 244, 222));
     ell(x, y, 12.5f * pop, 8.5f * pop, RGB(252, 244, 222), 32);
+    if (k_ >= 0 && HER[k_].who == 1) {   /* no words for it */
+        float b = 1.0f + 0.12f * fm_sinf(draw_t * 6.0f);
+        for (int q = -1; q < 2; q += 2) { ell(x + 2.3f * b * (float)q, y - 1.4f * b, 2.7f * b, 2.6f * b, RGB(224, 70, 70), 32); limb(x + 3.0f * b * (float)q, y - 0.6f, 1.7f, x, y + 4.0f * b, 0.8f, RGB(224, 70, 70), RGB(224, 70, 70)); }
+        return;
+    }
     for (int k = 0; k < 3; k++) { float b = fm_sinf(draw_t * 7.0f - (float)k * 0.9f); ell(x - 5.5f + 5.5f * (float)k, y - 1.6f * fm_maxf(0.0f, b), 1.7f, 1.7f, RGB(214, 104, 40), 32); }
 }
 static void evening(float dt)            /* before it: what they ask of him, and how he learns to walk, to climb, to pull, to hum */
@@ -472,26 +484,73 @@ static void evening(float dt)            /* before it: what they ask of him, and
     float was = V.tale, cx_ = ob[0].x;
     int a = V.act, fresh = !set.reached;
     V.tale += dt;
-    if (a > 10) return;
+    if (a > 12) return;
     if (!a) {
         if (was < 2.3f && V.tale >= 2.3f) { eve_say(0); g.msg_until = plat_ms() + 2900u; }
         if (was < 5.3f && V.tale >= 5.3f) { app_say("AND THE VILLAGE", "HUMMED ALONG"); g.msg_until = plat_ms() + 2600u; }
         if (V.tale > 8.0f || (V.tale > 0.4f && (g.keys & K_JUMP))) { eve(1); dg.lost = 4; dg.st = DG_FOOT; dog_bark(); }
         return;
     }
-    if (a != 6 && a != 4 && a < 8 && V.tale > 20.0f) eve(a);                 /* he may not have seen it */
+    if ((a < 4 || a == 5 || a == 7) && V.tale > 20.0f) eve(a);              /* he may not have seen it */
     if (a < 4 && cx_ >= 210.0f) { eve(4); snd(SND_TRI, 82.0f, 0.3f, 130.0f, -40.0f); snd(SND_SINE, 587.3f, 0.10f, 420.0f, 0.0f); }
     else if (a == 1 && N.x > cx_ - 56.0f) eve(2);
     else if (a == 2 && N.x > cx_ + 14.0f && N.st == N_GROUND && N.y > ob[0].y - 8.0f) eve(3);
-    else if (a == 4 && V.tale > 2.2f) eve(5);
-    else if (a == 5 && tune.back && tune.all > 2) eve(6);
-    else if (a == 6 && !tune.back && !tune.n && V.tale > 2.8f) { eve(7); snd(SND_NOISE, 2600.0f, 0.24f, 200.0f, -3000.0f); }
-    else if (a == 7 && N.x > 262.0f && N.x < 372.0f) eve(8);
-    else if (a == 8 && N.st == N_SWIM) eve(9);
-    else if (a == 9 && !V.shell && N.st == N_SWIM && N.y > 340.0f && fm_fabsf(N.x - SHELL_X) < 44.0f) eve(10);
-    if (V.act < 8 && N.x > 366.0f) {     /* not yet. (Whoever has been further may go where he likes) */
+    else if (a == 4 && V.tale > 2.6f) eve(5);
+    else if (a == 5 && N.x > 268.0f && N.x < 366.0f && N.st == N_GROUND) eve(6);
+    else if (a == 6 || a == 9) {         /* the two of them */
+        static uint32_t held;
+        int skip = (g.keys & ~held & K_JUMP) != 0 && V.tale > 0.5f, k = her();
+        held = g.keys;
+        if (fm_fabsf(N.x - 294.0f) < 4.0f && fm_fabsf(N.vx) < 20.0f) N.dir = 1;
+        if (k == 4) {                    /* it slips out of her hand */
+            float t0 = V.fall; V.fall += dt; skip = 0;
+            for (int i = 0; i < 3; i++) { float at_ = FALL * 0.08f * (float)(i + 1); if (t0 < at_ && V.fall >= at_) { if (i < 2) snd(SND_TRI, 880.0f, 0.12f, 90.0f, -300.0f); else { snd(SND_NOISE, 2600.0f, 0.3f, 200.0f, -3000.0f); for (int q = 0; q < 5; q++) bubble(438.0f + 4.0f * (float)q, 246.0f + 3.0f * (float)q); } } }
+            if (V.fall > FALL * 0.24f && V.fall < FALL && (int)(V.fall * 5.0f) != (int)(t0 * 5.0f)) { float bx, by; shell_at(V.fall, &bx, &by); bubble(bx, by - 4.0f); }
+            if (t0 < FALL && V.fall >= FALL) { snd(SND_SINE, 587.3f, 0.12f, 700.0f, 0.0f); snd(SND_SINE, 880.0f, 0.07f, 1100.0f, 0.0f); }
+        }
+        if (V.tale > HER[k].t || skip) {
+            V.line++; V.tale = 0.0f;
+            if (V.line == (a == 6 ? 3 : 4)) eve(a + 1); else her_say();
+        }
+    }
+    else if (a == 7 && tune.back && tune.all > 2) eve(8);
+    else if (a == 8 && !tune.back && !tune.n && V.tale > 2.8f) eve(9);
+    else if (a == 10 && N.st == N_SWIM) eve(11);
+    else if (a == 11 && !V.shell && N.st == N_SWIM && N.y > 340.0f && fm_fabsf(N.x - SHELL_X) < 44.0f) eve(12);
+    if (V.act < 10 && N.x > 366.0f) {    /* not yet. (Whoever has been further may go where he likes) */
         if (fresh) { N.x = 366.0f; N.vx = 0.0f; g.go = 0; if (plat_ms() > g.msg_until) eve_say(V.act); }
-        else V.act = 8;
+        else { V.act = 10; V.fall = FALL; }
+    }
+}
+/* the boat. Shove at it while it is tied and it strains, and he is shown what holds it: a stake in the riverbed. Hands on that, and up */
+static void mooring(float dt, int grab)
+{
+    int near_ = N.st == N_SWIM && fm_fabsf(N.x - STAKE_X) < 28.0f && N.y > 366.0f, way = ferry.x > N.x ? 1 : -1, shove;
+    float want = 0.0f;
+    static float cr;
+    V.hop = fm_maxf(0.0f, V.hop - dt); V.lookgap -= dt;
+    if (V.look > 0.0f) { V.look -= dt; return; }
+    if (!ferry.tied || !V.still) { V.held = 0; V.strain = 0.0f; return; }
+    cr += dt;
+    shove = (N.st == N_SWIM && N.y < FLOAT_Y + 6.0f && fm_fabsf(N.x - ferry.x) < 58.0f && fm_fabsf(N.x - ferry.x) > 34.0f && (grab || N.dir == way) && (g.go || g.keys & (K_LEFT | K_RIGHT) || grab)) || N.on_boat;
+    if (shove) {
+        want = N.on_boat ? 0.0f : 11.0f * (float)way; V.tug += dt;
+        if (cr > 0.25f && want != 0.0f) { cr = 0.0f; snd(SND_TRI, 105.0f + 30.0f * rf(), 0.14f, 70.0f, 0.0f); }
+        if (V.tug > 0.7f && V.lookgap <= 0.0f) { V.look = 3.4f; V.lookgap = 20.0f; V.tug = 0.0f; app_say("THE BOAT IS TIED DOWN", "PULL THE STAKE OUT"); g.msg_until = plat_ms() + 3600u; snd(SND_SINE, 440.0f, 0.10f, 500.0f, 0.0f); }
+    } else V.tug = 0.0f;
+    V.strain += (want - V.strain) * fm_minf(1.0f, dt * 6.0f);
+    if (!grab || !near_) { V.held = 0; V.untie = fm_maxf(0.0f, V.untie - dt * 0.5f); return; }
+    if (!V.held) { V.held = 1; N.dir = way; snd(SND_TRI, 196.0f, 0.2f, 90.0f, 0.0f); if (!(g.keys & K_JUMP)) { app_say("HOLD ON, AND PULL UP:", "GRAB + JUMP TOGETHER"); g.msg_until = plat_ms() + 5000u; } }
+    if (g.keys & K_JUMP) {               /* it gives a little, and a little more */
+        V.untie += dt * (0.45f + 0.4f * fm_fabsf(fm_sinf(V.tale * 7.0f)));
+        if (cr > 0.13f) { cr = 0.0f; snd(SND_TRI, 95.0f + 120.0f * V.untie, 0.22f, 60.0f, 0.0f); bubble(STAKE_X - 8.0f + 16.0f * rf(), ground(STAKE_X) - 3.0f); }
+    } else V.untie = fm_maxf(0.0f, V.untie - dt * 0.12f);
+    N.x += (STAKE_X - 9.0f * (float)N.dir - N.x) * fm_minf(1.0f, dt * 10.0f); N.y += (ground(STAKE_X) - 4.0f - 13.0f * V.untie - N.y) * fm_minf(1.0f, dt * 12.0f); N.vx = N.vy = 0.0f; g.go = 0;
+    if (V.untie >= 1.0f) {
+        ferry.tied = V.held = 0; V.untie = 0.0f; V.strain = 0.0f; V.hop = 1.2f; N.vy = -150.0f;
+        for (int q = 0; q < 9; q++) bubble(STAKE_X - 14.0f + 3.4f * (float)q, ground(STAKE_X) - 4.0f - 5.0f * (float)(q % 3));
+        snd(SND_NOISE, 1500.0f, 0.3f, 200.0f, 1500.0f); snd(SND_TRI, 73.4f, 0.4f, 260.0f, 60.0f); snd(SND_SINE, 587.3f, 0.14f, 700.0f, 0.0f);
+        app_say("THE BOAT IS FREE!", "SWIM AT IT, PUSH IT EAST"); g.msg_until = plat_ms() + 6000u;
     }
 }
 static void village_play(float dt)
@@ -499,18 +558,13 @@ static void village_play(float dt)
     int grab = (g.keys & K_GRAB) != 0;
     answer(dt); evening(dt);
     if (!V.shell && N.st == N_SWIM && fm_fabsf(N.x + (float)N.dir * 7.0f - SHELL_X) < 19.0f && N.y > ground(SHELL_X) - 26.0f && grab) {
-        V.shell = 1; V.act = 11; V.cut = 0.001f; g.msg_until = 0;            /* and in that moment, it stops */
+        V.shell = 1; V.act = 13; V.cut = 0.001f; g.msg_until = 0;            /* and in that moment, it stops */
         snd(SND_SINE, 587.3f, 0.16f, 700.0f, 0.0f); snd(SND_SINE, 880.0f, 0.10f, 1100.0f, 0.0f); return;
     }
     if (V.still && !g.dark && V.since > 0.5f) { g.dark = 1; colours(1); }
     if (V.still && !V.seen && V.since > 1.2f && (N.st != N_SWIM || N.y < FLOAT_Y + 5.0f)) { V.seen = 1; V.cine = CINE; g.go = 0; }
     if (V.cine > 0.0f) { V.cine -= dt; }
-    if (ferry.tied && V.still && N.st == N_SWIM && grab && fm_fabsf(N.x + (float)N.dir * 8.0f - ferry.x) < 22.0f && N.y - 20.0f > 306.0f && N.y - 20.0f < 360.0f) {
-        static float cr;
-        V.untie += dt * 0.7f; cr += dt; N.vx *= 0.8f; N.vy *= 0.8f;
-        if (cr > 0.2f) { cr = 0.0f; snd(SND_TRI, 120.0f + 60.0f * V.untie, 0.14f, 60.0f, 0.0f); }
-        if (V.untie >= 1.0f) { ferry.tied = 0; snd(SND_NOISE, 1500.0f, 0.3f, 200.0f, 1500.0f); snd(SND_SINE, 440.0f, 0.12f, 500.0f, 0.0f); app_say("THE BOAT IS FREE", "PUSH IT TO THE FAR PIER"); }
-    } else V.untie = fm_maxf(0.0f, V.untie - dt);
+    V.tale += V.act > 12 ? dt : 0.0f; mooring(dt, grab);
     if (N.x > world_w - 26.0f) next_place();
     leave(dt);
 }
@@ -523,7 +577,7 @@ static void play(float dt, uint32_t hit)
 {
     if (V.cut > 0.0f) { cut_step(dt); return; }
     int mv = ((g.keys & K_RIGHT) ? 1 : 0) - ((g.keys & K_LEFT) ? 1 : 0), i, note = -1, jump = (hit & K_JUMP) != 0;
-    if (V.cine > 0.0f || g.to_next || (!place && !V.act)) { mv = 0; jump = 0; g.go = 0; g.running = 0; g.hit_k = 0; }
+    if (V.cine > 0.0f || g.to_next || (!place && (!V.act || V.act == 6 || V.act == 9 || V.look > 0.0f))) { mv = 0; jump = 0; g.go = 0; g.running = 0; g.hit_k = 0; }
     uint32_t now = plat_ms();
     float left = dt;
     for (i = 0; i < 2; i++) {            /* a second quick tap runs */
@@ -532,6 +586,7 @@ static void play(float dt, uint32_t hit)
     }
     if (!mv) { if (now - g.tap_at[g.tap_key] > 330u) g.running = 0; }
     if (mv) g.go = 0;
+    if (!place && V.act == 6 && fm_fabsf(N.x - 294.0f) > 3.0f) mv = N.x < 294.0f ? 1 : -1;                  /* to her side */
     if (g.gone > 0.0f) g.go = g.hop = 0;
     if (g.hop && N.st == N_GROUND) g.go = g.hop = 0;                         /* down from a vine: he waits for you */
     if (!mv && g.go) mv = g.go > 0 ? 1 : -1;
@@ -667,7 +722,7 @@ static void input(float dt)
         if (g.st == ST_TITLE) { go_to(PATH[g.start]); begin(); g.st = ST_PLAY; closer_off(); set.last = (uint8_t)g.start; keep_it(); app_say(TITLES[g.start].name, ""); g.msg_until = plat_ms() + 2600u; }
         else { g.st = g.st == ST_PLAY ? ST_PAUSE : ST_PLAY; hum_note = -1; }
     }
-    if ((b >> B_GLO & 1u) && g.st != ST_TITLE && g.gone <= 0.0f && V.cine <= 0.0f && V.cut <= 0.0f && (place || V.act)) hint();
+    if ((b >> B_GLO & 1u) && g.st != ST_TITLE && g.gone <= 0.0f && V.cine <= 0.0f && V.cut <= 0.0f && (place || (V.act && V.act != 6 && V.act != 9))) hint();
     if ((b >> B_HOME & 1u) && g.st != ST_TITLE) { g.start = path_at(); keep_it(); go_to(place); begin(); g.fade = 0.0f; g.st = ST_TITLE; g.msg_until = 0; hum_note = -1; }
     if (g.st == ST_TITLE && (k & (K_LEFT | K_RIGHT))) { g.start = clamp(g.start + ((k & K_RIGHT) ? 1 : -1), 0, NPLACE - 1); if (PATH[g.start] != place) { go_to(PATH[g.start]); begin(); g.fade = 0.0f; g.st = ST_TITLE; } }
     d = plat_enc(EN_SELECT); if (g.st == ST_PLAY) knob(dt, d);
@@ -696,7 +751,10 @@ static float want_zoom(void)
     if (!place) {
         if (V.cine > 0.0f) { float t = CINE - V.cine; return t < 1.7f ? 1.5f : t < 5.4f ? 2.0f : t < 9.0f ? 0.76f : 1.1f; }
         if (g.shot < 2.6f || !V.act) return 0.78f;
-        if (V.act == 6) return 0.9f;
+        if (V.act == 6 || V.act == 7 || (V.act == 9 && V.line != 1)) return 1.9f;
+        if (V.act == 8) return 0.9f;
+        if (V.look > 0.0f) return 1.0f;
+        if (V.held) return 1.6f;
         if (N.st == N_SWIM) {
             if (N.y > FLOAT_Y + 14.0f) return !V.shell && fm_fabsf(x - SHELL_X) < 70.0f && N.y > 340.0f ? 1.5f : V.since > 0.0f && V.since < 3.0f ? 1.5f : 1.15f;
             return x > 1080.0f || (!ferry.tied && fm_fabsf(x - ferry.x) < 60.0f) ? 0.86f : 1.05f;
@@ -735,6 +793,9 @@ static void camera(float dt)
         if (V.cut < 4.7f) { g.camx = 34.0f; g.camy = 52.0f; cam_z = 0.78f; return; }
         a = fm_minf(1.0f, dt * 2.2f); g.camx += (62.0f - g.camx) * a; g.camy += (25.0f - g.camy) * a; cam_z += (2.0f - cam_z) * a; return;
     }
+    if (V.act == 9 && V.line == 1 && V.fall > 0.3f && !place) {              /* where it goes */
+        shell_at(V.fall, &tx, &ty); a = fm_minf(1.0f, dt * 5.0f); g.camx += (tx - 112.0f - g.camx) * a; g.camy += (fm_minf(ty - 130.0f, 236.0f) - g.camy) * a; cam_z += (1.0f - cam_z) * fm_minf(1.0f, dt * 2.0f); return;
+    }
     zt = want_zoom();
     if (zt > 1.35f && (N.vx > 95.0f || N.vx < -95.0f)) zt = 1.35f;           /* running, he needs to see further */
     { int c = close_.on && V.cine <= 0.0f;
@@ -753,8 +814,11 @@ static void camera(float dt)
         a = fm_minf(1.0f, dt * 2.3f);
         if (t > 1.7f && t < 5.4f) { tx = 323.0f - 120.0f; ty = 34.0f; }
         else if (t >= 5.4f && t < 9.0f) { tx = 330.0f; ty = 52.0f; }
-        if (t > 6.2f && !V.told) { V.told = 1; app_say("THE HUM HAS STOPPED", "ODA POINTS AT THE MOUNTAIN"); }
+        if (t > 2.3f && !V.told) { V.told = 1; app_say("GRANNY?", "SHE DOES NOT ANSWER"); g.msg_until = plat_ms() + 3000u; }
+        if (t > 6.2f && V.told == 1) { V.told = 2; app_say("THE HUM HAS STOPPED", "ODA POINTS AT THE MOUNTAIN"); }
     }
+    if (!place && (V.act == 6 || V.act == 7 || V.act == 9)) tx = 307.0f - 120.0f;
+    if (V.look > 0.0f && !place) { a = fm_minf(1.0f, dt * 3.0f); tx = STAKE_X - 120.0f; ty = V.look > 0.7f ? 232.0f : ty; }
     if (g.voice) { ty -= 26.0f * fm_minf(1.0f, g.done_t * 0.5f); }
     if (N.st == N_GONE) { tx = g.camx; ty = g.camy; }
     /* never past the ends of the world, however wide */
@@ -1016,22 +1080,30 @@ static void village_scene(void)
     for (i = cx > 70.0f ? (int)(cx - 70.0f) / GROUND_CH : 0; i < VGROUND_N && i * GROUND_CH < (int)cx + SCR + 70; i++) { int keep_u = uw_y, hi = (i + 1) * GROUND_CH / 2 - 1, n = (int)world_w / 2 - 1; if ((float)WALK_VILLAGE[i * GROUND_CH / 2] < RIVER_Y && (float)WALK_VILLAGE[hi > n ? n : hi] < RIVER_Y) uw_y = 9999; stamp(S_VGROUND0 + i, (float)(i * GROUND_CH) - cx, (float)CHUNK_Y[GROUND_N + i] - cy, L_PLAY, 0, 0); uw_y = keep_u; }
     for (i = 0; i < 6; i++) lantern((float)LAMP[i][0] - cx, (float)LAMP[i][1] - cy);
     folk_draw(cx, cy);
-    if (V.act > 7 && !V.shell && plat_ms() > g.msg_until && fm_fabsf(N.x - 330.0f) < 95.0f && g.st != ST_TITLE) {              /* what Oda wants, without a word */
-        float x = fm_minf(326.0f - cx, 120.0f + 116.0f / Z - 28.0f), y = 148.0f - cy + fm_sinf(draw_t * 1.6f);
-        ell(x, y, 27.0f, 19.0f, RGB(252, 244, 222), 27); ell(x - 8.0f, y + 21.0f, 3.4f, 2.6f, RGB(252, 244, 222), 27); ell(x - 11.0f, y + 27.0f, 2.0f, 1.6f, RGB(252, 244, 222), 27);
-        stamp(S_SHELL, x - 11.0f, y - 5.0f, L_PLAY, 0, 0);
-        for (i = 0; i < 6; i++) limb(x - 18.0f + 6.0f * (float)i, y - 8.0f + (i & 1 ? 2.0f : -1.0f), 0.9f, x - 12.0f + 6.0f * (float)i, y - 8.0f + (i & 1 ? -1.0f : 2.0f), 0.9f, RGB(50, 110, 150), RGB(70, 140, 180));
+    if (V.act == 10 && plat_ms() > g.msg_until && fm_fabsf(N.x - 330.0f) < 95.0f && g.st != ST_TITLE) {                     /* a little picture of it: the river, and her lamp at the bottom */
+        float x = fm_minf(334.0f - cx, 120.0f + 116.0f / Z - 30.0f), y = 146.0f - cy + fm_sinf(draw_t * 1.6f), dn = draw_t * 0.7f; dn -= fm_floorf(dn);
+        ell(x, y, 29.0f, 23.0f, RGB(252, 244, 222), 32); ell(x - 10.0f, y + 25.0f, 3.4f, 2.6f, RGB(252, 244, 222), 32); ell(x - 13.0f, y + 31.0f, 2.0f, 1.6f, RGB(252, 244, 222), 32);
+        for (i = 0; i < 25; i++) { float yy = y - 5.0f + (float)i, q = (yy - y) * (1.0f / 20.5f), hw; if (q >= 1.0f) break; hw = 26.0f * fm_sqrtf(1.0f - q * q); { uint16_t c_ = i < 2 ? RGB(150, 214, 236) : i < 12 ? RGB(44, 112, 150) : RGB(28, 78, 118); limb(x - hw, yy, 0.8f, x + hw, yy, 0.8f, c_, c_); } }
+        glow(x, y + 13.0f, 15.0f, RGB(255, 214, 120), 0.8f); stamp(S_SHELL, x - 11.0f, y + 6.0f, L_PLAY, 0, 0);
+        { float ay = y - 15.0f + 9.0f * dn; limb(x, ay - 4.0f, 1.3f, x, ay + 4.0f, 1.3f, RGB(236, 92, 20), RGB(255, 150, 50)); limb(x - 4.0f, ay + 1.0f, 1.2f, x, ay + 5.0f, 1.2f, RGB(236, 92, 20), RGB(255, 150, 50)); limb(x + 4.0f, ay + 1.0f, 1.2f, x, ay + 5.0f, 1.2f, RGB(236, 92, 20), RGB(255, 150, 50)); }
     }
-    if (V.act > 6 && !V.shell) {         /* the lamp-shell, in the light of a window */
-        float x = SHELL_X - cx, y = ground(SHELL_X) - cy;
-        stamp(S_SHELL, x - 11.0f, y - 16.0f, L_PLAY, 0, 0);
-        glow(x, y - 8.0f, 24.0f + 3.0f * fm_sinf(g.t * 2.0f), RGB(255, 210, 120), 0.6f);
+    if (V.fall > 0.0f && !V.shell) {     /* the lamp-shell: falling, and then on the bed, its light going up through the water */
+        float x, y;
+        shell_at(V.fall, &x, &y); x -= cx; y -= cy;
+        stamp(S_SHELL, x - 11.0f, y - 8.0f, L_PLAY, 0, 0);
+        glow(x, y, 26.0f + 4.0f * fm_sinf(g.t * 2.0f), RGB(255, 210, 120), 0.75f);
+        if (V.fall >= FALL) for (i = 0; i < 14; i++) { float k = draw_t * 0.16f + (float)i * 0.0714f; k -= fm_floorf(k); ell(x + 5.0f * fm_sinf(k * 11.0f + (float)i), y - 8.0f - k * (y - 8.0f - wyu), 2.2f, 2.2f, RGB(255, 226, 150), (uint32_t)(28.0f * (1.0f - k * 0.5f))); }
     }
     /* the boat and its rope */
-    if (ferry.tied || V.untie > 0.0f) {
-        float x0 = ferry.x - cx, y0 = ferry.y - cy + 12.0f, y1 = ground(905.0f) - cy, px = x0, py = y0;
-        for (i = 1; i <= 16; i++) { float k = (float)i / 16.0f, x = x0 + (905.0f - ferry.x) * k + 2.5f * fm_sinf(k * 5.0f + g.t * 0.9f) * k * (1.0f - k) * 4.0f, y = y0 + (y1 - y0) * k; limb(px, py, 1.0f, x, y, 1.0f, RGB(120, 92, 58), RGB(226, 190, 128)); px = x; py = y; }
-        { float ky = 332.0f - cy, kx = ferry.x - cx + (V.untie > 0.0f ? rf() * 2.0f - 1.0f : 0.0f); limb(kx - 2.5f, ky, 3.0f, kx + 2.5f, ky + 1.0f, 3.0f, RGB(222, 146, 40), RGB(255, 230, 150)); if (V.still) glow(kx, ky, 18.0f + 3.0f * fm_sinf(g.t * 3.0f), RGB(255, 214, 130), 0.45f); }
+    {
+        float x0 = ferry.x - cx, y0 = ferry.y - cy + 12.0f, x1, y1, px = x0, py = y0, sl = ferry.tied ? 2.5f - 2.3f * fm_minf(1.0f, fm_fabsf(V.strain) * 0.2f + V.untie * 3.0f) : 4.0f, shake = V.held ? (rf() - 0.5f) * 3.0f * V.untie : 0.0f;
+        if (ferry.tied) { x1 = STAKE_X - cx + shake; y1 = ground(STAKE_X) - cy - 19.0f - 13.0f * V.untie; }
+        else { x1 = x0 + 7.0f * fm_sinf(g.t * 0.8f) - 10.0f; y1 = y0 + 62.0f; }                    /* it hangs from the boat now, stake and all */
+        for (i = 1; i <= 16; i++) { float k = (float)i / 16.0f, x = x0 + (x1 - x0) * k + sl * fm_sinf(k * 5.0f + g.t * 0.9f) * k * (1.0f - k) * 4.0f, y = y0 + (y1 - y0) * k; limb(px, py, 1.0f, x, y, 1.0f, RGB(120, 92, 58), RGB(226, 190, 128)); px = x; py = y; }
+        limb(x1, y1 - 1.0f, 3.6f, x1 - shake * 0.5f, y1 + 19.0f + (ferry.tied ? 13.0f * V.untie : 0.0f), 2.2f, RGB(92, 62, 40), RGB(222, 172, 112));
+        limb(x1 - 3.4f, y1 + 2.0f, 1.8f, x1 + 3.4f, y1 + 2.0f, 1.8f, RGB(222, 146, 40), RGB(255, 230, 150));
+        if (ferry.tied && V.still) glow(x1, y1 + 3.0f, 26.0f + 6.0f * fm_sinf(g.t * 3.0f), RGB(255, 214, 130), 0.65f);
+        if (ferry.tied) for (i = -1; i < 2; i++) ell(STAKE_X - cx + 7.0f * (float)i, ground(STAKE_X) - cy + 1.0f, 6.0f, 3.0f, RGB(62, 74, 84), 32);          /* sand heaped round its foot */
     }
     stamp(S_BOAT, ferry.x - 42.0f - cx, ferry.y - 10.0f - cy, L_PLAY, 0, 0);
     things_draw(cx, cy);
@@ -1390,7 +1462,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 24", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 25", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1512,7 +1584,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"act", V.act}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"act", V.act}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "duet", 4)) { au_duet = atoi(what + 4); *got = 1; return 1; }
     if (!strcmp(what, "dogbad")) { *got = dog_bad; return 1; }
@@ -1526,7 +1598,7 @@ int app_expect(const char *what, int *got)
     if (!strncmp(what, "yX", 2)) { *got = fm_fabsf(N.y - (float)atoi(what + 2)) < 4.0f; return 1; }
     if (!strncmp(what, "oY", 2)) { *got = fm_fabsf(ob[atoi(strchr(what, '_') + 1)].y - (float)atoi(what + 2)) < 4.0f; return 1; }
     if (!strncmp(what, "goto", 4)) { g.start = atoi(what + 4); go_to(PATH[g.start]); begin(); g.st = ST_PLAY; g.fade = 0.0f; *got = 1; return 1; }
-    if (!strcmp(what, "knot") || !strcmp(what, "behind")) { int kn = what[0] == 'k'; nilo_put(kn ? ferry.x - 8.0f : ferry.x - 46.0f, kn ? 352.0f : FLOAT_Y, 1); N.st = N_SWIM; g.go = 0; *got = 1; return 1; }
+    if (!strcmp(what, "knot") || !strcmp(what, "behind")) { int kn = what[0] == 'k'; nilo_put(kn ? ferry.x - 8.0f : ferry.x - 46.0f, kn ? 392.0f : FLOAT_Y, 1); N.st = N_SWIM; g.go = 0; *got = 1; return 1; }
     if (what[0] == 'o' && what[1] == 'b' && what[2] >= '0' && what[2] <= '9') { *got = (int)ob[atoi(what + 2)].x; return 1; }
     if (what[0] == 'o' && what[1] == 'y') { *got = (int)ob[atoi(what + 2)].y; return 1; }
     if (what[0] == 'o' && what[1] == 's') { *got = ob[atoi(what + 2)].st; return 1; }

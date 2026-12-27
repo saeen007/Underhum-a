@@ -3,7 +3,7 @@ wait 900
 turn SELECT 3
 tap PLAY
 wait 700
-expect eve11 1
+expect eve13 1
 # one click and he is off, hands free
 turn SELECT 1 40
 wait 1500

@@ -183,7 +183,7 @@ static void swim(float dt, int mv, int run, int duck, int jump, int up, int grab
     N.vx += (wx - N.vx) * fm_minf(1.0f, dt * 3.6f); N.vy += (wy - N.vy) * fm_minf(1.0f, dt * (top && !duck ? 7.0f : 3.4f));
     /* a crate, or the boat, held: it comes along */
     if (grab && top && !N.spent && crate_swim(dt)) return;
-    if (place < 3 && grab && top && !ferry.tied && fm_fabsf(N.x - ferry.x) < 56.0f && fm_fabsf(N.x - ferry.x) > 30.0f && !N.spent) {
+    if (place < 3 && top && !ferry.tied && fm_fabsf(N.x - ferry.x) > 30.0f && !N.spent && (grab ? fm_fabsf(N.x - ferry.x) < 56.0f : !jump && !duck && (float)mv * (ferry.x - N.x) > 0.0f && fm_fabsf(N.x - ferry.x) < 46.0f)) {        /* swum at, it goes too */
         float d = N.vx * 0.72f * dt, bx = ferry.x + d;
         N.dir = ferry.x > N.x ? 1 : -1;
         if (bx < ferry_lo || bx > ferry_hi) { d = 0.0f; N.vx = 0.0f; }

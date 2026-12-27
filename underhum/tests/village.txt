@@ -40,21 +40,31 @@ expect act 4
 key 24 up
 shot e6.png
 wait 2600
+wait 700
 expect act 5
-expect toX200 1
+shot f0.png
+# to his grandmother: she raised him, she sees to his scarf
+expect toX290 1
+wait 3200
+expect act 6
 wait 1200
-shot e7.png
-# one note: the mountain gives it back, but it is not yet a tune
+shot f1.png
+wait 3400
+shot f2.png
+wait 3400
+shot f3.png
+wait 3600
+expect act 7
+# their song. One note: the mountain gives it back, but it is not yet a tune
 key 12 down 100
 wait 500
 key 12 up
 wait 1000
-shot e8a.png
+shot f4.png
 expect back 2
-expect act 5
+expect act 7
 wait 1500
 expect tune 0
-# two more, another key each: now it is
 key 9 down 100
 wait 400
 key 9 up
@@ -68,27 +78,45 @@ wait 400
 key 14 up
 expect tune 3
 wait 1200
-expect act 6
-expect glow 1
-shot e8.png
-wait 700
-shot e8b.png
-wait 3200
-expect act 7
-wait 500
-shot e8c.png
-expect toX300 1
-wait 2500
 expect act 8
-shot e9a.png
-wait 3500
-shot e9.png
+expect glow 1
+shot f5.png
+wait 4200
+expect act 9
+expect line 0
+shot f6.png
+wait 3300
+# her lamp: down the bank, into the river, to the bottom
+shot g1.png
+wait 900
+shot g2.png
+wait 1200
+shot g3.png
+wait 1600
+shot g4.png
+wait 2400
+shot g5.png
+wait 3000
+shot g6.png
+wait 3600
+expect act 10
+wait 5200
+shot g7.png
 turn SELECT 3 40
 wait 7000
 expect past558 1
 expect mode 6
 expect still 0
-expect act 9
+expect act 11
+shot g8.png
+expect swim800 1
+key 23 down 100
+wait 700
+shot g9.png
+key 23 up
+expect swim640 1
+turn SELECT 3 40
+wait 100
 # down into the light, to the shell
 key 23 down 100
 wait 2300
@@ -135,26 +163,43 @@ wait 4000
 expect cine 0
 wait 1200
 shot w3.png
-# the knot
+# at the boat: it strains, and he is shown the stake that holds it
+expect swim850 1
+wait 200
+turn SELECT 3 40
+wait 1900
+expect look 1
+expect tied 1
+shot h1.png
+wait 1500
+shot h2.png
+wait 2600
+expect look 0
+turn SELECT -3 40
+# hold on, and up
 expect knot 1
 key 24 down 100
-wait 2200
+wait 600
+expect held 1
+expect tied 1
+shot h3.png
+key 26 down 100
+wait 900
+shot h4.png
+wait 1100
 key 24 up
 expect tied 0
-shot w4.png
-key 26 down 100
+shot h5.png
 wait 2600
 key 26 up
-# behind the boat, and push
+# behind the boat, and swim at it
 expect behind 1
 wait 500
-key 24 down 100
 turn SELECT 3 40
 wait 1500
 shot w5.png
 wait 6500
 expect boat 1150
-key 24 up
 turn SELECT -3 40
 wait 300
 expect go 0
