@@ -90,12 +90,24 @@ expect at2470 1
 expect toX2540 1
 wait 1500
 expect duet5 1
-wait 9000
+wait 6300
+# what to sing is there to see: while it waits, while the stones listen, and while the echo sings
+expect shown5 1
 shot lk4.png
 tapkey 22
 wait 200
 expect em1 1
-wait 9000
+shot da.png
+wait 1000
+shot db.png
+wait 1100
+shot dc.png
+wait 1500
+shot dd.png
+wait 5000
+expect pair5 0
+shot de.png
+wait 400
 expect em2 1
 shot lk5.png
 wait 9000

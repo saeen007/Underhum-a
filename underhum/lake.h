@@ -3,7 +3,7 @@
  * polished shells that turn them; plants that wake in the light and breathe out air. (things.h steps and draws these) */
 #define NCSEQ 6
 static uint8_t cseq[NOBJ][NCSEQ], clen[NOBJ];                                /* a choir's song so far */
-static struct { uint8_t lit, miss, low; float bad; } ch_[NOBJ];              /* bells he has answered; he got it wrong; the mirror is singing; how upset */
+static struct { uint8_t lit, miss, low; float bad; uint8_t soft, at; float held; } ch_[NOBJ];              /* bells he has answered; he got it wrong; the mirror is singing; how upset */
 static struct { float x0, y0, x1, y1; } ray_[24]; static int nray;           /* the light, piece by piece */
 static float smooth(float k);
 static void duet_step(int i, float dt);
@@ -16,7 +16,7 @@ static void bubble(float x, float y);
  * st: 0 asleep, 1 singing, 2 listening, 3 content, 4 its reflection sings (the first time, and after a mistake): that is the song he must give. k: how far it has gone to be a stair */
 static void choir_set(int i)
 {
-    clen[i] = (uint8_t)(od_[i].a - 2); ch_[i].lit = ch_[i].miss = ch_[i].low = 0; ch_[i].bad = 0.0f;
+    clen[i] = (uint8_t)(od_[i].a - 2); ch_[i].lit = ch_[i].miss = ch_[i].low = ch_[i].soft = ch_[i].at = 0; ch_[i].bad = 0.0f;
     for (int k = 0, was = -1; k < NCSEQ; k++) { int n; do n = k || od_[i].in ? (int)(rf() * 5.0f) : 0; while (n == was || n > 4); cseq[i][k] = (uint8_t)n; was = n; }
     if (od_[i].in & 2) for (int k = 0, was = -1; k < NCSEQ; k += 2) {
         int a, b; do a = (int)(rf() * 3.0f); while (a == was || a > 2);
@@ -68,13 +68,23 @@ hears:
 }
 /* a choir that sings in two voices: the lower lights blue, the upper gold. It hears only two notes that sound together, and he has one
  * voice; so the stones must hold the other. ob: st 1 sings, 2 listens; on the pair it is at; vx how long the pair has sounded */
-static void duet_step(int i, float dt)
+static void duet_step(int i, float dt)     /* (soft: what he is to sing next, always there to see. at: the pair that belongs to) */
 {
     int m, lo, hi, want;
+    ch_[i].soft = 0;
     if (fm_fabsf(N.x - ob[i].x) > 230.0f && !ec.on) { ob[i].st = 0; ch_[i].lit = 0; return; }
     ob[i].t += dt;
-    if (ec.mode == 1) { ob[i].st = 2; ob[i].on = 0; ob[i].t = 0.0f; ob[i].vx = 0.0f; ch_[i].lit = (uint8_t)sung(i, 260.0f); return; }       /* he is showing the stones: hush */
+    if (ec.mode == 1) {                  /* he is showing the stones: hush. The blue ones, one after the other, as he gets to them */
+        if (ec.t <= dt * 1.5f) { ch_[i].at = 0; ch_[i].held = 0.0f; }
+        ob[i].st = 2; ob[i].on = 0; ob[i].t = 0.0f; ob[i].vx = 0.0f; ch_[i].lit = 0;
+        if (ch_[i].at > 2) return;
+        m = sung(i, 260.0f); want = 1 << cseq[i][2 * ch_[i].at];
+        if (m & want) { ch_[i].lit = (uint8_t)want; ch_[i].held += dt; }
+        else { if (ch_[i].held > 0.35f) ch_[i].at++; ch_[i].held = 0.0f; if (ch_[i].at < 3) ch_[i].soft = (uint8_t)(1u << cseq[i][2 * ch_[i].at]); }
+        return;
+    }
     if (ob[i].st == 0) { ob[i].st = 1; ob[i].on = -1; ob[i].t = 0.4f; }
+    ch_[i].at = (uint8_t)(ob[i].on < 0 ? 0 : ob[i].on > 2 ? 2 : ob[i].on);
     if (ob[i].st == 1) {
         ch_[i].lit = 0;
         if (ob[i].on >= 0 && ob[i].on < 3 && ob[i].t < 1.1f) ch_[i].lit = (uint8_t)(1u << cseq[i][2 * ob[i].on] | 1u << cseq[i][2 * ob[i].on + 1]);
@@ -86,13 +96,18 @@ static void duet_step(int i, float dt)
     }
     lo = cseq[i][2 * ob[i].on]; hi = cseq[i][2 * ob[i].on + 1]; want = 1 << lo | 1 << hi;
     m = sung(i, 260.0f); ch_[i].lit = (uint8_t)(m & want);
+    if (ec.mode) ch_[i].soft = (uint8_t)want;                                /* its turn, and his */
+    else if (!m && !ob[i].on) {          /* it waits, and goes through them again, without a sound */
+        int q = (int)(ob[i].t * (1.0f / 1.4f)); float r = ob[i].t - 1.4f * (float)q;
+        if (q < 3) { ch_[i].at = (uint8_t)q; if (r > 0.2f) ch_[i].soft = (uint8_t)(1u << cseq[i][2 * q] | 1u << cseq[i][2 * q + 1]); }
+    }
     if (m) ob[i].t = 0.0f;
     ob[i].vx = (m & want) == want ? ob[i].vx + dt : 0.0f;
     if (ob[i].vx > 0.22f) {
         ob[i].vx = 0.0f;
         snd(SND_SINE, midi_hz(77.0f + (float)HUMK[lo]), 0.08f, 900.0f, 0.0f); snd(SND_SINE, midi_hz(77.0f + (float)HUMK[hi]), 0.08f, 1100.0f, 0.0f);
-        if (++ob[i].on >= 3) { ob[i].on = 0; ob[i].st = 3; ch_[i].lit = 0; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); }
-    } else if (ob[i].t > (ec.mode ? 60.0f : ob[i].on ? 3.0f : 9.0f)) { ob[i].st = 1; ob[i].on = -1; ob[i].t = 0.4f; }     /* not to the end: it sings it all again */
+        if (++ob[i].on >= 3) { ob[i].on = 0; ob[i].st = 3; ch_[i].lit = ch_[i].soft = 0; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); }
+    } else if (ob[i].t > (ec.mode ? 60.0f : ob[i].on ? 3.0f : 4.6f)) { ob[i].st = 1; ob[i].on = -1; ob[i].t = 0.4f; }     /* not to the end: it sings it all again */
 }
 static void jelly(float x, float y, float s, float lit, float ph, float up, uint32_t a)       /* its bell's top at (x, y). up: -1 is its reflection */
 {
@@ -114,7 +129,7 @@ static void choir_draw(int i, float cx, float cy)
     for (int j = 0; j < 5; j++) {
         float x, y, now_ = !(od_[i].in & 2) && (ob[i].st == 1 || ob[i].st == 4) && !ear[i].show ? 0.6f * ob[i].hx : (int)ob[i].vy == j ? ob[i].hx : 0.0f, lit = ob[i].st == 3 ? 0.75f : fm_maxf(ch_[i].low ? 0.0f : now_, ch_[i].lit >> j & 1 ? 0.55f : 0.0f), un = ch_[i].low ? now_ : lit;
         jelly_at(i, j, &x, &y); x += 4.0f * ch_[i].bad * fm_sinf(draw_t * 38.0f + (float)j);                                  /* no: they shiver */
-        if (od_[i].in & 2 && ob[i].st != 3) { lit = ch_[i].lit >> j & 1 ? 1.0f : 0.0f; cool = lit > 0.0f && cseq[i][2 * (ob[i].on < 3 ? ob[i].on : 2)] == j; }
+        if (od_[i].in & 2 && ob[i].st != 3) { lit = ch_[i].lit >> j & 1 ? 1.0f : ch_[i].soft >> j & 1 ? 0.62f + 0.16f * fm_sinf(draw_t * 5.0f) : 0.0f; cool = lit > 0.0f && cseq[i][2 * (ch_[i].at < 3 ? ch_[i].at : 2)] == j; }
         jelly(x - cx, y - cy, 1.0f, lit, (float)j * 1.1f, 1.0f, 28u); cool = 0;
         if (od_[i].in & 1) {             /* the same five, upside down in the mirror */
             float yy = 2.0f * ob[i].y + 74.0f - y - cy;
