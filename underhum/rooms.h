@@ -37,7 +37,7 @@ static const odef_t MI_O[] = {
     {O_PLATE, 470, 0, 0, 0, 0, 1}, {O_CRATE, 590, 0, 0, 0, 0, 0}, {O_LIFT, 762, 224, 104, 58, 1, 0},
     {O_PLATE, 960, 0, 0, 0, 0, 2}, {O_PLATE, 1366, 0, 0, 0, 0, 4}, {O_CRATE, 1070, 0, 0, 0, 0, 0}, {O_CRATE, 1236, 138, 0, 0, 0, 0}, {O_DOOR, 1460, 226, 96, 0, 6, 0}, {O_CARVE, 1184, 138, 1, 0, 0, 0},
     /* the way is walled up, and somebody walks before the wall. So: over his head */
-    {O_LEVER, 1612, 0, 0, 0, 0, 8}, {O_LIFT, 1712, 224, 70, 58, 8, 0}, {O_TALL, 1640, 226, 1900, 36, 0, 0}, {O_HIDE, 1636, 0, 74, 0, 0, 0}, {O_HIDE, 1850, 0, 74, 0, 0, 0},
+    {O_LEVER, 1584, 0, 0, 0, 0, 8}, {O_LIFT, 1712, 224, 70, 58, 8, 0}, {O_TALL, 1640, 226, 1900, 36, 0, 0}, {O_HIDE, 1636, 0, 74, 0, 0, 0}, {O_HIDE, 1850, 0, 74, 0, 0, 0},
     /* the heavy guest: two plates, one crate. The other weight has legs */
     {O_CRATE, 2430, 0, 0, 0, 0, 0}, {O_PLATE, 2600, 0, 0, 0, 0, 32}, {O_TREE, 2950, 0, 0, 0, 0, 0}, {O_PLATE, 2950, 0, 0, 0, 0, 64}, {O_TALL, 2790, 226, 3110, 36, 0, 0}, {O_HIDE, 2770, 0, 74, 0, 0, 0}, {O_HIDE, 3070, 0, 74, 0, 0, 0}, {O_DOOR, 3288, 226, 96, 0, 96, 0}};
 static const int16_t MI_S[] = {60, 880, 1510, 2260, 3380};
