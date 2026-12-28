@@ -92,7 +92,7 @@ wait 1500
 expect duet5 1
 wait 6300
 # what to sing is there to see: while it waits, while the stones listen, and while the echo sings
-expect shown5 1
+expect pairlit 1
 shot lk4.png
 tapkey 22
 wait 200
