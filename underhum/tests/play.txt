@@ -166,10 +166,8 @@ tapkey 9
 wait 300
 tapkey 14
 wait 300
-key 16 down 100
-wait 800
-key 16 up
-wait 1900
+tapkey 16
+wait 2600
 expect sig 1
 key 4 down 100
 wait 4200
