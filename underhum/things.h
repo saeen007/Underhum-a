@@ -442,9 +442,5 @@ static void hides_draw(float cx, float cy)
             limb(bx - 0.8f, by - 1.2f, 1.7f, bx + 0.8f, by + 0.8f, 1.6f, RGB(222, 146, 40), RGB(255, 232, 150));
             if (!here) glow(bx, by, 7.0f, RGB(255, 214, 120), 0.35f + 0.15f * fm_sinf(draw_t * 2.0f + (float)k));
         }
-        if (here) {                      /* two eyes in the dark */
-            float bl = draw_t * 0.31f, ex = N.x - cx + 5.0f * (float)N.dir; bl -= fm_floorf(bl);
-            if (bl > 0.05f) for (int k = 0; k < 2; k++) { ell(ex + (float)k * 5.0f - 2.5f, y - 15.0f, 1.7f, 1.9f, RGB(255, 246, 220), 32); ell(ex + (float)k * 5.0f - 2.5f + 0.5f * (float)N.dir, y - 14.8f, 0.8f, 1.1f, RGB(20, 18, 28), 32); }
-        }
     }
 }
