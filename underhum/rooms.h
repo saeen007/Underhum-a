@@ -72,13 +72,13 @@ static const tip_t LS_T[] = {
 static const look_t LS_L[] = {{280, 800, 46}, {960, 1180, 62}, {1880, 2340, 46}, {2360, 2780, 46}};
 
 /* ---- the Canopy: vines, flowers, a place to rest, and the first Voice */
-static const odef_t CA_O[] = {{O_CARVE, 720, 0, 2, 0, 0, 0}, {O_LIFT, 1500, 224, 131, 56, 0x8000, 0}, {O_CARVE, 1700, 0, 3, 0, 0, 0}};
-static const poddef_t CA_P[] = {{934, 168, 0, 40}, {1166, 206, 3, 60}};
-static const vine_t CA_V[] = {{350, -96, 290, 120}, {472, -110, 290, 120}, {1046, -120, 270, 110}};
-static const int16_t CA_S[] = {60, 700, 1330, 1620};
+static const odef_t CA_O[] = {{O_CARVE, 720, 0, 2, 0, 0, 0}, {O_LIFT, 1596, 224, 131, 56, 0x8000, 0}, {O_CARVE, 1796, 0, 3, 0, 0, 0}};
+static const poddef_t CA_P[] = {{934, 168, 0, 40}, {1262, 206, 3, 60}};
+static const vine_t CA_V[] = {{254, -96, 290, 120}, {420, -110, 290, 120}, {1046, -120, 270, 110}};
+static const int16_t CA_S[] = {60, 700, 1426, 1716};
 static const tip_t CA_T[] = {
-    {0, 0, "ONE VINE IS NOT ENOUGH", "", "SWING HIGH ON THE FIRST,", "JUMP TO THE SECOND"}, {600, 0, "A FLOWER, A VINE, A FLOWER", "WHICH NOTES?", "HUM D. SWING. HUM A", "BEFORE YOU LET GO"}, {1250, 0, "A LIFT THAT KNOWS WEIGHT", "", "STAND ON IT", "AND WAIT"}, {1540, 0, "A GREAT HORN, JAMMED", "", "HOLD THE KEY NEXT TO JUMP", "AT THE WEDGE"}};
-static const look_t CA_L[] = {{180, 640, 37}, {780, 1290, 37}, {1290, 1560, 52}};
+    {0, 0, "ONE VINE IS NOT ENOUGH", "", "SWING HIGH ON THE FIRST,", "JUMP TO THE SECOND"}, {600, 0, "A FLOWER, A VINE, A FLOWER", "WHICH NOTES?", "HUM D. SWING. HUM A", "BEFORE YOU LET GO"}, {1346, 0, "A LIFT THAT KNOWS WEIGHT", "", "STAND ON IT", "AND WAIT"}, {1636, 0, "A GREAT HORN, JAMMED", "", "HOLD THE KEY NEXT TO JUMP", "AT THE WEDGE"}};
+static const look_t CA_L[] = {{100, 640, 37}, {780, 1386, 37}, {1386, 1656, 52}};
 
 /* ---- the Sunken Court: a stone whose song calls somebody, and water that is right both ways, but not at once */
 static const box_t CO_B[] = {{896, -38, 48, 168, B_STONE},
@@ -156,7 +156,7 @@ static const room_t ROOMS[11] = {
     {"THE REED BEDS", "012]----abefab++++[01B2A30]----efb++++++++[012Cd01", 1, 0, 246, 0, ARR(RB_B2), ARR(RB_O), 0, 0, 0, 0, ARR(RB_S), ARR(RB_T), ARR(RB_L)},
     {"THE OLD MILL", "0123AB01C2D310B2A3C0121D201B0A2C3D102", 1, 0, 0, 0, ARR(MI_B), ARR(MI_O), 0, 0, 0, 0, ARR(MI_S), ARR(MI_T), ARR(MI_L)},
     {"THE HOLLOW", "012A3B0C1D20]   [0B13A2A] [0B++++[0120", 2, 1, 0, 0, 0, 0, ARR(HO_O), ARR(HO_P), 0, 0, ARR(HO_S), ARR(HO_T), ARR(HO_L)},
-    {"THE CANOPY", "01]   +++[0]    ---[1]++++[0123A1", 2, 1, 0, 2050, 0, 0, ARR(CA_O), ARR(CA_P), ARR(CA_V), ARR(CA_S), ARR(CA_T), ARR(CA_L)},
+    {"THE CANOPY", "1]    +++[0]     ---[1]++++[0123A1", 2, 1, 0, 2146, 0, 0, ARR(CA_O), ARR(CA_P), ARR(CA_V), ARR(CA_S), ARR(CA_T), ARR(CA_L)},
     {"THE SUNKEN COURT", "0120B13A2D0C101]----abefabef++++[0A12", 3, 2, 290, 0, ARR(CO_B), ARR(CO_O), 0, 0, 0, 0, ARR(CO_S), ARR(CO_T), ARR(CO_L)},
     {"THE LAKE BELOW", "012]----abefab++++++++[01A]----------abefabefab++++++[0B12D01", 4, 3, 246, 0, ARR(LK_B), ARR(LK_O), 0, 0, 0, 0, ARR(LK_S), ARR(LK_T), ARR(LK_L)},
     {"THE HALL OF MIRRORS", "0123AB0123]------abefabefabef++++++[0A1B2C3D012A0B3C1D201", 4, 3, 246, 0, ARR(HM_B), ARR(HM_O), 0, 0, 0, 0, ARR(HM_S), ARR(HM_T), ARR(HM_L)},

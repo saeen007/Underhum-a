@@ -142,6 +142,8 @@ static int try_ledge(void)               /* the edge of something, in reach of h
 /* a vine is a string of knots, RSEG apart, and hangs, bends and whips by itself. While he holds it, he and it are one pendulum
  * (a, w), and the knot in his hands goes where that goes: above, it bows a little behind him; below, it trails */
 #define RSEG 14.0f
+#define VINE_G 470.0f                    /* slow and heavy: there and back takes over four seconds */
+#define VINE_TOP 0.855f                  /* the cosine of the highest he can swing: 31 degrees */
 #define RN 23
 static struct { float x[RN], y[RN], ox[RN], oy[RN]; int n; } vine[4];
 static int leans;                        /* he puts his weight into it; left alone, it soon settles */
@@ -160,7 +162,7 @@ static void vine_step(int k, float dt)
     for (i = 1; i < n; i++) {
         float vx = (x[i] - ox[i]) * keep, vy = (y[i] - oy[i]) * keep;
         ox[i] = x[i]; oy[i] = y[i];
-        x[i] += vx + 7.0f * fm_sinf(draw_t * 0.9f + (float)k * 2.0f + (float)i * 0.12f) * dt * dt; y[i] += vy + 760.0f * dt * dt;
+        x[i] += vx + 7.0f * fm_sinf(draw_t * 0.9f + (float)k * 2.0f + (float)i * 0.12f) * dt * dt; y[i] += vy + 560.0f * dt * dt;
     }
     for (int it = 0; it < 12; it++) {
         x[0] = ropes[k].x; y[0] = ropes[k].y;
@@ -185,13 +187,16 @@ static void ropes_step(float dt)
         int m = vine[k].n * 3 / 4;
         if (!vine[k].n) { vine_reset(k); m = vine[k].n * 3 / 4; }
         if (on_rope == k) {
-            float l = rope_s + 14.0f, a0 = ropes[k].a, w0 = ropes[k].w, over = fm_fabsf(a0) - 0.50f, acc;
-            acc = -760.0f / l * fm_sinf(a0) - w0 * (leans ? 0.45f : 0.95f);
-            if (over > 0.0f) acc -= (a0 > 0.0f ? 22.0f : -22.0f) * over;     /* so high it goes slack: it eases him back */
-            ropes[k].w = fm_clampf(w0 + acc * dt, -2.4f, 2.4f); ropes[k].a = fm_clampf(a0 + ropes[k].w * dt, -1.05f, 1.05f);
+            float gl = VINE_G / (rope_s + 14.0f), a0 = ropes[k].a, w0 = ropes[k].w, room;
+            ropes[k].w += (-gl * fm_sinf(a0) - w0 * (leans ? 0.35f : 0.80f)) * dt;
+            /* however long he leans, there is only so much swing in it: what he has in speed and in height together stays under that */
+            room = 2.0f * gl * (fm_cosf(ropes[k].a) - VINE_TOP);
+            if (room <= 0.0f) { if (a0 * ropes[k].w > 0.0f) ropes[k].w *= 1.0f - fm_minf(1.0f, 14.0f * dt); }
+            else if (ropes[k].w * ropes[k].w > room) { float m_ = fm_sqrtf(room); ropes[k].w = ropes[k].w > 0.0f ? m_ : -m_; }
+            ropes[k].a += ropes[k].w * dt;
             if (w0 * ropes[k].w < 0.0f && fm_fabsf(a0) > 0.22f) snd(SND_TRI, 88.0f + 30.0f * rf(), 0.07f, 90.0f, -30.0f);                      /* it creaks at the end of a swing */
             /* his body, a second pendulum under the first */
-            hang_w += ((ropes[k].a - hang_a) * 46.0f - (hang_w - ropes[k].w) * 4.6f) * dt; hang_a = fm_clampf(hang_a + hang_w * dt, ropes[k].a - 0.24f, ropes[k].a + 0.24f);
+            hang_w += ((ropes[k].a - hang_a) * 34.0f - (hang_w - ropes[k].w) * 4.6f) * dt; hang_a = fm_clampf(hang_a + hang_w * dt, ropes[k].a - 0.24f, ropes[k].a + 0.24f);
             give_v += (-give * 300.0f - give_v * 15.0f) * dt; give = fm_clampf(give + give_v * dt, -5.0f, 11.0f);
         } else {
             float ox_ = ropes[k].a;
@@ -289,7 +294,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
         float sn, cs, hx, hy, oa = ropes[k].a, os = rope_s;
         leans = mv;
         if (mv) {                        /* he leans into it: with the swing it grows, against it, it slows a little */
-            ropes[k].w += (float)mv * ((float)mv * ropes[k].w >= -0.05f ? 1.25f : 0.45f) * dt;
+            ropes[k].w += (float)mv * ((float)mv * ropes[k].w >= -0.05f ? 0.62f : 0.30f) * dt;
             if ((float)mv * ropes[k].w > 0.0f) N.dir = mv;
         }
         rope_up = grab ? 46.0f * (0.55f + 0.75f * fm_fabsf(fm_cosf(N.phase * 6.28318f))) : duck ? -64.0f : 0.0f;                        /* hand over hand: a pull, a reach */

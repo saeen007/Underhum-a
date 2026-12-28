@@ -124,20 +124,20 @@ expect rope 1
 wait 12000
 expect go 0
 turn SELECT 3 40
-wait 1300
+wait 2100
 turn SELECT -3 40
-wait 1400
+wait 2100
 turn SELECT 3 40
-wait 1400
+wait 2100
 turn SELECT -3 40
-wait 1350
+wait 2100
 turn SELECT 3 40
-wait 600
+wait 900
 shot swing2.png
 key 26 down 100
 wait 60
 key 26 up
-wait 1700
+wait 2200
 expect gone 0
 expect past1966 1
 expect go 0

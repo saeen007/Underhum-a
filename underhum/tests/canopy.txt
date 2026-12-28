@@ -2,19 +2,19 @@
 expect goto6 1
 wait 300
 expect place 6
-expect at200 1
+expect at104 1
 wait 200
 expect runX900 1
-expect jumpX278 1
+expect jumpX182 1
 wait 1500
 expect rope 0
 shot ca1.png
-expect jumpX437 1
-wait 700
+expect jumpX363 1
+wait 7000
 expect rope 1
 shot ca2.png
-expect jumpX545 1
-wait 6000
+expect jumpX515 1
+wait 9000
 expect gone 0
 expect past576 1
 shot ca3.png
@@ -28,26 +28,26 @@ expect jumpX855 1
 wait 1100
 shot ca4.png
 expect jumpX940 1
-wait 700
+wait 1000
 expect rope 2
 key 9 up
 key 16 down 100
-expect jumpX1064 1
-wait 700
+expect jumpX1160 1
+wait 4600
 shot ca5.png
-expect jumpX1186 1
-wait 1500
+expect jumpX1280 1
+wait 2600
 key 16 up
 expect gone 0
-expect past1250 1
+expect past1346 1
 # the lift, the Voice
-expect toX1500 1
+expect toX1596 1
 wait 9000
 expect yX131 1
-expect toX1600 1
+expect toX1696 1
 wait 2500
-expect past1536 1
-expect at2010 1
+expect past1632 1
+expect at2106 1
 wait 300
 key 24 down 100
 wait 2500
@@ -60,3 +60,22 @@ key 4 up
 expect place 7
 # the dog never went through a wall
 expect dogbad 0
+# the second flower shut: not even the best swing goes over it
+expect goto6 1
+wait 300
+expect at830 1
+wait 200
+key 9 down 100
+wait 700
+expect runX1700 1
+expect jumpX855 1
+wait 1100
+expect jumpX940 1
+wait 1000
+key 9 up
+expect rope 2
+wait 200
+expect jumpX1170 1
+wait 9000
+expect past1344 0
+expect rope -1
