@@ -417,11 +417,42 @@ static void lake_lights(float cx, float cy)                                 /* o
     if (nray) rays_draw(cx, cy);
     for (int i = 0; i < nod; i++) if (od_[i].t == O_BULB && ob[i].x > cx - 90.0f && ob[i].x < cx + 330.0f) bulb_draw(i, ob[i].x - cx, ob[i].y - cy);
 }
+/* where he can hide: taller than any fern that only grows there, dark inside, and gold in it, like all he can use */
+static int hid_known;                    /* he has done it once */
+static void hides_back(float cx, float cy)
+{
+    for (int i = 0; i < nod; i++) if (od_[i].t == O_HIDE && ob[i].x > cx - 90.0f && ob[i].x < cx + 330.0f) {
+        float x = ob[i].x - cx, y = ob[i].y - cy;
+        sway_t w = {2.0f, ob[i].x + 1.0f, 0, 0.0f};
+        ell(x, y - 8.0f, 33.0f, 14.0f, RGB(12, 40, 32), 18); ell(x, y - 8.0f, 26.0f, 11.0f, RGB(4, 14, 16), 26);
+        stamp(S_FERN, x - 47.0f, y - 38.0f, L_PLAY, 0, &w); stamp(S_FERN, x - 5.0f, y - 39.0f, L_PLAY, 1, &w); stamp(S_FERN2, x - 20.0f, y - 34.0f, L_PLAY, 1, &w);
+    }
+}
 static void hides_draw(float cx, float cy)
 {
-    for (int i = 0; i < nod; i++) if (od_[i].t == O_HIDE) {
-        float x = ob[i].x - cx, y = ob[i].y - cy;
-        sway_t w = {hidden() && fm_fabsf(N.x - ob[i].x) < 40.0f ? 4.0f : 2.0f, ob[i].x, 0, 0.0f};
+    int in = hidden();
+    if (in) hid_known = 1;
+    for (int i = 0; i < nod; i++) if (od_[i].t == O_HIDE && ob[i].x > cx - 90.0f && ob[i].x < cx + 330.0f) {
+        static const int8_t BUD[8][2] = {{-38, -25}, {-27, -37}, {-15, -27}, {-5, -41}, {7, -30}, {17, -40}, {28, -28}, {39, -32}};
+        float x = ob[i].x - cx, y = ob[i].y - cy, ad = fm_fabsf(N.x - ob[i].x);
+        int here = in && ad < 40.0f, tall = 0;
+        sway_t w = {here ? 1.2f : ad < 40.0f ? 4.0f : 2.0f, ob[i].x, 0, 0.0f};
         stamp(S_BROAD, x - 52.0f, y - 38.0f, L_PLAY, 0, &w); stamp(S_FERN, x - 6.0f, y - 30.0f, L_PLAY, 1, &w); stamp(S_FERN, x - 46.0f, y - 28.0f, L_PLAY, 0, &w); stamp(S_FERN2, x + 6.0f, y - 20.0f, L_PLAY, 0, &w);
+        for (int k = 0; k < 8; k++) {
+            float bx = x + (float)BUD[k][0] + 1.6f * fm_sinf(draw_t * 1.3f + (float)k * 1.7f + ob[i].x), by = y + (float)BUD[k][1];
+            limb(x + (float)BUD[k][0] * 0.6f, y - 8.0f, 0.7f, bx, by, 0.6f, RGB(34, 92, 44), RGB(110, 176, 70));
+            limb(bx - 0.8f, by - 1.2f, 1.7f, bx + 0.8f, by + 0.8f, 1.6f, RGB(222, 146, 40), RGB(255, 232, 150));
+            if (!here) glow(bx, by, 7.0f, RGB(255, 214, 120), 0.35f + 0.15f * fm_sinf(draw_t * 2.0f + (float)k));
+        }
+        if (here) {                      /* two eyes in the dark */
+            float bl = draw_t * 0.31f, ex = N.x - cx + 5.0f * (float)N.dir; bl -= fm_floorf(bl);
+            if (bl > 0.05f) for (int k = 0; k < 2; k++) { ell(ex + (float)k * 5.0f - 2.5f, y - 15.0f, 1.7f, 1.9f, RGB(255, 246, 220), 32); ell(ex + (float)k * 5.0f - 2.5f + 0.5f * (float)N.dir, y - 14.8f, 0.8f, 1.1f, RGB(20, 18, 28), 32); }
+        }
+        for (int k = 0; k < nod; k++) if (od_[k].t == O_TALL && fm_fabsf(ob[k].x - ob[i].x) < 260.0f) tall = 1;
+        if (!in && ad < 40.0f && fm_fabsf(N.y - ob[i].y) < 24.0f && (tall || !hid_known)) {                              /* down! */
+            float a = draw_t * 1.4f, ay, ax = N.x - cx; const uint16_t c0 = RGB(222, 146, 40), c1 = RGB(255, 232, 150);
+            a -= fm_floorf(a); ay = y - 62.0f + 8.0f * a;
+            limb(ax, ay - 6.0f, 1.5f, ax, ay + 3.0f, 1.5f, c0, c1); limb(ax - 4.5f, ay, 1.4f, ax, ay + 4.5f, 1.4f, c0, c1); limb(ax + 4.5f, ay, 1.4f, ax, ay + 4.5f, 1.4f, c0, c1);
+        }
     }
 }

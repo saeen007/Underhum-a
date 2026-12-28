@@ -381,7 +381,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 29"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 30"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -1375,6 +1375,7 @@ static void room_scene(void)
     room_earth(cx, cy);
     poll();
     things_draw(cx, cy);
+    hides_back(cx, cy);
     ropes_draw(cx, cy);
     if (wy < SCR) fish_draw(cx, cy);
     him(cx, cy);
@@ -1429,6 +1430,7 @@ static void scene(void)                  /* the band by0 .. by1, back to front *
             for (int k = 0; k < 26; k++) { float an = (float)k * 0.2417f + (float)i; ell(g.ringx - cx + r * fm_cosf(an), g.ringy - cy + r * fm_sinf(an), 0.9f, 0.9f, RGB(255, 236, 176), (uint32_t)(26.0f * a)); }
         }
     things_draw(cx, cy);
+    hides_back(cx, cy);
     ropes_draw(cx, cy);
     if (g.st != ST_TITLE) { dog_draw(cx, cy); nilo_draw(cx, cy); }
     hides_draw(cx, cy);
@@ -1468,7 +1470,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 29", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 30", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
