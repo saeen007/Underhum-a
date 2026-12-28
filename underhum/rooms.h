@@ -73,12 +73,12 @@ static const look_t LS_L[] = {{280, 800, 46}, {960, 1180, 62}, {1880, 2340, 46},
 
 /* ---- the Canopy: vines, flowers, a place to rest, and the first Voice */
 static const odef_t CA_O[] = {{O_CARVE, 720, 0, 2, 0, 0, 0}, {O_LIFT, 1596, 224, 131, 56, 0x8000, 0}, {O_CARVE, 1796, 0, 3, 0, 0, 0}};
-static const poddef_t CA_P[] = {{934, 168, 0, 40}, {1262, 206, 3, 60}};
+static const poddef_t CA_P[] = {{934, 168, 0, 40}, {1246, 190, 3, 60}};
 static const vine_t CA_V[] = {{254, -96, 290, 120}, {420, -110, 290, 120}, {1046, -120, 270, 110}};
 static const int16_t CA_S[] = {60, 700, 1426, 1716};
 static const tip_t CA_T[] = {
     {0, 0, "ONE VINE IS NOT ENOUGH", "", "SWING HIGH ON THE FIRST,", "JUMP TO THE SECOND"}, {600, 0, "A FLOWER, A VINE, A FLOWER", "WHICH NOTES?", "HUM D. SWING. HUM A", "BEFORE YOU LET GO"}, {1346, 0, "A LIFT THAT KNOWS WEIGHT", "", "STAND ON IT", "AND WAIT"}, {1636, 0, "A GREAT HORN, JAMMED", "", "HOLD THE KEY NEXT TO JUMP", "AT THE WEDGE"}};
-static const look_t CA_L[] = {{100, 640, 37}, {780, 1386, 37}, {1386, 1656, 52}};
+static const look_t CA_L[] = {{100, 640, 37}, {780, 1386, 36}, {1386, 1656, 52}};
 
 /* ---- the Sunken Court: a stone whose song calls somebody, and water that is right both ways, but not at once */
 static const box_t CO_B[] = {{896, -38, 48, 168, B_STONE},

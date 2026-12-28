@@ -35,7 +35,7 @@ key 16 down 100
 expect jumpX1160 1
 wait 4600
 shot ca5.png
-expect jumpX1280 1
+expect jumpX1254 1
 wait 2600
 key 16 up
 expect gone 0
@@ -53,7 +53,16 @@ key 24 down 100
 wait 2500
 key 24 up
 expect voice 1
-wait 9000
+# he can't walk out on it: he stands until it has been said
+expect listen 1
+key 4 down 100
+wait 4000
+shot vo1.png
+expect listen 1
+expect past2130 0
+key 4 up
+wait 5000
+expect listen 0
 key 4 down 100
 wait 16000
 key 4 up
