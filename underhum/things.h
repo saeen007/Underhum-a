@@ -20,6 +20,7 @@ static uint32_t sig_;                    /* the signals now */
 static float kill_y = 380.0f, room_low = 62.0f;
 static int g_sings;                      /* this place's Voice is free: the water does as it likes */
 static uint32_t g_keys;                  /* the keys held now */
+static float g_camx, g_camy;             /* where the picture is */
 static int caught, carved_new = -1, wheel_l = -1;     /* wheel_l: the wheel turned last. All of them move the one water */
 static uint16_t found;                   /* the carvings seen, kept */
 static const uint8_t HUMK[5] = {9, 12, 14, 16, 19};
@@ -40,9 +41,13 @@ static void ear_wrong(int i) { if (ear[i].miss < 200) ear[i].miss++; snd(SND_TRI
 #define CR_H 34.0f
 
 static float obj_y(int i) { return od_[i].y ? (float)od_[i].y : ground((float)od_[i].x); }
+/* the first time a plate or a lever is used, a quick look at what it moves: there, a moment, and back. Everything but that waits */
+#define PEEK_GO 0.45f
+#define PEEK_T 2.3f
+static struct { float t, x0, y0, z0; int k; uint32_t seen; } peek;           /* t: since it began (0: none); from where; at what; whose have been shown */
 static void things_set(const box_t *b, int n, const odef_t *o, int m)
 {
-    bx_ = b; nbx = n; od_ = o; nod = m > NOBJ ? NOBJ : m; sig_ = 0; held_now = -1; caught = 0; carved_new = wheel_l = -1; ec_clear();
+    bx_ = b; nbx = n; od_ = o; nod = m > NOBJ ? NOBJ : m; sig_ = 0; held_now = -1; caught = 0; carved_new = wheel_l = -1; ec_clear(); peek.t = 0.0f; peek.seen = 0;
     for (int i = 0; i < nod; i++) {
         ob[i].x = (float)o[i].x; ob[i].y = obj_y(i); ob[i].vx = ob[i].vy = ob[i].k = ob[i].t = 0.0f; ob[i].on = 0; ob[i].st = 0; ob[i].hx = 0.0f;
         if (o[i].t == O_TALL) ob[i].vx = 1.0f;
@@ -188,8 +193,21 @@ static void tall_step(int i, float dt)
 }
 static void wall(float x0, float y0, int nx, int ny, float cx, float cy);
 #include "lake.h"
+static void peek_at(int i)
+{
+    int k, best = -1;
+    float s;
+    if (peek.seen >> i & 1u || peek.t > 0.0f || ec.mode || still_t > 0.0f || N.st == N_GONE) return;       /* (not while the echo or a bell counts the seconds) */
+    for (k = 0; k < nod; k++) if ((od_[k].t == O_DOOR || od_[k].t == O_LIFT) && od_[k].in & 0x7fffu & od_[i].out && (best < 0 || fm_fabsf(ob[k].x - ob[i].x) < fm_fabsf(ob[best].x - ob[i].x))) best = k;
+    peek.seen |= 1u << i;
+    if (best < 0) return;
+    s = fm_fabsf(ob[best].x - g_camx - 120.0f) * cam_z;
+    if (s < 84.0f) return;               /* he can see it from here */
+    peek.t = 0.001f; peek.k = best; peek.x0 = g_camx; peek.y0 = g_camy; peek.z0 = cam_z;
+}
 static void things_step(float dt, uint32_t hit)
 {
+    if (peek.t > 0.0f) { hit = 0; peek.t += dt; if (peek.t > PEEK_T) peek.t = 0.0f; }
     int i, k, grab = (hit & K_GRAB) != 0;
     uint32_t s = 0;
     static float squeak;
@@ -201,6 +219,7 @@ static void things_step(float dt, uint32_t hit)
         const odef_t *o = &od_[i];
         float dx = N.x - ob[i].x;
         int by_him = fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 16.0f;
+        if (peek.t > 0.0f && o->t != O_PLATE && o->t != O_LEVER && o->t != O_DOOR && o->t != O_LIFT && o->t != O_CRATE) { s |= sig_ & o->out; continue; }
         switch (o->t) {
         case O_CRATE: {
             float f = crate_floor(i, ob[i].x, ob[i].y - 2.0f), top = RIVER_Y + 11.0f;
@@ -233,13 +252,13 @@ static void things_step(float dt, uint32_t hit)
             int on = (N.st == N_GROUND && fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 7.0f) || ec_on_plate(i);
             for (k = 0; k < nod; k++) if (od_[k].t == O_CRATE && fm_fabsf(ob[k].x - ob[i].x) < 24.0f && fm_fabsf(ob[k].y - ob[i].y) < 6.0f) on = 1;
                 else if (od_[k].t == O_TALL && fm_fabsf(ob[k].x - ob[i].x) < 22.0f && fm_fabsf(ob[k].y - ob[i].y) < 8.0f) on = 1;         /* somebody tall is somebody heavy */
-            if (on && !ob[i].on) snd(SND_TRI, 98.0f, 0.3f, 160.0f, 0.0f);
+            if (on && !ob[i].on) { snd(SND_TRI, 98.0f, 0.3f, 160.0f, 0.0f); if (fm_fabsf(dx) < 60.0f && fm_fabsf(N.y - ob[i].y) < 60.0f) peek_at(i); }
             if (!on && ob[i].on && !o->a) snd(SND_TRI, 74.0f, 0.2f, 160.0f, 0.0f);
             ob[i].on = on || (o->a && ob[i].on); ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 9.0f);
             if (ob[i].on) s |= o->out;
             break; }
         case O_LEVER:
-            if (((grab && fm_fabsf(dx + (float)N.dir * 4.0f) < 24.0f && fm_fabsf(N.y - ob[i].y) < 22.0f) || (ec.on && ec.hit && fm_fabsf(ec.x + (float)ec.dir * 4.0f - ob[i].x) < 24.0f && fm_fabsf(ec.y - ob[i].y) < 22.0f)) && !(o->a && ob[i].on)) { ob[i].on ^= 1; snd(SND_TRI, 130.0f, 0.3f, 90.0f, 0.0f); snd(SND_NOISE, 900.0f, 0.2f, 40.0f, 0.0f); }
+            if (((grab && fm_fabsf(dx + (float)N.dir * 4.0f) < 24.0f && fm_fabsf(N.y - ob[i].y) < 22.0f) || (ec.on && ec.hit && fm_fabsf(ec.x + (float)ec.dir * 4.0f - ob[i].x) < 24.0f && fm_fabsf(ec.y - ob[i].y) < 22.0f)) && !(o->a && ob[i].on)) { ob[i].on ^= 1; if (ob[i].on) peek_at(i); snd(SND_TRI, 130.0f, 0.3f, 90.0f, 0.0f); snd(SND_NOISE, 900.0f, 0.2f, 40.0f, 0.0f); }
             ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 8.0f);
             if (ob[i].on) s |= o->out;
             break;
@@ -405,6 +424,7 @@ static void things_draw(float cx, float cy)                                  /* 
     for (i = 0; i < nod; i++) if (od_[i].t == O_DOOR) {
         float x = ob[i].x - cx, y0 = door_low(i) - (float)od_[i].a - cy, y1 = door_low(i) - cy, s = 0.0f;
         if (x < -100.0f || x > 340.0f) continue;
+        if (peek.t > PEEK_GO && peek.k == i && (sig_ & od_[i].in) != od_[i].in) { float r = 3.0f * fm_fabsf(fm_sinf(peek.t * 14.0f)) * (peek.t < 1.5f ? 1.0f : 0.0f); y0 -= r; y1 -= r; }        /* it would, but this alone will not do */
         limb(x, y0 + 9.0f, 10.0f, x, y1 - 10.0f, 10.0f, RGB(38, 58, 62), RGB(126, 150, 132));
         for (k = 1; (float)k * 22.0f < (float)od_[i].a - 8.0f; k++) limb(x - 8.0f, y0 + (float)k * 22.0f, 0.8f, x + 8.0f, y0 + (float)k * 22.0f, 0.8f, RGB(20, 34, 40), RGB(20, 34, 40));
         s = (y0 + y1) * 0.5f; limb(x, s - 9.0f, 1.3f, x, s + 9.0f, 1.3f, RGB(186, 122, 40), RGB(255, 224, 132)); ell(x, s, 3.4f, 3.4f, RGB(255, 210, 110), 32);

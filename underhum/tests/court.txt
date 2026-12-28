@@ -77,7 +77,7 @@ expect past2204 1
 key 24 down 100
 wait 60
 key 24 up
-wait 300
+wait 2700
 shot co11.png
 # high again, and out
 expect at1394 1

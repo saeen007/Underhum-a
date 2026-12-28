@@ -46,7 +46,11 @@ wait 7000
 expect yX226 1
 # the lift, caught half way
 expect toX1950 1
-wait 2500
+wait 5500
+expect toX1880 1
+wait 5000
+expect toX1950 1
+wait 1400
 wait 1100
 tapkey 22
 wait 200

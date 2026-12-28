@@ -94,6 +94,7 @@ expect has47 1
 shot mi9.png
 # hum in the tree while it is far west, then hide east: it comes and stands on the other
 expect at2940 1
+wait 2600
 expect tX18_2815 1
 key 9 down 100
 wait 900
