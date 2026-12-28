@@ -1,41 +1,36 @@
-# UNDERHUM: the first step on a plate shows what it moves: there, a moment, and back; once, and he waits meanwhile
+# UNDERHUM: the first step on a plate sends a spark to what it moves; he never has to stop for it
 wait 900
 expect goto2 1
 wait 600
 expect at420 1
 wait 1500
-shot pk0.png
-expect toX470 1
 key 4 down 100
-wait 950
+wait 1150
 expect peek 3
+shot pk0.png
+wait 200
 shot pk1.png
-wait 350
+wait 200
 shot pk2.png
-wait 700
+wait 200
 shot pk3.png
-wait 700
-shot pk4.png
-key 4 up
+# he has walked on all the while
 wait 500
+expect past530 1
+key 4 up
+# not a second time
+wait 5000
 expect peek 0
-shot pk5.png
-# off and on again: not a second time
-expect toX400 1
-wait 2000
 expect toX470 1
-wait 900
-expect peek 0
-wait 1200
+wait 2500
 expect peek 0
 # a gate that wants two: it stirs, and stays
-expect at940 1
+expect at1340 1
 wait 1500
-expect toX960 1
-wait 1000
+expect toX1366 1
+wait 900
+shot pk4.png
+wait 600
+shot pk5.png
+wait 700
 shot pk6.png
-wait 300
-shot pk7.png
-wait 1500
-shot pk8.png
-expect peek 0

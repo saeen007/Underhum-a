@@ -20,7 +20,6 @@ static uint32_t sig_;                    /* the signals now */
 static float kill_y = 380.0f, room_low = 62.0f;
 static int g_sings;                      /* this place's Voice is free: the water does as it likes */
 static uint32_t g_keys;                  /* the keys held now */
-static float g_camx, g_camy;             /* where the picture is */
 static int caught, carved_new = -1, wheel_l = -1;     /* wheel_l: the wheel turned last. All of them move the one water */
 static uint16_t found;                   /* the carvings seen, kept */
 static const uint8_t HUMK[5] = {9, 12, 14, 16, 19};
@@ -41,10 +40,10 @@ static void ear_wrong(int i) { if (ear[i].miss < 200) ear[i].miss++; snd(SND_TRI
 #define CR_H 34.0f
 
 static float obj_y(int i) { return od_[i].y ? (float)od_[i].y : ground((float)od_[i].x); }
-/* the first time a plate or a lever is used, a quick look at what it moves: there, a moment, and back. Everything but that waits */
-#define PEEK_GO 0.45f
-#define PEEK_T 2.3f
-static struct { float t, x0, y0, z0; int k; uint32_t seen; } peek;           /* t: since it began (0: none); from where; at what; whose have been shown */
+/* the first time a plate or a lever is used, a spark of its light goes to what it moves, and that glows for a while. Nobody has to wait for it */
+#define PEEK_GO 1.1f
+#define PEEK_T 6.0f
+static struct { float t, x0, y0; int k; uint32_t seen; } peek;               /* t: since it began (0: none); from where; to what; whose have been shown */
 static void things_set(const box_t *b, int n, const odef_t *o, int m)
 {
     bx_ = b; nbx = n; od_ = o; nod = m > NOBJ ? NOBJ : m; sig_ = 0; held_now = -1; caught = 0; carved_new = wheel_l = -1; ec_clear(); peek.t = 0.0f; peek.seen = 0;
@@ -196,18 +195,15 @@ static void wall(float x0, float y0, int nx, int ny, float cx, float cy);
 static void peek_at(int i)
 {
     int k, best = -1;
-    float s;
-    if (peek.seen >> i & 1u || peek.t > 0.0f || ec.mode || still_t > 0.0f || N.st == N_GONE) return;       /* (not while the echo or a bell counts the seconds) */
+    if (peek.seen >> i & 1u) return;
     for (k = 0; k < nod; k++) if ((od_[k].t == O_DOOR || od_[k].t == O_LIFT) && od_[k].in & 0x7fffu & od_[i].out && (best < 0 || fm_fabsf(ob[k].x - ob[i].x) < fm_fabsf(ob[best].x - ob[i].x))) best = k;
     peek.seen |= 1u << i;
     if (best < 0) return;
-    s = fm_fabsf(ob[best].x - g_camx - 120.0f) * cam_z;
-    if (s < 84.0f) return;               /* he can see it from here */
-    peek.t = 0.001f; peek.k = best; peek.x0 = g_camx; peek.y0 = g_camy; peek.z0 = cam_z;
+    peek.t = 0.001f; peek.k = best; peek.x0 = ob[i].x; peek.y0 = ob[i].y - 8.0f;
 }
 static void things_step(float dt, uint32_t hit)
 {
-    if (peek.t > 0.0f) { hit = 0; peek.t += dt; if (peek.t > PEEK_T) peek.t = 0.0f; }
+    if (peek.t > 0.0f) { peek.t += dt; if (peek.t > PEEK_T) peek.t = 0.0f; }
     int i, k, grab = (hit & K_GRAB) != 0;
     uint32_t s = 0;
     static float squeak;
@@ -219,7 +215,6 @@ static void things_step(float dt, uint32_t hit)
         const odef_t *o = &od_[i];
         float dx = N.x - ob[i].x;
         int by_him = fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 16.0f;
-        if (peek.t > 0.0f && o->t != O_PLATE && o->t != O_LEVER && o->t != O_DOOR && o->t != O_LIFT && o->t != O_CRATE) { s |= sig_ & o->out; continue; }
         switch (o->t) {
         case O_CRATE: {
             float f = crate_floor(i, ob[i].x, ob[i].y - 2.0f), top = RIVER_Y + 11.0f;
@@ -424,7 +419,7 @@ static void things_draw(float cx, float cy)                                  /* 
     for (i = 0; i < nod; i++) if (od_[i].t == O_DOOR) {
         float x = ob[i].x - cx, y0 = door_low(i) - (float)od_[i].a - cy, y1 = door_low(i) - cy, s = 0.0f;
         if (x < -100.0f || x > 340.0f) continue;
-        if (peek.t > PEEK_GO && peek.k == i && (sig_ & od_[i].in) != od_[i].in) { float r = 3.0f * fm_fabsf(fm_sinf(peek.t * 14.0f)) * (peek.t < 1.5f ? 1.0f : 0.0f); y0 -= r; y1 -= r; }        /* it would, but this alone will not do */
+        if (peek.t > PEEK_GO && peek.k == i && (sig_ & od_[i].in) != od_[i].in) { float r = 3.0f * fm_fabsf(fm_sinf(peek.t * 14.0f)) * (peek.t < PEEK_GO + 0.8f ? 1.0f : 0.0f); y0 -= r; y1 -= r; }        /* it would, but this alone will not do */
         limb(x, y0 + 9.0f, 10.0f, x, y1 - 10.0f, 10.0f, RGB(38, 58, 62), RGB(126, 150, 132));
         for (k = 1; (float)k * 22.0f < (float)od_[i].a - 8.0f; k++) limb(x - 8.0f, y0 + (float)k * 22.0f, 0.8f, x + 8.0f, y0 + (float)k * 22.0f, 0.8f, RGB(20, 34, 40), RGB(20, 34, 40));
         s = (y0 + y1) * 0.5f; limb(x, s - 9.0f, 1.3f, x, s + 9.0f, 1.3f, RGB(186, 122, 40), RGB(255, 224, 132)); ell(x, s, 3.4f, 3.4f, RGB(255, 210, 110), 32);
@@ -449,6 +444,16 @@ static void things_draw(float cx, float cy)                                  /* 
         }
     }
     echo_draw(cx, cy);
+    if (peek.t > 0.0f) {                 /* the spark, and where it went */
+        float tx = ob[peek.k].x, ty = od_[peek.k].t == O_DOOR ? door_low(peek.k) - (float)od_[peek.k].a * 0.5f : ob[peek.k].y;
+        for (int n = 0; n < 6 && peek.t < PEEK_GO + 0.2f; n++) {
+            float q = fm_clampf((peek.t - 0.035f * (float)n) / PEEK_GO, 0.0f, 1.0f), px, py;
+            q = q * q * (3.0f - 2.0f * q); px = peek.x0 + (tx - peek.x0) * q - cx; py = peek.y0 + (ty - peek.y0) * q - 136.0f * q * (1.0f - q) - cy;
+            if (px < -60.0f || px > 300.0f) continue;
+            ell(px, py, 2.6f - 0.35f * (float)n, 2.6f - 0.35f * (float)n, RGB(255, 232, 160), (uint32_t)(32 - 5 * n)); if (!n) glow(px, py, 20.0f, RGB(255, 214, 120), 0.6f);
+        }
+        if (peek.t > PEEK_GO && tx - cx > -60.0f && tx - cx < 300.0f) glow(tx - cx, ty - cy, 40.0f, RGB(255, 214, 120), 0.5f * fm_minf(1.0f, (PEEK_T - peek.t) * 0.5f));
+    }
 }
 static void lake_lights(float cx, float cy)                                 /* over the dark: the beams, and what they woke */
 {

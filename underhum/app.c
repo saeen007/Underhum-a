@@ -470,7 +470,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 39"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 40"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -669,7 +669,7 @@ static void play(float dt, uint32_t hit)
 {
     if (V.cut > 0.0f) { cut_step(dt); return; }
     int mv = ((g.keys & K_RIGHT) ? 1 : 0) - ((g.keys & K_LEFT) ? 1 : 0), i, note = -1, jump = (hit & K_JUMP) != 0;
-    if (V.cine > 0.0f || g.to_next || g.side || cave.hold > 0.0f || peek.t > 0.0f || listening() || (!place && (!V.act || V.act == 6 || V.act == 9 || V.look > 0.0f))) { mv = 0; jump = 0; g.go = 0; g.running = 0; g.hit_k = 0; }
+    if (V.cine > 0.0f || g.to_next || g.side || cave.hold > 0.0f || listening() || (!place && (!V.act || V.act == 6 || V.act == 9 || V.look > 0.0f))) { mv = 0; jump = 0; g.go = 0; g.running = 0; g.hit_k = 0; }
     uint32_t now = plat_ms();
     float left = dt;
     for (i = 0; i < 2; i++) {            /* a second quick tap runs */
@@ -733,7 +733,7 @@ static void play(float dt, uint32_t hit)
         g.ringx = N.x; g.ringy = N.y - 26.0f;
         g.tall_stop = 2.5f;
     } else g.hum_t = fm_maxf(0.0f, g.hum_t - dt * 3.0f);
-    for (i = 0; i < npods && still_t <= 0.0f && peek.t <= 0.0f; i++) {
+    for (i = 0; i < npods && still_t <= 0.0f; i++) {
         float d = fm_fabsf(N.x - pods[i].x);
         int by_tree = ec.on && ec.hum >= 0 && fm_fabsf(ec.x - pods[i].x) < 190.0f && (pods[i].note > 4 || pods[i].note == ec.hum);
         for (int k = 0; k < nod; k++) if (od_[k].t == O_TREE && ob[k].t > 0.0f && (int)ob[k].hx == pods[i].note && fm_fabsf(ob[k].x - pods[i].x) < 260.0f) by_tree = 1;       /* a tree that keeps its note will do */
@@ -744,7 +744,7 @@ static void play(float dt, uint32_t hit)
         pods[i].hold -= dt;
         pods[i].open = fm_clampf(pods[i].open + (pods[i].hold > 0.0f ? 2.8f : -0.9f) * dt, 0.0f, 1.0f);
     }
-    g_keys = g.keys; g_camx = g.camx; g_camy = g.camy;
+    g_keys = g.keys;
 #ifdef PLAT_HOST
     if (au_sing >= 0) { static float w_; int i_ = au_sing, n_ = clen[i_]; w_ += dt; if (ob[i_].st == 3) au_sing = -1; else if (ob[i_].st == 2 && w_ > 0.35f) { w_ = 0.0f; hit |= 1u << HUMK[cseq[i_][(od_[i_].in & 1) ? n_ - 1 - ob[i_].on : ob[i_].on]]; } }
 #endif
@@ -888,12 +888,6 @@ static void camera(float dt)
     }
     if (V.act == 9 && V.line == 1 && V.fall > 0.3f && !place) {              /* where it goes */
         shell_at(V.fall, &tx, &ty); a = fm_minf(1.0f, dt * 5.0f); g.camx += (tx - 112.0f - g.camx) * a; g.camy += (fm_minf(ty - 130.0f, 236.0f) - g.camy) * a; cam_z += (1.0f - cam_z) * fm_minf(1.0f, dt * 2.0f); return;
-    }
-    if (peek.t > 0.0f) {                 /* what the plate moves */
-        float w = fm_clampf(fm_minf(peek.t, PEEK_T - peek.t) / PEEK_GO, 0.0f, 1.0f), z = fm_minf(peek.z0, 0.95f), b = obj_y(peek.k);
-        w = w * w * (3.0f - 2.0f * w); if (od_[peek.k].t == O_LIFT) b = fm_maxf(b, (float)od_[peek.k].a);
-        m = 120.0f / z - 120.0f; m = fm_maxf(0.0f, m); tx = fm_clampf(ob[peek.k].x - 120.0f, m, world_w - (float)SCR - m); ty = fm_clampf(b - 168.0f, -130.0f, RIVER_Y < 900.0f ? 190.0f : room_low);
-        g.camx = peek.x0 + (tx - peek.x0) * w; g.camy = peek.y0 + (ty - peek.y0) * w; cam_z = peek.z0 + (z - peek.z0) * w; return;
     }
     zt = want_zoom();
     if (zt > 1.35f && (N.vx > 95.0f || N.vx < -95.0f)) zt = 1.35f;           /* running, he needs to see further */
@@ -1566,7 +1560,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 39", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 40", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
