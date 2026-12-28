@@ -1,5 +1,6 @@
 # UNDERHUM: the Drowned Steps, start to end, on the knob
 wait 900
+expect walkby0 1
 expect goto9 1
 wait 600
 expect place 2

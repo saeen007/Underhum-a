@@ -118,6 +118,7 @@ static int crate_go(int i, float d)      /* along, if there is room */
 {
     if (still_t > 0.0f) return 0;
     float nx = ob[i].x + d, e = nx + (d > 0.0f ? CR_W : -CR_W);
+    if (place == 14 && d > 0.0f && nx > 318.0f) return 0;                          /* never to the edge: it would shut the way up */
     if (nx < 30.0f || nx > world_w - 40.0f || ground(e) < ob[i].y - (ob[i].y > RIVER_Y + 4.0f && ob[i].y < RIVER_Y + 24.0f ? 18.0f : 6.0f) || thing_block(e, ob[i].y - CR_H + 1.0f, ob[i].y - 3.0f, 1, i)) return 0;
     ob[i].x = nx; return 1;
 }
@@ -410,7 +411,7 @@ static void things_draw(float cx, float cy)                                  /* 
     }
     for (i = 0; i < nbx; i++) {
         float x = (float)bx_[i].x - cx, y = (float)bx_[i].y - cy;
-        if (x + (float)bx_[i].w < -70.0f || x > 310.0f) continue;
+        if (x + (float)bx_[i].w < -70.0f || x > 310.0f || place == 14) continue;                 /* (the cave draws its own) */
         if (bx_[i].kind == B_DECK) deck((float)bx_[i].x, (float)(bx_[i].x + bx_[i].w), (float)bx_[i].y, cx, cy);
         else { wall((float)bx_[i].x, (float)bx_[i].y, bx_[i].w / 48, bx_[i].h / 24, cx, cy); for (k = 0; k < bx_[i].w / 48; k++) stamp(S_CAP, x + 48.0f * (float)k, y - 9.0f, L_PLAY, k & 1, 0); }
     }

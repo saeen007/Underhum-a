@@ -1,45 +1,105 @@
-# UNDERHUM: the Still Village, start to end, on the knob. 26 jump and swim up, 24 grab, 23 duck and dive
+# UNDERHUM: the Still Village, start to end: the chase and Woof's hole on the keys, the rest on the knob. 26 jump and swim up, 24 grab, 23 duck and dive
 wait 900
 expect place 0
+# keys are what he starts with; the evening, then Woof is off to the west: walk, run, jump, climb, grab, duck
+expect move 2
 tap PLAY
-wait 700
-# the evening: first words, then Woof is off, up on the crate
-wait 2600
-shot e0.png
-expect act 0
-wait 3000
-shot e1.png
-wait 3300
+wait 3500
+shot c1.png
+wait 5100
 expect act 1
-expect lost 6
-shot e2.png
-# up after him, over it
-expect toX240 1
-expect jumpX92 1
-wait 900
-expect act 2
-shot e3.png
-wait 4500
-expect act 3
-expect lost 0
-shot e4.png
-# not into the river yet
-expect toX420 1
-wait 3000
-expect past370 0
-expect mode 0
-# the crate to the man
-expect toX158 1
-wait 4500
-key 24 down 100
-expect toX244 1
+shot c2.png
+key 0 down 100
 wait 1500
-shot e5.png
-wait 1700
-expect act 4
+shot c3.png
+wait 4600
+key 0 up
+expect place14 1
+wait 900
+shot c4.png
+key 0 down 100
+wait 100
+key 0 up
+wait 80
+key 0 down 100
+wait 900
+shot c5.png
+expect jumpX850 1
+wait 1200
+shot c6.png
+wait 2200
+key 26 down 100
+wait 60
+key 26 up
+wait 900
+shot c7.png
+wait 700
+key 0 up
+wait 180
+wait 180
+wait 180
+wait 180
+wait 180
+wait 180
+wait 180
+wait 180
+wait 180
+wait 180
+wait 1800
+expect cave 2
+shot c11.png
+# pull it away
+expect toX297 1
+wait 1800
+shot c12.png
+key 24 down 100
+key 4 down 100
+wait 1900
+key 4 up
 key 24 up
-shot e6.png
+wait 400
+shot d0.png
+expect cave 3
+# over it, and in, low
+key 0 down 100
+key 26 down 100
+wait 60
+key 26 up
+wait 1200
+shot d1.png
+wait 600
+key 23 down 100
+wait 1500
+shot d2.png
 wait 2600
+shot d3.png
+expect cave 4
+wait 900
+shot d4.png
+key 23 up
+key 0 up
+wait 1500
+shot d5.png
+# and out again
+key 4 down 100
+key 23 down 100
+wait 4200
+key 23 up
+shot d6.png
+expect runX1150 1
+expect jumpX280 1
+wait 3000
+shot d7.png
+expect jumpX768 1
+wait 5500
+shot d8.png
+wait 1500
+shot d11.png
+wait 1000
+key 4 up
+expect place14 0
+# from here on the knob
+expect walkby0 1
 wait 700
 expect act 5
 shot f0.png

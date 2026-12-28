@@ -151,8 +151,17 @@ static const int16_t SH_S[] = {60};
 static const tip_t SH_T[] = {{0, 0, "IT IS VERY QUIET", "", "WALK ON", "EAST"}};
 static const look_t SH_L[] = {{0, 2000, 64}};
 
+/* ---- Woof's hole: west of the village, the first evening. He learns it all by running after a dog: walk, run, jump, climb, pull, duck.
+ * The way in is low: 30 high, and he is 36. (app.c: cave_) */
+#define CAVE_LOG 780
+static const box_t CV_B[] = {{0, 40, 150, 68, B_STONE}, {150, 40, 100, 108, B_STONE}, {CAVE_LOG, 204, 44, 24, B_STONE}};
+static const odef_t CV_O[] = {{O_CRATE, 240, 40, 0, 0, 0, 0}};
+static const int16_t CV_S[] = {1080};
+static const tip_t CV_T[] = {{0, 0, "", "", "", ""}};
+static const look_t CV_L[] = {{0, 400, 76}, {400, 2000, 66}};
+
 #define ARR(a) a, sizeof a / sizeof a[0]
-static const room_t ROOMS[11] = {
+static const room_t ROOMS[12] = {
     {"THE REED BEDS", "012]----abefab++++[01B2A30]----efb++++++++[012Cd01", 1, 0, 246, 0, ARR(RB_B2), ARR(RB_O), 0, 0, 0, 0, ARR(RB_S), ARR(RB_T), ARR(RB_L)},
     {"THE OLD MILL", "0123AB01C2D310B2A3C0121D201B0A2C3D102", 1, 0, 0, 0, ARR(MI_B), ARR(MI_O), 0, 0, 0, 0, ARR(MI_S), ARR(MI_T), ARR(MI_L)},
     {"THE HOLLOW", "012A3B0C1D20]   [0B13A2A] [0B++++[0120", 2, 1, 0, 0, 0, 0, ARR(HO_O), ARR(HO_P), 0, 0, ARR(HO_S), ARR(HO_T), ARR(HO_L)},
@@ -163,7 +172,9 @@ static const room_t ROOMS[11] = {
     {"THE WORKSHOP", "0123]------abefabef++++++[012A]------abefab+++++[0A1B203A0C1D2B+++++++++++[012B0", 4, 3, 254, 3624, ARR(WS_B), ARR(WS_O), 0, 0, 0, 0, ARR(WS_S), ARR(WS_T), ARR(WS_L)},
     {"THE SHORE", "0123A0B12C3D0123", 1, 0, 0, 0, 0, 0, ARR(SH_O), 0, 0, 0, 0, ARR(SH_S), ARR(SH_T), ARR(SH_L)},
     {"THE LISTENING STONES", "012A3B0C1D203+++[1A]---02B1C0A3D2012", 2, 1, 0, 0, ARR(LS_B), ARR(LS_O), 0, 0, 0, 0, ARR(LS_S), ARR(LS_T), ARR(LS_L)},
-    {"THE HELD BREATH", "012A3B0C1D20+++[1+++[A2]------0B13A2D0C1B20", 3, 2, 0, 0, ARR(HB_B), ARR(HB_O), 0, 0, 0, 0, ARR(HB_S), ARR(HB_T), ARR(HB_L)}};
+    {"THE HELD BREATH", "012A3B0C1D20+++[1+++[A2]------0B13A2D0C1B20", 3, 2, 0, 0, ARR(HB_B), ARR(HB_O), 0, 0, 0, 0, ARR(HB_S), ARR(HB_T), ARR(HB_L)},
+    {"WOOF'S HOLE", "++012]--0B3A1C02", 0, 0, 0, 0, ARR(CV_B), ARR(CV_O), 0, 0, 0, 0, ARR(CV_S), ARR(CV_T), ARR(CV_L)}};
+#define CAVE 14
 #define ROOM (&ROOMS[place - 3])
 
 static struct { uint8_t s, flip; int16_t y; } pc_[48];

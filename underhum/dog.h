@@ -34,16 +34,9 @@ static int dog_arc(float dt)                     /* through the air, from there 
 }
 static void dog_leap(float x1, float y1, float len) { dg.st = DG_HOP; dg.t = 0.0f; dg.x0 = dg.x; dg.y0 = dg.y; dg.x1 = x1; dg.y1 = y1; dg.len = len; dg.dir = x1 > dg.x ? 1 : -1; }
 static void dog_bark(void) { for (int i = 0; i < 2; i++) { snd(SND_TRI, 520.0f + 60.0f * (float)i, 0.16f, 70.0f + 60.0f * (float)i, -900.0f); snd(SND_NOISE, 1500.0f, 0.10f, 60.0f + 60.0f * (float)i, -900.0f); } }
-static void dog_play(float dt)                   /* the first evening: off, up on the crate, and there it waits for him */
+static void dog_run(float dt, float v)           /* off to the west */
 {
-    float c = ob[0].x;
-    dg.a = 1.0f; dg.idle = 0.5f; dg.sit = dg.lost == 6 ? fm_minf(1.0f, dg.sit + dt * 4.0f) : 0.0f;
-    if (dg.lost == 4) { dg.vx = 150.0f; dg.dir = 1; dg.x += dg.vx * dt; dg.ph += dg.vx * dt / 34.0f; dg.y = ground(dg.x); if (dg.x > c - 36.0f) { dg.lost = 5; dog_leap(c, ob[0].y - CR_H, 0.45f); } }
-    else if (dg.lost == 6) {
-        dg.vx = 0.0f; dg.dir = N.x > c ? 1 : -1; dg.whine -= dt;
-        if (dg.whine <= 0.0f) { dg.whine = 3.2f; dog_bark(); }
-        if (N.x > c - 30.0f || held_now >= 0) { dg.lost = 7; dog_leap(c + 50.0f, ground(c + 50.0f), 0.5f); }
-    } else if (dog_arc(dt)) { dg.lost = dg.lost == 5 ? 6 : 0; dg.whine = 0.2f; if (!dg.lost) dg.glad = 1.4f; }
+    dg.a = 1.0f; dg.idle = 0.5f; dg.sit = 0.0f; dg.vx = -v; dg.dir = -1; dg.x -= v * dt; dg.ph += v * dt / 34.0f; dg.y = dog_floor(dg.x, dg.y - 3.0f);
 }
 static void dog_step(float dt)
 {
@@ -51,7 +44,7 @@ static void dog_step(float dt)
     int i, wet = RIVER_Y < 900.0f && place != 1, firm = N.st == N_GROUND || N.st == N_PULL || (N.st == N_SWIM && N.y < FLOAT_Y + 14.0f), no = 0;
     if (still_t > 0.0f) return;                  /* it too */
     if (dg.lost == 1 && N.x > 170.0f && N.st == N_GROUND) { dg.lost = 2; dg.st = DG_FOOT; dg.a = 1.0f; dog_bark(); }
-    if (dg.lost > 3) { dog_play(dt); return; }
+    if (dg.lost > 3) { if (dg.lost == 4 && dg.x > -30.0f) dog_run(dt, 165.0f); return; }             /* the first evening: away it goes */
     if (dg.lost > 1) {                           /* in the Held Breath: something moved, and it was off */
         dg.sit = dg.sing = dg.idle = 0.0f;
         if (dg.lost == 2) { dg.vx = 176.0f; dg.dir = 1; dg.x += dg.vx * dt; dg.ph += dg.vx * dt / 34.0f; dg.y = dog_floor(dg.x, dg.y - 2.0f); if (dg.x > 1010.0f) { dg.lost = 3; dg.vx = 0.0f; dg.whine = 1.0f; } return; }

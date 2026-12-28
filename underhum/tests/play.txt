@@ -1,5 +1,6 @@
 # UNDERHUM in the simulator: the whole jungle scene, start to end. Keys: 0 left, 2 duck, 4 right, 5 run, 24 grab, 26 jump, 9.. hum
 wait 900
+expect walkby0 1
 expect state 0
 shot title.png
 turn SELECT 3

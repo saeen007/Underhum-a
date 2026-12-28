@@ -1,5 +1,6 @@
 # UNDERHUM: the settings, and the three ways to move him
 wait 900
+expect walkby0 1
 tap SEL
 wait 200
 expect menu 1

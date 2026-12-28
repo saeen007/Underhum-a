@@ -1,0 +1,39 @@
+# UNDERHUM: Woof's hole: the crate dragged as far as it goes must never shut the way back up
+wait 900
+tap PLAY
+wait 9000
+key 0 down 100
+wait 6500
+expect place14 1
+key 0 up
+expect at345 1
+wait 6000
+expect cave 2
+expect toX297 1
+wait 2500
+key 24 down 100
+key 4 down 100
+wait 7000
+key 4 up
+key 24 up
+wait 900
+shot r2.png
+key 0 down 100
+wait 1300
+key 0 up
+expect jumpX404 1
+expect toX345 1
+wait 5500
+shot r3.png
+key 0 down 100
+key 26 down 100
+wait 60
+key 26 up
+wait 1500
+key 23 down 100
+wait 4500
+expect cave 4
+shot r4.png
+key 23 up
+key 0 up
+expect dogbad 0
