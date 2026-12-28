@@ -191,7 +191,7 @@ static void begin(void)
     nilo_put(52.0f, ground(52.0f), 1);
     wood.x = 985.0f; wood.y = ground(985.0f);
     held_now = -1;
-    on_rope = was_rope = -1; for (int k = 0; k < 4; k++) ropes[k].a = ropes[k].w = ropes[k].tail = ropes[k].tw = 0.0f;
+    on_rope = was_rope = -1; for (int k = 0; k < 4; k++) { ropes[k].a = ropes[k].w = 0.0f; vine[k].n = 0; }
     g.go = g.twist = g.clicks = g.spent = g.hop = g.with = 0; g.sx = 52.0f; g.voice = 0; g.wedge = g.ribbon = g.done_t = 0.0f; g.fade = 1.0f; g.gone = 0.0f; g.spoken_hint = 0; g.told = 0; g.to_next = 0; g.shot = 0.0f; cam_z = 0.78f; horn_on = 0;
     g.tall_x = 250.0f; g.tall_v = 5.0f; g.camx = 0.0f; g.camy = 60.0f;
     dog_begin();
@@ -376,7 +376,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 25"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 26"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -625,6 +625,7 @@ static void play(float dt, uint32_t hit)
     if (N.st == N_ROPE && was_st != N_ROPE) { g.with = 0; if (on_rope == 0 || was_st == N_GROUND) g.go = 0; else g.go = N.dir; }
     if (was_st == N_ROPE && N.st == N_AIR) { g.go = N.dir; g.hop = 1; }
     ropes_step(still_t > 0.0f && on_rope < 0 ? 0.0f : dt);
+    if (N.st == N_ROPE) { float hx, hy; vine_hand(on_rope, &hx, &hy); N.x = hx - (float)N.dir * 2.5f; N.y = hy + 37.0f; }                      /* his hands are where the vine is now, not where it was */
     if (N.vx * (float)N.dir < 0.0f && N.st == N_GROUND && mv) N.vx *= 0.7f;
     /* footsteps */
     {
@@ -1462,7 +1463,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 25", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 26", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {

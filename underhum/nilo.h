@@ -12,7 +12,7 @@ static struct {
     float px[7], py[7], qx[7], qy[7];    /* the scarf's end: now, and a moment ago */
 } N;
 /* the vines: they hang from high in the trees. a: the angle, w: how fast it turns, tail: the angle of what hangs below him */
-static struct { float x, y, len, top, a, w, tail, tw; } ropes[4];
+static struct { float x, y, len, top, a, w; } ropes[4];
 static int on_rope = -1, was_rope = -1;
 static float rope_s, rope_off, rope_up;  /* how far down it his hands are; since he let go of one; climbing */
 #define TALL 36.0f
@@ -139,29 +139,82 @@ static int try_ledge(void)               /* the edge of something, in reach of h
     return 1;
 }
 
-static void ropes_step(float dt)         /* each a pendulum; a breath of wind keeps the empty ones alive */
+/* a vine is a string of knots, RSEG apart, and hangs, bends and whips by itself. While he holds it, he and it are one pendulum
+ * (a, w), and the knot in his hands goes where that goes: above, it bows a little behind him; below, it trails */
+#define RSEG 14.0f
+#define RN 23
+static struct { float x[RN], y[RN], ox[RN], oy[RN]; int n; } vine[4];
+static float hang_a, hang_w, give, give_v;                                   /* how his body hangs from his hands; the vine giving as it takes his weight */
+static void vine_reset(int k)
+{
+    vine[k].n = (int)(ropes[k].len / RSEG) + 1; if (vine[k].n > RN) vine[k].n = RN;
+    for (int i = 0; i < vine[k].n; i++) { vine[k].x[i] = vine[k].ox[i] = ropes[k].x; vine[k].y[i] = vine[k].oy[i] = ropes[k].y + RSEG * (float)i; }
+}
+static void vine_hand(int k, float *hx, float *hy) { float s = rope_s + give; *hx = ropes[k].x + fm_sinf(ropes[k].a) * s; *hy = ropes[k].y + fm_cosf(ropes[k].a) * s; }
+static void vine_step(int k, float dt)
+{
+    float *x = vine[k].x, *y = vine[k].y, *ox = vine[k].ox, *oy = vine[k].oy, hx = 0.0f, hy = 0.0f, f = 0.0f, keep = 1.0f - (on_rope == k ? 1.2f : 0.8f) * dt;
+    int n = vine[k].n, held = on_rope == k, h = -1, i;
+    if (held) { vine_hand(k, &hx, &hy); f = rope_s / RSEG; h = (int)f; if (h > n - 2) h = n - 2; f -= (float)h; }
+    for (i = 1; i < n; i++) {
+        float vx = (x[i] - ox[i]) * keep, vy = (y[i] - oy[i]) * keep;
+        ox[i] = x[i]; oy[i] = y[i];
+        x[i] += vx + 7.0f * fm_sinf(draw_t * 0.9f + (float)k * 2.0f + (float)i * 0.12f) * dt * dt; y[i] += vy + 760.0f * dt * dt;
+    }
+    for (int it = 0; it < 12; it++) {
+        x[0] = ropes[k].x; y[0] = ropes[k].y;
+        if (held) { float ex = hx - (x[h] + (x[h + 1] - x[h]) * f), ey = hy - (y[h] + (y[h + 1] - y[h]) * f); x[h] += ex; y[h] += ey; x[h + 1] += ex; y[h + 1] += ey; if (!h) { x[0] = ropes[k].x; y[0] = ropes[k].y; } }
+        for (i = 1; i < n; i++) {
+            float dx = x[i] - x[i - 1], dy = y[i] - y[i - 1], l = fm_sqrtf(dx * dx + dy * dy) + 1e-4f, q = (l - RSEG * (held && i <= h ? 1.006f : 1.0f)) / l, up = i == 1 ? 0.0f : 0.5f;
+            x[i] -= dx * q * (1.0f - up); y[i] -= dy * q * (1.0f - up); x[i - 1] += dx * q * up; y[i - 1] += dy * q * up;
+        }
+    }
+    if (held) {                          /* and it ends up in his hands, exactly */
+        float ex = hx - (x[h] + (x[h + 1] - x[h]) * f), ey = hy - (y[h] + (y[h + 1] - y[h]) * f);
+        if (h) { x[h] += ex; y[h] += ey; }
+        x[h + 1] += ex; y[h + 1] += ey;
+    }
+    if (held) for (i = h + 2; i < n && ((float)i * RSEG - rope_s) < 38.0f; i++) {         /* between his feet */
+        float q = (float)i * RSEG - rope_s; x[i] += (hx + fm_sinf(hang_a) * q - x[i]) * 0.35f; y[i] += (hy + fm_cosf(hang_a) * q - y[i]) * 0.35f;
+    }
+}
+static void ropes_step(float dt)
 {
     for (int k = 0; k < nropes; k++) {
-        float l = on_rope == k ? rope_s + 14.0f : ropes[k].len * 0.8f;
-        if (on_rope != k) ropes[k].w += 0.05f * fm_sinf(draw_t * 0.9f + (float)k * 2.0f) * dt;
-        ropes[k].w -= (760.0f / l * fm_sinf(ropes[k].a) + ropes[k].w * (on_rope == k ? 0.28f : 0.5f)) * dt;
-        ropes[k].w = fm_clampf(ropes[k].w, -2.4f, 2.4f);
-        ropes[k].a += ropes[k].w * dt;
-        if (fm_fabsf(ropes[k].a) > 0.92f) { ropes[k].a = ropes[k].a > 0.0f ? 0.92f : -0.92f; ropes[k].w *= -0.1f; }
-        ropes[k].tw += ((ropes[k].a * 0.55f - ropes[k].tail) * 42.0f - ropes[k].tw * 3.2f) * dt; ropes[k].tail += ropes[k].tw * dt;
+        int m = vine[k].n * 3 / 4;
+        if (!vine[k].n) { vine_reset(k); m = vine[k].n * 3 / 4; }
+        if (on_rope == k) {
+            float l = rope_s + 14.0f, a0 = ropes[k].a, w0 = ropes[k].w, over = fm_fabsf(a0) - 0.78f, acc;
+            acc = -760.0f / l * fm_sinf(a0) - w0 * 0.28f;
+            if (over > 0.0f) acc -= (a0 > 0.0f ? 24.0f : -24.0f) * over;     /* so high it goes slack: it eases him back */
+            ropes[k].w = fm_clampf(w0 + acc * dt, -2.4f, 2.4f); ropes[k].a = fm_clampf(a0 + ropes[k].w * dt, -1.05f, 1.05f);
+            if (w0 * ropes[k].w < 0.0f && fm_fabsf(a0) > 0.22f) snd(SND_TRI, 88.0f + 30.0f * rf(), 0.07f, 90.0f, -30.0f);                      /* it creaks at the end of a swing */
+            /* his body, a second pendulum under the first */
+            hang_w += ((ropes[k].a - hang_a) * 46.0f - (hang_w - ropes[k].w) * 4.6f) * dt; hang_a = fm_clampf(hang_a + hang_w * dt, ropes[k].a - 0.42f, ropes[k].a + 0.42f);
+            give_v += (-give * 300.0f - give_v * 15.0f) * dt; give = fm_clampf(give + give_v * dt, -5.0f, 11.0f);
+        } else {
+            float ox_ = ropes[k].a;
+            ropes[k].a = (vine[k].x[m] - ropes[k].x) / (RSEG * (float)m); ropes[k].w = dt > 0.0f ? fm_clampf((ropes[k].a - ox_) / dt, -2.0f, 2.0f) : 0.0f;
+        }
+        if (dt > 0.0f && fm_fabsf(ropes[k].x - N.x) < 520.0f) { vine_step(k, dt * 0.5f); vine_step(k, dt * 0.5f); }
     }
 }
 static int try_rope(float reach)         /* a vine in front of his hands: he takes it */
 {
     for (int k = 0; k < nropes; k++) {
-        float hy = N.y - 35.0f, sn = fm_sinf(ropes[k].a), cs = fm_cosf(ropes[k].a), s = (hy - ropes[k].y) / cs, x;
-        if (k == was_rope && rope_off < 0.55f) continue;
+        float hy = N.y - 35.0f, s, x, sn, d2;
+        int i = 1, n = vine[k].n;
+        if ((k == was_rope && rope_off < 0.55f) || n < 2) continue;
+        while (i < n - 1 && vine[k].y[i] < hy) i++;
+        s = (hy - vine[k].y[i - 1]) / fm_maxf(3.0f, vine[k].y[i] - vine[k].y[i - 1]);
+        x = vine[k].x[i - 1] + (vine[k].x[i] - vine[k].x[i - 1]) * fm_clampf(s, 0.0f, 1.0f); s = ((float)(i - 1) + s) * RSEG;
         if (s < ropes[k].top - 30.0f || s > ropes[k].len + 14.0f) continue;
-        s = fm_clampf(s, ropes[k].top, ropes[k].len - 6.0f);
-        x = ropes[k].x + sn * s;
         if (fm_fabsf(x - (N.x + (float)N.dir * 4.0f)) > reach) continue;
+        s = fm_clampf(s, ropes[k].top, ropes[k].len - 6.0f);
+        sn = fm_clampf((x - ropes[k].x) / s, -0.8f, 0.8f); d2 = fm_sqrtf(1.0f - sn * sn);
         on_rope = k; rope_s = s; rope_up = 0.0f; N.st = N_ROPE; N.t = 0.0f;
-        ropes[k].w += N.vx * cs / s * 0.9f;
+        ropes[k].a = sn * (1.0f + sn * sn * 0.1667f); ropes[k].w = ropes[k].w * 0.4f + N.vx * d2 / s * 0.9f;
+        hang_a = ropes[k].a - 0.10f * (float)N.dir; hang_w = ropes[k].w * 2.2f; give = 0.0f; give_v = fm_clampf(N.vy * 0.45f, 20.0f, 150.0f);     /* it takes his weight; his legs fly on */
         snd(SND_NOISE, 2600.0f, 0.13f, 70.0f, -1500.0f); snd(SND_TRI, 130.0f, 0.10f, 60.0f, 0.0f);
         return 1;
     }
@@ -237,13 +290,13 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
             ropes[k].w += (float)mv * ((float)mv * ropes[k].w >= -0.05f ? 1.5f : 0.45f) * dt;
             if ((float)mv * ropes[k].w > 0.0f) N.dir = mv;
         }
-        rope_up = grab ? 46.0f : duck ? -64.0f : 0.0f;
+        rope_up = grab ? 46.0f * (0.55f + 0.75f * fm_fabsf(fm_cosf(N.phase * 6.28318f))) : duck ? -64.0f : 0.0f;                        /* hand over hand: a pull, a reach */
         rope_s = fm_clampf(rope_s - rope_up * dt, ropes[k].top, ropes[k].len - 6.0f);
         if (rope_s == os) rope_up = 0.0f;
         N.phase += (os - rope_s) * (1.0f / 22.0f);
         for (int t = 0; t < 2; t++) {
             sn = fm_sinf(ropes[k].a); cs = fm_cosf(ropes[k].a);
-            hx = ropes[k].x + sn * rope_s; hy = ropes[k].y + cs * rope_s;
+            hx = ropes[k].x + sn * (rope_s + give); hy = ropes[k].y + cs * (rope_s + give);
             if (!blocked(hx - 6.0f, hy + 37.0f, 30.0f, 0) && !blocked(hx + 6.0f, hy + 37.0f, 30.0f, 0)) break;
             ropes[k].a = oa - (oa > 0.0f ? 0.004f : -0.004f); ropes[k].w *= -0.25f; rope_s = os;     /* the cliff is in the way */
         }
@@ -251,7 +304,7 @@ static void nilo_step(float dt, int mv, int run, int duck, int jump, int up, int
         N.vx = ropes[k].w * rope_s * cs; N.vy = -ropes[k].w * rope_s * sn;
         if (jump) {                      /* off, with all the swing there is */
             float v = N.vx * 1.12f;
-            if (fm_fabsf(ropes[k].a) > 0.45f && ropes[k].a * ropes[k].w < 0.0f && fm_fabsf(ropes[k].w) < 1.5f) { v = ropes[k].a > 0.0f ? 120.0f : -120.0f; mv = 0; }     /* a moment past the top of the swing still counts as the top */
+            if (fm_fabsf(ropes[k].a) > 0.26f && ropes[k].a * ropes[k].w < 0.0f && fm_fabsf(ropes[k].w) < 2.2f) { v = 120.0f + 105.0f * fm_maxf(0.0f, 0.8f - fm_fabsf(ropes[k].a)); if (ropes[k].a < 0.0f) v = -v; mv = 0; }     /* a moment past the top of the swing still counts as the top */
             if (mv) { N.dir = mv; if ((float)mv * v < 92.0f) v = (float)mv * 92.0f; }
             else if (v > 20.0f || v < -20.0f) N.dir = v > 0.0f ? 1 : -1;
             if (v * (float)N.dir < 92.0f) v = 92.0f * (float)N.dir;
@@ -409,10 +462,15 @@ static void nilo_pose(float dt)
         }
         rate = 13.0f;
     } else if (N.st == N_ROPE) {
-        float d = (float)N.dir, lag = fm_clampf(ropes[on_rope].w * d, -1.6f, 1.6f), c2 = fm_sinf(N.phase * 6.28318f), sl = fm_sinf(ropes[on_rope].a) * d;
-        w[P_H0X] = 2.5f; w[P_H0Y] = -39.0f + 3.0f * c2; w[P_H1X] = 2.5f - sl * 6.0f * 0.0f + sl * 5.0f; w[P_H1Y] = -33.0f - 3.0f * c2;
-        w[P_HIPX] = -1.0f - lag * 2.6f + sl * 14.0f; w[P_HIPY] = -14.5f; w[P_LEAN] = 0.06f + lag * 0.16f - sl * 0.45f; w[P_HEADX] = 0.8f; w[P_HEADY] = -0.6f;
-        w[P_F0X] = 4.0f - lag * 5.5f + sl * 22.0f; w[P_F0Y] = -3.4f + 2.0f * c2; w[P_F1X] = 1.0f - lag * 6.5f + sl * 22.0f; w[P_F1Y] = -0.6f - 2.0f * c2; rate = 24.0f;
+        /* he hangs from his hands. q: down the line of his body; p: in front of it */
+        float d = (float)N.dir, b = hang_a * d, sb = fm_sinf(b), cb = fm_cosf(b), sa = fm_sinf(ropes[on_rope].a) * d, ca = fm_cosf(ropes[on_rope].a);
+        float c2 = fm_sinf(N.phase * 6.28318f), climb = rope_up != 0.0f ? 1.0f : 0.0f, fly = fm_clampf((hang_a - ropes[on_rope].a) * d * 2.6f + ropes[on_rope].w * d * 0.22f, -0.8f, 0.8f), q, p;
+#define HANG(X_, Y_, q_, p_) (q = (q_), p = (p_), w[X_] = 2.5f + sb * q + cb * p, w[Y_] = -37.0f + cb * q - sb * p)
+        q = -2.5f + 3.4f * c2 * climb; w[P_H0X] = 2.5f + sa * q; w[P_H0Y] = -37.0f + ca * q; q = 3.2f - 3.4f * c2 * climb; w[P_H1X] = 2.5f + sa * q; w[P_H1Y] = -37.0f + ca * q;
+        HANG(P_HIPX, P_HIPY, 22.0f - 2.0f * climb * (c2 > 0.0f ? c2 : -c2), -4.4f + 1.6f * fly);
+        HANG(P_F0X, P_F0Y, 35.0f - 2.4f * fm_fabsf(fly) - climb * (3.5f + 3.5f * c2), 1.8f + 7.5f * fly); HANG(P_F1X, P_F1Y, 32.5f - climb * (3.5f + 3.5f * c2), 0.4f + 5.0f * fly);
+        w[P_LEAN] = 0.17f - b - 0.30f * fly; w[P_HEADX] = 0.8f; w[P_HEADY] = -0.6f; rate = 45.0f;
+#undef HANG
     } else if (N.humming) { w[P_H0X] = 4.6f; w[P_H0Y] = -21.0f; w[P_HEADY] = -0.7f; w[P_HEADX] = 0.2f; w[P_LEAN] = -0.06f; }
     if (N.st == N_GROUND && N.land > 0.0f) { w[P_HIPY] += 5.0f * N.land; w[P_LEAN] += 0.25f * N.land; N.land -= dt * 5.0f; rate = 30.0f; }
     if (N.st == N_GROUND && !N.ducked) { w[P_HEADX] += N.look * 0.8f; }
@@ -488,21 +546,21 @@ static void nilo_draw(float ox, float oy)                                    /* 
 static void ropes_draw(float ox, float oy)
 {
     for (int k = 0; k < nropes; k++) {
-        float x = ropes[k].x - ox, y = ropes[k].y - oy, held = on_rope == k ? rope_s : ropes[k].len * 0.55f, d = 0.0f;
-        int i;
-        if (x < -260.0f || x > 500.0f) continue;
-        limb(x - fm_sinf(ropes[k].a) * 110.0f, y - fm_cosf(ropes[k].a) * 110.0f, 1.3f, x, y, 1.45f, RGB(80, 80, 40), RGB(190, 182, 100));
-        for (i = 0; d < ropes[k].len; i++) {
-            float st = 7.0f, a = ropes[k].a, nx, ny;
-            if (d > held) { float q = fm_minf(1.0f, (d - held) * 0.02f); a += (ropes[k].tail - ropes[k].a) * q; }
-            nx = x + fm_sinf(a) * st; ny = y + fm_cosf(a) * st;
-            {
-                float tw = i & 1 ? 0.6f : -0.6f;
-                limb(x + tw, y, 1.45f, nx - tw, ny, 1.45f, i & 1 ? RGB(70, 84, 38) : RGB(92, 78, 44), RGB(204, 196, 108));
-                if (i % 6 == 3) limb(nx - 1.3f, ny, 1.5f, nx + 1.3f, ny + 0.5f, 1.5f, RGB(214, 138, 34), RGB(255, 222, 128));      /* gold: he can use it */
-                if (i % 5 == 1) { float s = i % 10 == 1 ? 1.0f : -1.0f; limb(nx, ny, 1.4f, nx + s * 5.5f, ny + 2.6f, 0.3f, RGB(28, 112, 48), RGB(170, 224, 92)); }
-            }
-            x = nx; y = ny; d += st;
+        const float *vx = vine[k].x, *vy = vine[k].y;
+        int n = vine[k].n, i;
+        float x = ropes[k].x - ox, y = ropes[k].y - oy;
+        if (x < -260.0f || x > 500.0f || n < 3) continue;
+        limb(x, y - 110.0f, 1.3f, x, y, 1.45f, RGB(80, 80, 40), RGB(190, 182, 100));
+        for (i = 0; i < 2 * (n - 1); i++) {                                 /* a smooth line through the knots */
+            int j_ = (i + 1) >> 1;
+            float nx, ny, tw = i & 1 ? 0.6f : -0.6f;
+            if (i & 1) { nx = vx[j_]; ny = vy[j_]; if (j_ < n - 1) { nx = nx * 0.75f + (vx[j_ - 1] + vx[j_ + 1]) * 0.125f; ny = ny * 0.75f + (vy[j_ - 1] + vy[j_ + 1]) * 0.125f; } }
+            else { nx = (vx[i / 2] + vx[i / 2 + 1]) * 0.5f; ny = (vy[i / 2] + vy[i / 2 + 1]) * 0.5f; }
+            nx -= ox; ny -= oy;
+            limb(x + tw, y, 1.45f, nx - tw, ny, 1.45f, i & 1 ? RGB(70, 84, 38) : RGB(92, 78, 44), RGB(204, 196, 108));
+            if (i % 6 == 3) limb(nx - 1.3f, ny, 1.5f, nx + 1.3f, ny + 0.5f, 1.5f, RGB(214, 138, 34), RGB(255, 222, 128));                      /* gold: he can use it */
+            if (i % 5 == 1) { float s = i % 10 == 1 ? 1.0f : -1.0f; limb(nx, ny, 1.4f, nx + s * 5.5f, ny + 2.6f + s * (nx - x) * 0.4f, 0.3f, RGB(28, 112, 48), RGB(170, 224, 92)); }
+            x = nx; y = ny;
         }
         limb(x, y, 2.6f, x, y + 2.0f, 2.2f, RGB(214, 138, 34), RGB(255, 222, 128));
     }
