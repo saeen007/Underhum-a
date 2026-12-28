@@ -267,7 +267,7 @@ static void eve(int k) { V.act = k; V.tale = 0.0f; V.line = 0; eve_say(k); }
 static void village_tip(const char **t)
 {
     static const char *const W[3][4] = {{"THE FAR PIER IS HIGH", "A BOAT WOULD HELP", "DIVE TO THE STAKE UNDER IT.", "HOLD GRAB AND JUMP: PULL UP"},
-        {"THE BOAT IS FREE", "BRING IT TO THE PIER", "SWIM TO ITS WEST SIDE,", "THEN PUSH IT EAST"}, {"UP INTO THE BOAT", "AND THEN UP AGAIN", "JUMP INTO THE BOAT, THEN", "JUMP AT THE BROKEN PIER"}};
+        {"THE BOAT IS FREE", "BRING IT TO THE PIER", "SWIM TO ITS WEST SIDE,", "HOLD GRAB, AND SWIM EAST"}, {"UP INTO THE BOAT", "AND THEN UP AGAIN", "JUMP INTO THE BOAT, THEN", "JUMP AT THE BROKEN PIER"}};
     const char *const *w = V.shell ? W[ferry.tied ? 0 : ferry.x < 1110.0f ? 1 : 2] : EVE[V.act < 1 ? 1 : V.act > 12 ? 11 : V.act];
     if (N.x > 1200.0f) return;
     for (int i = 0; i < 4; i++) t[i] = w[i];
@@ -288,7 +288,7 @@ static void green_tip(const char **t)
 static void steps_tip(const char **t)
 {
     static const char *const W[8][4] = {
-        {"THE WALL IS TOO HIGH", "THE WHEEL MOVES THE WATER", "RAISE IT, PUSH THE BOAT", "TO THE WALL, CLIMB"}, {"THERE IS ANOTHER WHEEL", "WHAT DOES LOW WATER OPEN?", "TURN IT. THE GATE BELOW", "THE TEMPLE OPENS"}, {"UNDER THE TEMPLE", "BUBBLES ARE AIR", "DIVE THROUGH THE GATE", "AND FOLLOW THE TUNNEL"},
+        {"THE WALL IS TOO HIGH", "THE WHEEL MOVES THE WATER", "RAISE IT, GRAB THE BOAT", "TO THE WALL, CLIMB"}, {"THERE IS ANOTHER WHEEL", "WHAT DOES LOW WATER OPEN?", "TURN IT. THE GATE BELOW", "THE TEMPLE OPENS"}, {"UNDER THE TEMPLE", "BUBBLES ARE AIR", "DIVE THROUGH THE GATE", "AND FOLLOW THE TUNNEL"},
         {"THE FISH LOVE YOUR LAMP", "THE PLATE WANTS WEIGHT", "WAIT DOWN AT THE GOLD PLATE", "UNTIL THE FISH GATHER"}, {"THREE BELLS", "THE WALL BEHIND YOU KNOWS", "GRAB THE MIDDLE ONE, THE BIG", "ONE, THEN THE SMALL ONE"}, {"A STONE HAS RISEN", "", "CLIMB IT, THEN THE BANK", ""},
         {"A GREAT HORN, JAMMED", "", "HOLD GRAB AT THE WEDGE", ""}, {"", "", "", ""}};
     int k = N.x < 1000.0f ? 0 : N.x < 1330.0f ? (T.level > 220.0f ? 2 : 1) : N.x < 1790.0f ? (N.x < 1480.0f ? 2 : T.open ? 2 : 3) : N.x < 2198.0f ? (T.all ? 5 : 4) : 6;
@@ -371,7 +371,7 @@ static const char *const CAVE_SAY[8][4] = {
     {"HE IS FAST! RUN:", "TAP THE KEY TWICE, AND HOLD", "THE SAME KEY, TWO QUICK TAPS,", "THE SECOND ONE HELD"}, {"OVER THE LOG", "JUMP: THE LAST WHITE KEY", "RUN AT IT,", "AND JUMP JUST BEFORE"}, {"UP THERE!", "JUMP AT THE LEDGE", "HE CATCHES THE EDGE,", "AND PULLS HIMSELF UP"},
     {"WOOF? ARE YOU IN THERE?", "HOLD GRAB, WALK AWAY FROM IT", "GRAB: THE KEY LEFT OF JUMP.", "STAND AT THE CRATE, WALK RIGHT"}, {"IT IS VERY LOW", "HOLD DUCK, AND WALK IN", "DUCK: THE KEY LEFT OF GRAB.", "OVER THE CRATE FIRST"}, {"THERE YOU ARE, WOOF!", "TIME TO GO HOME", "BACK OUT, AND EAST", "TO THE VILLAGE"},
     {"NOT WITHOUT WOOF!", "HE RAN WEST", "GO WEST,", "AFTER WOOF"}, {"", "", "", ""}};
-static int cave_now(void) { return cave.st == 4 ? 5 : cave.st == 3 ? 4 : cave.st ? 3 : N.y < 190.0f || N.x < 560.0f ? 2 : N.x < 940.0f ? 1 : 0; }
+static int cave_now(void) { return cave.st == 4 ? 5 : cave.st == 3 ? 4 : cave.st ? 3 : N.x < 600.0f ? 2 : N.x < 940.0f ? 1 : 0; }
 static void cave_say(int k)
 {
     const char *b = CAVE_SAY[k][1];
@@ -385,9 +385,10 @@ static void cave_play(float dt)
     static int said;
     int k = cave_now();
     float up = ground(330.0f);
-    cave.t += dt; cave.hold -= dt; cave.bark -= dt;
-    if (cave.t <= dt * 1.5f) said = -1;
-    if (k != said && cave.t > 0.5f && cave.hold <= 0.0f && !(k == 2 && cave.st == 0 && N.x < 372.0f)) { said = k; cave_say(k); }
+    cave.t += dt; cave.hold -= dt; cave.bark -= dt; T.shake = fm_maxf(0.0f, T.shake - dt * 1.6f);
+    if (cave.t <= dt * 1.5f && !cave.st) said = -1;
+    if (said >= 0 && said < 8 && ((said == 1 && N.x < 744.0f) || (said == 2 && cave.st) || (said == 4 && N.x < 236.0f))) { said += 8; g.msg_until = plat_ms(); }        /* done: the words go */
+    if (k > (said & 7) - (said < 0 ? 8 : 0) && cave.t > 0.5f && cave.hold <= 0.0f && !(k == 2 && cave.st == 0 && N.x < 372.0f)) { said = k; cave_say(k); }
     if (cave.st < 4 && N.x > world_w - 44.0f) { N.x = world_w - 44.0f; N.vx = 0.0f; g.go = 0; if (plat_ms() > g.msg_until) cave_say(6); }
     if (cave.st == 4 && N.x > world_w - 48.0f && !g.side) { g.side = 2; g.go = 0; }
     if (dg.lost < 9) return;
@@ -469,7 +470,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 36"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 37"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -641,7 +642,7 @@ static void mooring(float dt, int grab)
         ferry.tied = V.held = 0; V.untie = 0.0f; V.strain = 0.0f; V.hop = 1.2f; N.vy = -150.0f;
         for (int q = 0; q < 9; q++) bubble(STAKE_X - 14.0f + 3.4f * (float)q, ground(STAKE_X) - 4.0f - 5.0f * (float)(q % 3));
         snd(SND_NOISE, 1500.0f, 0.3f, 200.0f, 1500.0f); snd(SND_TRI, 73.4f, 0.4f, 260.0f, 60.0f); snd(SND_SINE, 587.3f, 0.14f, 700.0f, 0.0f);
-        app_say("THE BOAT IS FREE!", "SWIM AT IT, PUSH IT EAST"); g.msg_until = plat_ms() + 6000u;
+        app_say("THE BOAT IS FREE!", "HOLD GRAB, AND SWIM EAST"); g.msg_until = plat_ms() + 6000u;
     }
 }
 static void village_play(float dt)
@@ -1559,7 +1560,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 36", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 37", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1682,7 +1683,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "duet", 4)) { au_duet = atoi(what + 4); *got = 1; return 1; }
     if (!strcmp(what, "dogbad")) { *got = dog_bad; return 1; }

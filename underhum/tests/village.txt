@@ -252,17 +252,28 @@ expect tied 0
 shot h5.png
 wait 2600
 key 26 up
-# behind the boat, and swim at it
+# behind the boat: swum at, it stays where it is; nothing pressed, nothing moves; held, it comes along (on the keys)
+expect walkby2 1
 expect behind 1
 wait 500
-turn SELECT 3 40
+expect boat 906
+key 4 down 100
+wait 2500
+expect boat 906
+key 4 up
+wait 1500
+expect boat 906
+key 24 down 100
+key 4 down 100
 wait 1500
 shot w5.png
 wait 6500
 expect boat 1150
-turn SELECT -3 40
-wait 300
-expect go 0
+key 4 up
+key 24 up
+wait 1500
+expect boat 1150
+expect walkby0 1
 # into it, onto the pier
 turn SELECT 3 40
 wait 100
