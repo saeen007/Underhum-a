@@ -18,13 +18,23 @@ shot co3.png
 key 23 up
 expect runX644 1
 wait 4600
+# by ear, and as long as it was sung: the right notes, but the last one short, will not do
+expect show4 0
 tapkey 9
 wait 200
 tapkey 16
 wait 200
 tapkey 12
+wait 300
+expect miss4 1
+expect os4 2
+tapkey 9
 wait 200
-tapkey 19
+tapkey 16
+wait 200
+key 12 down 100
+wait 800
+key 12 up
 wait 200
 shot co4.png
 expect os4 3

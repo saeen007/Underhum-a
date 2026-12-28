@@ -278,7 +278,7 @@ static void green_tip(const char **t)
     static const struct { int16_t x; const char *t[4]; } W[8] = {
         {0, {"THE PATH GOES EAST", "THROUGH THE WATER", "AT A LEDGE: JUMP, KEEP GOING,", "AND HE CLIMBS UP"}}, {676, {"TOO LOW TO WALK UNDER", "", "HOLD THE DUCK KEY", "AND CRAWL"}}, {890, {"THE CLIFF IS TOO HIGH", "WHAT COULD HE STAND ON?", "HOLD GRAB AT THE LOG", "AND PUSH IT TO THE CLIFF"}},
         {1184, {"THE FLOWERS ARE LISTENING", "", "HOLD D, F, G, A OR C", "AND CROSS WHILE THEY'RE OPEN"}}, {1490, {"A VINE", "", "HOLD GRAB: CLIMB UP", "THEN JUMP OFF TO THE RIGHT"}}, {1645, {"TOO WIDE TO JUMP", "", "RUN, JUMP AT THE VINE, LEAN", "WITH THE SWING, THEN JUMP"}},
-        {1970, {"THE STONE SINGS", "SING IT BACK", "HUM D, G, A", "ONE AFTER THE OTHER"}}, {2250, {"THE PATH GOES EAST", "", "WALK ON", ""}}};
+        {1970, {"SING IT BACK TO THE STONE", "SOME NOTES ARE LONG", "SHORT D, SHORT G,", "AND A LONG A"}}, {2250, {"THE PATH GOES EAST", "", "WALK ON", ""}}};
     int k = 0;
     for (int i = 0; i < 8; i++) if (N.x > (float)W[i].x) k = i;
     if (k == 6 && (sig_ & 1u)) k = 7;
@@ -305,7 +305,10 @@ static void hint(void)
         if (N.x > (float)h->x && !(h->done && (sig_ & h->done) == h->done)) { t[0] = h->n0; t[1] = h->n1; t[2] = h->a0; t[3] = h->a1; }
         else if (N.x > (float)h->x) { t[0] = "THE WAY IS OPEN"; t[1] = "GO EAST"; t[2] = "WALK ON"; t[3] = "EAST"; }
     }
-    if (last == t[0] && plat_ms() < g.hint_until) { app_say(t[2], t[3]); last = 0; }
+    if (last == t[0] && plat_ms() < g.hint_until) {
+        app_say(t[2], t[3]); last = 0;
+        for (int i = 0; i < nod; i++) if ((od_[i].t == O_ECHO || (od_[i].t == O_CHOIR && !(od_[i].in & 2))) && ob[i].st != 3 && fm_fabsf(N.x - ob[i].x) < 190.0f) { ear[i].show = 1; if (od_[i].t == O_CHOIR) { ob[i].st = 1; ob[i].on = 0; ob[i].t = -1.5f; } }        /* he has asked: they show him */
+    }
     else { app_say(t[0], t[1]); last = t[0]; g.hint_until = plat_ms() + 60000u; }
     g.msg_until = plat_ms() + 6000u;
     snd(SND_SINE, 698.5f, 0.08f, 300.0f, 0.0f);
@@ -381,7 +384,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 32"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 33"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -657,9 +660,14 @@ static void play(float dt, uint32_t hit)
         pods[i].hold -= dt;
         pods[i].open = fm_clampf(pods[i].open + (pods[i].hold > 0.0f ? 2.8f : -0.9f) * dt, 0.0f, 1.0f);
     }
-    g_keys = g.keys;
+    g_keys = g.keys; ear_keys = N.st == N_SWIM && N.y > FLOAT_Y + 6.0f ? 0u : g.keys;
 #ifdef PLAT_HOST
-    if (au_sing >= 0) { static float w_; int i_ = au_sing, n_ = clen[i_]; w_ += dt; if (ob[i_].st == 3) au_sing = -1; else if (ob[i_].st == 2 && w_ > 0.35f) { w_ = 0.0f; hit |= 1u << HUMK[cseq[i_][(od_[i_].in & 1) ? n_ - 1 - ob[i_].on : ob[i_].on]]; } }
+    if (au_sing >= 0) {                  /* a tester who sings it right, short and long */
+        static float w_, hold_; static int key_; int i_ = au_sing, n_ = clen[i_], q_ = (od_[i_].in & 1) ? n_ - 1 - ob[i_].on : ob[i_].on;
+        if (hold_ > 0.0f) { hold_ -= dt; if (hold_ > 0.0f) ear_keys |= 1u << key_; w_ = 0.0f; }
+        else if (ob[i_].st == 3) au_sing = -1;
+        else if (ob[i_].st == 2 && (w_ += dt) > 0.3f) { key_ = HUMK[cseq[i_][q_]]; hold_ = clong[i_] >> q_ & 1 ? 0.8f : 0.25f; hit |= 1u << key_; ear_keys |= 1u << key_; }
+    }
 #endif
     if (nod) things_step(dt, hit);
     dog_step(dt);
@@ -1470,7 +1478,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 32", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 33", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1598,6 +1606,8 @@ int app_expect(const char *what, int *got)
     if (!strcmp(what, "dogbad")) { *got = dog_bad; return 1; }
     if (!strncmp(what, "eve", 3)) { V.act = atoi(what + 3); g.msg_until = 0; if (!place) { ob[0].x = 30.0f; dg.lost = 0; } *got = 1; return 1; }
     if (!strcmp(what, "lost")) { *got = dg.lost; return 1; }
+    if (!strncmp(what, "show", 4)) { *got = ear[atoi(what + 4)].show; return 1; }
+    if (!strncmp(what, "miss", 4)) { *got = ear[atoi(what + 4)].miss; return 1; }
     if (!strncmp(what, "sing", 4)) { au_sing = atoi(what + 4); *got = 1; return 1; }
     if (!strncmp(what, "oK", 2)) { *got = (int)(ob[atoi(what + 2)].k * 100.0f + 0.5f); return 1; }
     if (!strncmp(what, "toX", 3) || !strncmp(what, "runX", 4)) { au_run = what[0] == 'r'; au_x = (float)atoi(what + 3 + au_run); *got = 1; return 1; }

@@ -2,7 +2,7 @@
  * UNDERHUM: what lives under the lake. A choir of jellyfish that sings to him, longer each time he answers; sunbeams, and the
  * polished shells that turn them; plants that wake in the light and breathe out air. (things.h steps and draws these) */
 #define NCSEQ 6
-static uint8_t cseq[NOBJ][NCSEQ], clen[NOBJ];                                /* a choir's song so far */
+static uint8_t cseq[NOBJ][NCSEQ], clen[NOBJ], clong[NOBJ];                                /* a choir's song so far */
 static struct { uint8_t lit, miss, low; float bad; } ch_[NOBJ];              /* bells he has answered; he got it wrong; the mirror is singing; how upset */
 static struct { float x0, y0, x1, y1; } ray_[24]; static int nray;           /* the light, piece by piece */
 static float smooth(float k);
@@ -17,7 +17,9 @@ static void bubble(float x, float y);
 static void choir_set(int i)
 {
     clen[i] = (uint8_t)(od_[i].a - 2); ch_[i].lit = ch_[i].miss = ch_[i].low = 0; ch_[i].bad = 0.0f;
-    for (int k = 0, was = -1; k < NCSEQ; k++) { int n; do n = (int)(rf() * 5.0f); while (n == was || n > 4); cseq[i][k] = (uint8_t)n; was = n; }
+    for (int k = 0, was = -1; k < NCSEQ; k++) { int n; do n = k || od_[i].in ? (int)(rf() * 5.0f) : 0; while (n == was || n > 4); cseq[i][k] = (uint8_t)n; was = n; }
+    clong[i] = (uint8_t)(rf() * 64.0f); clong[i] = (uint8_t)((clong[i] & 60u) | (clong[i] & 1u ? 1u : 2u));            /* of its first two notes one is long */
+    if ((clong[i] & 12u) == 12u) clong[i] &= 55u;
     if (od_[i].in & 2) for (int k = 0, was = -1; k < NCSEQ; k += 2) {
         int a, b; do a = (int)(rf() * 3.0f); while (a == was || a > 2);
         b = a + 1 + (int)(rf() * (3.99f - (float)a)); if (b > 4) b = 4;
@@ -33,32 +35,38 @@ static void choir_step(int i, float dt, uint32_t hit)
 {
     float ad = fm_fabsf(N.x - ob[i].x);
     int k, near_ = ad < 165.0f && !(N.st == N_SWIM && N.y > FLOAT_Y + 8.0f), len = clen[i], back = od_[i].in & 1;
-    ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 2.0f); ch_[i].bad = fm_maxf(0.0f, ch_[i].bad - dt * 1.4f);
+    ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 6.0f); ch_[i].bad = fm_maxf(0.0f, ch_[i].bad - dt * 1.4f);
     if (ob[i].st == 3) { if (od_[i].b) ob[i].k = fm_minf(1.0f, ob[i].k + dt * 0.35f); return; }
     if (od_[i].in & 2) { duet_step(i, dt); return; }
     if (!near_) { if (ad > 270.0f) ob[i].st = 0; return; }
     ob[i].t += dt;
     if (ob[i].st == 0) { ob[i].st = 1; ob[i].t = -0.5f; ob[i].on = 0; }
-    if (ob[i].st != 2 && ob[i].on >= len && ob[i].t > 0.12f && (ob[i].st == 4 || !back || !(ch_[i].miss || len == od_[i].a - 2)))
-        for (k = 0; k < 5; k++) if (hit >> HUMK[k] & 1u) { ob[i].st = 2; ob[i].on = 0; }                 /* he need not wait for the last note to fade */
     if (ob[i].st == 1 || ob[i].st == 4) {
-        if (ob[i].st == 1 && ob[i].on == 0) ch_[i].lit = ch_[i].low = 0;
-        if (ob[i].t < 0.62f) return;
+        int w = ob[i].st == 4, at_ = ob[i].on - 1, n = 0, lng = 0;
+        if (!w && ob[i].on == 0) ch_[i].lit = ch_[i].low = 0;
+        if (at_ >= 0) { if (w) at_ = len - 1 - at_; n = cseq[i][at_]; lng = clong[i] >> at_ & 1; }
+        if (ob[i].on > 0 && ob[i].t < n_len(lng)) { ob[i].hx = 1.0f; ear_sound(n, lng, ob[i].t, w ? 0.26f : 0.34f); return; }
+        if (ob[i].on >= len && ob[i].t > n_len(lng) + 0.05f && (w || !back || !(ch_[i].miss || len == od_[i].a - 2)))
+            for (k = 0; k < 5; k++) if (hit >> HUMK[k] & 1u) { ob[i].st = 2; ob[i].on = 0; ob[i].t = 0.0f; goto hears; }                  /* he need not wait */
+        if (ob[i].t < (ob[i].on ? n_len(lng) + N_GAP : 0.4f)) return;
         ob[i].t = 0.0f;
-        if (ob[i].on < len) { int w = ob[i].st == 4, n = cseq[i][w ? len - 1 - ob[i].on : ob[i].on]; ob[i].on++; note(n, w ? 0.24f : 0.34f); if (!w) snd(SND_TRI, midi_hz(65.0f + (float)HUMK[n]), 0.05f, 500.0f, 0.0f); ob[i].vy = (float)n; ob[i].hx = 1.0f; }
-        else if (ob[i].st == 1 && back && (ch_[i].miss || len == od_[i].a - 2)) { ob[i].st = 4; ob[i].on = 0; ob[i].t = 0.1f; ch_[i].low = 1; }
+        if (ob[i].on < len) { at_ = w ? len - 1 - ob[i].on : ob[i].on; ob[i].on++; n = cseq[i][at_]; ob[i].vy = (float)n; ob[i].hx = 1.0f; ear_sound(n, clong[i] >> at_ & 1, 0.0f, w ? 0.26f : 0.34f); }
+        else if (!w && back && (ch_[i].miss || len == od_[i].a - 2)) { ob[i].st = 4; ob[i].on = 0; ob[i].t = -0.5f; ch_[i].low = 1; }
         else { ob[i].st = 2; ob[i].on = 0; }
         return;
     }
     if (ob[i].t > 8.0f) { ob[i].st = 1; ob[i].t = 0.0f; ob[i].on = 0; return; }               /* no answer: it sings it again */
-    for (k = 0; k < 5; k++) if (hit >> HUMK[k] & 1u) {
-        ob[i].vy = (float)k; ob[i].hx = 1.0f; ob[i].t = 0.0f; ch_[i].low = 0;
-        if (cseq[i][back ? len - 1 - ob[i].on : ob[i].on] != k) { ob[i].hx = 0.0f; ch_[i].lit = 0; ch_[i].miss = 1; ch_[i].bad = 1.0f; ob[i].st = 1; ob[i].t = -1.0f; ob[i].on = 0; snd(SND_TRI, 69.0f, 0.25f, 260.0f, -14.0f); return; }
-        ch_[i].lit |= (uint8_t)(1u << k);                                    /* yes: that one stays lit */
-        if (++ob[i].on < len) continue;
+hears:
+    {
+        int at_ = back ? len - 1 - ob[i].on : ob[i].on, lng = clong[i] >> at_ & 1, r = ear_hears(i, cseq[i][at_], lng, hit, dt);
+        if (ear[i].k >= 0) { ob[i].vy = (float)ear[i].k; ob[i].hx = 1.0f; ob[i].t = 0.0f; ch_[i].low = 0; }
+        if (r < 0) { ear_wrong(i, r, lng); ob[i].hx = 0.0f; ch_[i].lit = 0; ch_[i].low = 0; ch_[i].miss = 1; ch_[i].bad = r == -1 ? 1.0f : 0.0f; ob[i].st = 1; ob[i].t = -1.2f; ob[i].on = 0; return; }
+        if (r != 1) return;
+        ch_[i].lit |= (uint8_t)(1u << cseq[i][at_]);                         /* yes: that one stays lit */
+        if (++ob[i].on < len) return;
+        ear[i].miss = ear[i].show = 0; ear[i].next = -1;
         if (len < od_[i].a) { clen[i]++; ch_[i].miss = 0; ob[i].st = 1; ob[i].t = -1.1f; ob[i].on = 0; snd(SND_SINE, 1174.7f, 0.08f, 600.0f, 0.0f); }                /* yes. And now a longer one */
         else { ob[i].st = 3; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); }
-        return;
     }
 }
 /* a choir that sings in two voices: the lower lights blue, the upper gold. It hears only two notes that sound together, and he has one
@@ -107,7 +115,7 @@ static void jelly(float x, float y, float s, float lit, float ph, float up, uint
 static void choir_draw(int i, float cx, float cy)
 {
     for (int j = 0; j < 5; j++) {
-        float x, y, now_ = (int)ob[i].vy == j ? ob[i].hx : 0.0f, lit = ob[i].st == 3 ? 0.75f : fm_maxf(ch_[i].low ? 0.0f : now_, ch_[i].lit >> j & 1 ? 0.55f : 0.0f), un = ch_[i].low ? now_ : lit;
+        float x, y, now_ = !(od_[i].in & 2) && (ob[i].st == 1 || ob[i].st == 4) && !ear[i].show ? 0.6f * ob[i].hx : (int)ob[i].vy == j ? ob[i].hx : 0.0f, lit = ob[i].st == 3 ? 0.75f : fm_maxf(ch_[i].low ? 0.0f : now_, ch_[i].lit >> j & 1 ? 0.55f : 0.0f), un = ch_[i].low ? now_ : lit;
         jelly_at(i, j, &x, &y); x += 4.0f * ch_[i].bad * fm_sinf(draw_t * 38.0f + (float)j);                                  /* no: they shiver */
         if (od_[i].in & 2 && ob[i].st != 3) { lit = ch_[i].lit >> j & 1 ? 1.0f : 0.0f; cool = lit > 0.0f && cseq[i][2 * (ob[i].on < 3 ? ob[i].on : 2)] == j; }
         jelly(x - cx, y - cy, 1.0f, lit, (float)j * 1.1f, 1.0f, 28u); cool = 0;

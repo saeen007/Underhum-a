@@ -23,7 +23,52 @@ static uint32_t g_keys;                  /* the keys held now */
 static int caught, carved_new = -1, wheel_l = -1;     /* wheel_l: the wheel turned last. All of them move the one water */
 static uint16_t found;                   /* the carvings seen, kept */
 static const uint8_t HUMK[5] = {9, 12, 14, 16, 19};
-static const uint8_t TUNES[4][6] = {{3, 0, 2, 3, 0, 0}, {4, 3, 2, 1, 0, 0}, {5, 0, 1, 2, 3, 4}, {4, 0, 3, 1, 4, 0}};
+static const uint8_t TUNES[4][6] = {{3, 0, 2, 3, 0, 0}, {4, 3, 2, 1, 0, 0}, {5, 0, 1, 2, 3, 4}, {3, 0, 3, 1, 0, 0}};
+static const uint8_t TUNE_LONG[4] = {4, 8, 16, 4};                          /* which of its notes are long, a bit each */
+/* a song to be given back by ear: which note, and whether it is short or long. Whoever sings it glows as long as the note does, but
+ * does not show which one it is; not until he has been wrong four times, or has asked */
+#define N_SHORT 0.28f
+#define N_LONG 1.0f
+#define N_GAP 0.26f
+static uint32_t ear_keys;                /* the keys held now */
+static struct { int8_t k, next; uint8_t miss, show; float t; } ear[NOBJ];
+static int ear_said;
+static float n_len(int lng) { return lng ? N_LONG : N_SHORT; }
+/* one voice, one note, as it begins (t 0): cut short, or left to ring */
+static void ear_sound(int n, int lng, float t, float amp)
+{
+    float hz = midi_hz(53.0f + (float)HUMK[n]);
+    if (t > 0.0f) return;
+    snd(SND_SINE, hz, amp, lng ? 800.0f : 90.0f, 0.0f); snd(SND_SINE, hz * 2.0f, amp * 0.38f, lng ? 700.0f : 80.0f, 0.0f); snd(SND_TRI, hz, amp * (lng ? 0.30f : 0.16f), lng ? 760.0f : 60.0f, 0.0f);
+}
+/* he sings. 0 nothing yet, 2 the right note has begun, 1 it is right and was as long as it should be, -1 another note, -2 too short or too long */
+static int ear_hears(int i, int n, int lng, uint32_t hit, float dt)
+{
+    int k, end;
+    if (ear[i].k < 0) {
+        k = ear[i].next; ear[i].next = -1;
+        for (int q = 0; q < 5 && k < 0; q++) if (hit >> HUMK[q] & 1u) k = q;
+        if (k < 0) return 0;
+        if (k != n) { ob[i].vy = (float)k; return -1; }
+        ear[i].k = (int8_t)k; ear[i].t = 0.0f; return 2;
+    }
+    ear[i].t += dt; end = !(ear_keys >> HUMK[ear[i].k] & 1u);
+    for (k = 0; k < 5; k++) if (k != ear[i].k && hit >> HUMK[k] & 1u) { ear[i].next = (int8_t)k; end = 1; }
+    if (lng && ear[i].t > 1.8f) end = 1;
+    if (!lng && ear[i].t > 0.66f) { ear[i].k = ear[i].next = -1; return -2; }
+    if (!end) return 0;
+    ear[i].k = -1;
+    if (lng && ear[i].t < 0.50f) { ear[i].next = -1; return -2; }
+    return 1;
+}
+static void ear_wrong(int i, int r, int lng)
+{
+    ear[i].k = ear[i].next = -1;
+    if (ear[i].miss < 200) ear[i].miss++;
+    snd(SND_TRI, r == -2 ? 98.0f : 69.0f, r == -2 ? 0.16f : 0.25f, 260.0f, -14.0f);
+    if (ear[i].miss == 4) { ear[i].show = 1; app_say("LISTEN, AND WATCH", "THEY SHOW YOU THE NOTES"); }
+    else if (r == -2 && ear_said < 4) { ear_said++; app_say("THAT IS THE NOTE", lng ? "BUT HOLD IT LONGER" : "BUT KEEP IT SHORT"); }
+}
 #define CR_W 18.0f
 #define CR_H 34.0f
 
@@ -34,6 +79,7 @@ static void things_set(const box_t *b, int n, const odef_t *o, int m)
     for (int i = 0; i < nod; i++) {
         ob[i].x = (float)o[i].x; ob[i].y = obj_y(i); ob[i].vx = ob[i].vy = ob[i].k = ob[i].t = 0.0f; ob[i].on = 0; ob[i].st = 0; ob[i].hx = 0.0f;
         if (o[i].t == O_TALL) ob[i].vx = 1.0f;
+        ear[i].k = ear[i].next = -1; ear[i].miss = ear[i].show = 0; ear[i].t = 0.0f;
         if (o[i].t == O_CHOIR) { choir_set(i); ob[i].vy = 9.0f; }
         if (o[i].t == O_MIRROR) ob[i].k = (float)(ob[i].st = o[i].a);
     }
@@ -245,18 +291,23 @@ static void things_step(float dt, uint32_t hit)
         case O_ECHO: {                   /* st: 0 quiet, 1 it sings, 2 it listens, 3 it is content */
             const uint8_t *t = TUNES[o->a];
             float ad = fm_fabsf(dx);
-            ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 1.8f);                  /* (the light of the last note) */
+            ob[i].hx = fm_maxf(0.0f, ob[i].hx - dt * 5.0f);                  /* (the light of the last note) */
             if (ob[i].st == 3) { s |= o->out; break; }
             if (ob[i].st != 1 && ((grab && ad < 34.0f) || (ob[i].st == 0 && ad < 40.0f && ob[i].k == 0.0f && fm_fabsf(N.y - ob[i].y) < 30.0f))) { ob[i].st = 1; ob[i].t = 0.0f; ob[i].on = 0; ob[i].k = 1.0f; }
             if (ob[i].st == 1) {
+                int lng = ob[i].on > 0 ? TUNE_LONG[o->a] >> (ob[i].on - 1) & 1 : 0;
                 ob[i].t += dt;
-                if (ob[i].t > 0.4f + 0.62f * (float)ob[i].on) { if (ob[i].on < t[0]) { note(t[1 + ob[i].on], 0.34f); ob[i].vy = (float)t[1 + ob[i].on]; ob[i].hx = 1.0f; ob[i].on++; } else { ob[i].st = 2; ob[i].on = 0; } }
-            } else if (ad < 190.0f && ad > -1.0f)
-                for (k = 0; k < 5; k++) if (hit >> HUMK[k] & 1u) {
-                    ob[i].vy = (float)k; ob[i].hx = 1.0f;
-                    if (t[1 + ob[i].on] == k) { ob[i].st = 2; if (++ob[i].on >= t[0]) { ob[i].st = 3; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); } }
-                    else { ob[i].on = t[1] == k ? 1 : 0; if (!ob[i].on) snd(SND_TRI, 69.0f, 0.25f, 260.0f, -14.0f); }
+                if (ob[i].on > 0 && ob[i].t < n_len(lng)) { ob[i].hx = 1.0f; ear_sound(t[ob[i].on], lng, ob[i].t, 0.34f); }
+                if (ob[i].t >= (ob[i].on ? n_len(lng) + N_GAP : 0.4f)) {
+                    if (ob[i].on < t[0]) { ob[i].t = 0.0f; ob[i].vy = (float)t[1 + ob[i].on]; ob[i].on++; ob[i].hx = 1.0f; ear_sound(t[ob[i].on], TUNE_LONG[o->a] >> (ob[i].on - 1) & 1, 0.0f, 0.34f); }
+                    else { ob[i].st = 2; ob[i].on = 0; }
                 }
+            } else if (ad < 190.0f) {
+                int lng = TUNE_LONG[o->a] >> ob[i].on & 1, r = ear_hears(i, t[1 + ob[i].on], lng, hit, dt);
+                if (ear[i].k >= 0) { ob[i].vy = (float)ear[i].k; ob[i].hx = 1.0f; }
+                if (r == 1) { ob[i].st = 2; if (++ob[i].on >= t[0]) { ob[i].st = 3; snd(SND_SINE, 587.3f, 0.2f, 1500.0f, 0.0f); snd(SND_SINE, 880.0f, 0.14f, 1900.0f, 0.0f); snd(SND_SINE, 1174.7f, 0.08f, 2200.0f, 0.0f); } }
+                else if (r < 0) { ear_wrong(i, r, lng); ob[i].on = 0; ob[i].hx = r == -1 ? 1.0f : 0.0f; }
+            }
             break; }
         case O_TREE:                     /* hum into it: it keeps the sound a while */
             if (ob[i].t > 0.0f) { ob[i].t -= dt; ob[i].k += dt; if (ob[i].k > 1.1f) { ob[i].k = 0.0f; note((int)ob[i].hx, 0.16f + 0.02f * ob[i].t); } }
@@ -365,7 +416,7 @@ static void things_draw(float cx, float cy)                                  /* 
             if (ob[i].t > 0.0f) { glow(x, y - 48.0f, 30.0f, RGB(255, 220, 140), 0.55f); for (k = 0; k < 22; k++) { float an = (float)k * 0.2856f, r = 10.0f + 60.0f * ob[i].k / 1.1f; ell(x + r * fm_cosf(an), y - 48.0f + r * fm_sinf(an), 0.9f, 0.9f, RGB(255, 236, 176), (uint32_t)(24.0f * (1.0f - ob[i].k / 1.1f))); } }
         } else if (od_[i].t == O_ECHO) {
             stamp(S_ECHO, x - 22.0f, y - 64.0f, L_PLAY, 0, 0);
-            for (k = 0; k < 5; k++) { float yy = y - 15.0f - 10.0f * (float)k, on = ob[i].st == 3 ? 1.0f : (int)ob[i].vy == k ? ob[i].hx : 0.0f; ell(x, yy, 3.4f, 3.4f, c565(cmix((col_t){96, 78, 40}, (col_t){255, 238, 170}, on)), 32); if (on > 0.05f) glow(x, yy, 15.0f, RGB(255, 220, 130), 0.7f * on); }
+            for (k = 0; k < 5; k++) { float yy = y - 15.0f - 10.0f * (float)k, on = ob[i].st == 3 ? 1.0f : ob[i].st == 1 && !ear[i].show ? 0.6f * ob[i].hx : (int)ob[i].vy == k ? ob[i].hx : 0.0f; ell(x, yy, 3.4f, 3.4f, c565(cmix((col_t){96, 78, 40}, (col_t){255, 238, 170}, on)), 32); if (on > 0.05f) glow(x, yy, 15.0f, RGB(255, 220, 130), 0.7f * on); }
         } else if (od_[i].t == O_CHORD) {
             stamp(S_ECHO, x - 22.0f, y - 64.0f, L_PLAY, 0, 0);
             for (k = 0; k < 5; k++) {    /* the notes it wants are gold, and large */
