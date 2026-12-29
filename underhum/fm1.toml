@@ -1,6 +1,6 @@
 # UNDERHUM's build settings (fm1-base tools/build.py)
 name = "UNDERHUM"
-id_prefix = "FM-1_573"         # dev FM-1_57300, releases FM-1_573XXYYZZ
+id_prefix = "FM-1_59"          # dev FM-1_5900, releases FM-1_59XXYYZZ (573 is SPELLBOX's)
 usb_manufacturer = "saeen007"
 usb_product = "UNDERHUM"
 o2 = []
