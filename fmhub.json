@@ -12,5 +12,6 @@
   "cheat": "https://saeen007.github.io/Underhum-a/cheatsheet/",
   "image": "docs/card.png",
   "color": "#FF8A2A",
-  "sounds": "none"
+  "sounds": "none",
+  "verify": "hub-4f78c677"
 }
