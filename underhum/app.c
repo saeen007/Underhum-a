@@ -1106,6 +1106,18 @@ static void lantern(float x, float y)    /* hung from something, swinging a litt
     stamp(S_LANTERN, x - 6.0f + a, y, L_PLAY, 0, 0);
     if (!g.dark) glow(x + a, y + 13.0f, 25.0f, RGB(255, 196, 100), 0.42f + 0.05f * fm_sinf(draw_t * 7.0f + x));
 }
+static void boat_draw(float cx, float cy)                                    /* and a lantern on a crook at its stern, so that it is found in the dark */
+{
+    float x = ferry.x - cx, y = ferry.y - cy, a = 0.10f * fm_sinf(draw_t * 1.3f) + ferry.vx * -0.004f, lx = x - 24.0f, ly = y - 27.0f;
+    if (x < -110.0f || x > 350.0f) return;
+    limb(x - 34.0f, y + 3.0f, 1.5f, x - 33.0f, y - 24.0f, 1.2f, RGB(70, 46, 30), RGB(196, 142, 84));
+    limb(x - 33.0f, y - 24.0f, 1.2f, x - 29.5f, y - 29.0f, 1.0f, RGB(70, 46, 30), RGB(196, 142, 84)); limb(x - 29.5f, y - 29.0f, 1.0f, lx, ly - 1.0f, 0.9f, RGB(70, 46, 30), RGB(196, 142, 84));
+    stamp(S_BOAT, x - 42.0f, y - 10.0f, L_PLAY, 0, 0);
+    lx += 13.0f * fm_sinf(a);
+    stamp(S_LANTERN, lx - 6.5f, ly, L_PLAY, 0, 0);
+    ell(lx, ly + 13.5f, 2.6f, 3.4f, RGB(255, 236, 170), 26);
+    { float k = place ? 0.5f : 1.0f, f = 0.05f * fm_sinf(draw_t * 7.0f); glow(lx, ly + 13.0f, 20.0f, RGB(255, 214, 124), (0.75f + f) * k); glow(lx + 8.0f, ly + 22.0f, 62.0f, RGB(255, 186, 92), (0.42f + f) * k); }
+}
 /* the lowest row of the screen where anything behind the ground still shows: below it nothing of the far layers is drawn */
 static int behind_to(float cx, float cy)
 {
@@ -1248,7 +1260,7 @@ static void village_scene(void)
         if (ferry.tied && V.still) glow(x1, y1 + 3.0f, 26.0f + 6.0f * fm_sinf(g.t * 3.0f), RGB(255, 214, 130), 0.65f);
         if (ferry.tied) for (i = -1; i < 2; i++) ell(STAKE_X - cx + 7.0f * (float)i, ground(STAKE_X) - cy + 1.0f, 6.0f, 3.0f, RGB(62, 74, 84), 32);          /* sand heaped round its foot */
     }
-    stamp(S_BOAT, ferry.x - 42.0f - cx, ferry.y - 10.0f - cy, L_PLAY, 0, 0);
+    boat_draw(cx, cy);
     things_draw(cx, cy);
     him(cx, cy);
     speaker(cx, cy);
@@ -1364,7 +1376,7 @@ static void steps_scene(void)
     if (cx > 1600.0f) bells_draw(cx, cy);
     stamp(S_PILLAR, 531.0f - cx, 170.0f - cy, L_PLAY, 0, 0);
     things_draw(cx, cy);
-    stamp(S_BOAT, ferry.x - 42.0f - cx, ferry.y - 10.0f - cy, L_PLAY, 0, 0);
+    boat_draw(cx, cy);
     him(cx, cy);
     if (g.voice && g.done_t > 0.4f && g.done_t < 5.4f) hair(cx, cy);
     MANY(SFRONT_, L_PLAY);
@@ -1656,7 +1668,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 48", RGB(150, 190, 186));
+            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 49", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
