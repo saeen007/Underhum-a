@@ -12,7 +12,7 @@ button:active,button.on{background:#4f9a58}button:focus-visible{outline:3px soli
 </style></head><body>
 <style>
 main{max-width:1120px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start;min-height:100vh}
-.set{background:#061d1e;padding:12px;border-radius:18px;max-width:calc(100vh - 222px);min-width:min(100%,340px);width:100%;margin:0 auto}
+.set,.set *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.set{background:#061d1e;padding:12px;border-radius:18px;max-width:calc(100vh - 222px);min-width:min(100%,340px);width:100%;margin:0 auto}
 canvas{display:block;width:100%;aspect-ratio:1;background:#0f403a;image-rendering:pixelated;touch-action:none;border-radius:8px}
 .pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}.hum{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:8px;margin-top:8px;align-items:center}.hum button{background:#e8b04a;color:#22200c;min-height:48px}.hum button.on{background:#fff0b4}.more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}.more button{min-height:44px}
 h1{font-size:46px;line-height:1.05;margin:0 0 10px;color:#fbf6dc}p{margin:0 0 16px;max-width:60ch}
@@ -71,8 +71,10 @@ addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const n=
 addEventListener("keyup",e=>{const n=map[e.code];if(n){if(e.code==="Space"&&ex)e.preventDefault();hold(n,0)}});
 addEventListener("blur",()=>{for(const n in KEY)hold(n,0)});
 for(let i=0;i<14;i++)$(i?"go"+(i+1):"go").onclick=e=>{start(i);e.currentTarget.blur()};
+/* a finger that rests on a button holds it: never a text selection */
+const still=e=>e.preventDefault();for(const i of ["pad","hum"])$(i).addEventListener("touchstart",still,{passive:false});
 const mk=(p,n,t)=>{const b=document.createElement("button");b.id="b-"+n;b.textContent=t;$(p).append(b);
-  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);hold(n,1)};b.onpointerup=b.onpointercancel=()=>hold(n,0);b.oncontextmenu=e=>e.preventDefault()};
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);hold(n,1)};b.onpointerup=b.onpointercancel=()=>hold(n,0);b.oncontextmenu=e=>e.preventDefault();b.addEventListener("touchstart",still,{passive:false})};
 for(const [n,t] of [["left","Left"],["right","Right"],["run","Run"],["duck","Duck"],["grab","Grab"],["jump","Jump"]])mk("pad",n,t);
 ["D","F","G","A","C"].forEach((t,i)=>mk("hum","h"+i,t));
 {mk("more","ability","Ability");mk("more","zoom","Zoom");for(const [t,n] of [["Hint",HINT],["Settings",SEL],["Pause",PLAY]]){const b=document.createElement("button");b.textContent=t;b.onclick=()=>{tap(n);b.blur()};$("more").append(b)}}

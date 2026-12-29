@@ -138,3 +138,18 @@ wait 400
 expect hid 1
 expect has8 1
 key 23 up
+# one weight and a quick pair of legs are not enough for the gate of two plates
+expect goto2 1
+wait 500
+expect walkby2 1
+expect put5_960 1
+wait 300
+expect at1366 1
+wait 3500
+key 1 down 100
+key 4 down 100
+wait 3000
+key 4 up
+key 1 up
+expect past1460 0
+expect dogbad 0

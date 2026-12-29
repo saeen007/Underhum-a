@@ -268,7 +268,8 @@ static void things_step(float dt, uint32_t hit)
             float to = (sig_ & o->in) == o->in ? 1.0f : 0.0f, was = ob[i].k;
             stirs(i, dt);
             if (to < ob[i].k && fm_fabsf(dx) < 18.0f && fm_fabsf(N.y - ob[i].y) < 60.0f) to = ob[i].k;       /* never down on him */
-            ob[i].k = to > ob[i].k ? fm_minf(to, ob[i].k + dt * (o->b ? 0.01f * (float)o->b : 0.55f)) : fm_maxf(to, ob[i].k - dt * 0.8f);
+            ob[i].k = to > ob[i].k ? fm_minf(to, ob[i].k + dt * (o->b ? 0.01f * (float)o->b : 0.55f)) : fm_maxf(to, ob[i].k - dt * 4.0f);                        /* it opens slowly, and falls like the stone it is */
+            if (was > 0.0f && ob[i].k == 0.0f) snd(SND_TRI, 58.0f, 0.4f, 160.0f, -12.0f);
             if (ob[i].k != was && squeak > 0.12f) snd(SND_NOISE, 280.0f + rf() * 160.0f, 0.2f, 90.0f, 0.0f);
             break; }
         case O_LIFT: {
