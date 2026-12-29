@@ -66,7 +66,7 @@ static int stone_at(float x, float top, float bot)                           /* 
 {
     if (thing_block(x, top, bot, 0, -1)) return 1;
     if (place != 2) return 0;
-    if (x > 1398.0f && x < 1786.0f && top < (x > 1496.0f && x < 1592.0f ? 256.0f : 301.0f) && bot > 60.0f) return 1;             /* (a hollow in the roof) */
+    if (x > 1398.0f && x < 1786.0f && top < 301.0f && bot > 60.0f) return 1;
     if (x > 1398.0f && x < 1410.0f && bot > 301.0f && top < 366.0f - 66.0f * gate_up) return 1;
     if (x > 1726.0f && x < 1778.0f && bot > 301.0f && top < 366.0f - 66.0f * slab_up) return 1;
     return 0;

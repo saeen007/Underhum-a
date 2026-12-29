@@ -1,35 +1,49 @@
-# UNDERHUM: the shy fish: neither waiting, nor swimming straight at the gate, nor rushing about, opens it
+# UNDERHUM: the shy fish of the deep hall: neither waiting, nor swimming straight at the door, nor chasing them, opens it
 wait 900
+expect walkby2 1
 expect goto9 1
 wait 600
-expect dive1420 1
-wait 60000
+expect hall 1
+wait 1500
+expect where 15
+wait 40000
 expect eat 0
-expect open 0
-expect dive1420 1
-expect walkby2 1
-# straight at the gate, and back and forth
+# straight at the door
+expect wet700_520 1
 key 4 down 100
-wait 7000
+wait 9000
 key 4 up
 wait 6000
 expect eat 0
-expect open 0
-expect dive1420 1
-key 1 down 100
+expect wet960_450 1
+wait 9000
+expect eat 0
+# chasing each of them from where he meets it
+expect wet500_300 1
 key 4 down 100
-wait 6000
+wait 9000
 key 4 up
-key 1 up
+wait 6000
+expect eat 0
+expect wet1000_290 1
+key 4 down 100
 wait 5000
-expect eat 0
-expect open 0
-expect dive1700 1
-key 1 down 100
-key 0 down 100
+key 4 up
 wait 6000
+expect eat 0
+# and rushing about
+expect wet240_520 1
+key 1 down 100
+key 4 down 100
+wait 9000
+key 26 down 100
+wait 4000
+key 26 up
+key 4 up
+key 0 down 100
+wait 9000
 key 0 up
 key 1 up
 wait 5000
-expect eat 0
 expect open 0
+expect where 15

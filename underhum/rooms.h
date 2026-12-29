@@ -164,7 +164,11 @@ static const tip_t CV_T[] = {{0, 0, "", "", "", ""}};
 static const look_t CV_L[] = {{0, 400, 76}, {400, 2000, 66}};
 
 #define ARR(a) a, sizeof a / sizeof a[0]
-static const room_t ROOMS[12] = {
+static const box_t HL_B[] = {{470, 452, 96, 112, B_STONE}, {690, 400, 144, 24, B_STONE}};
+static const int16_t HL_S[] = {60};
+static const tip_t HL_T[] = {{0, 0, "THE WEED HOLDS THE DOOR", "FISH EAT WEED, BUT FEAR YOU", "GET PAST A SHOAL, THEN PUSH IT.", "IN TALL WEED IT RESTS A WHILE"}};
+static const look_t HL_L[] = {{0, 2000, 40}};
+static const room_t ROOMS[13] = {
     {"THE REED BEDS", "012]----abefab++++[01B2A30]----efb++++++++[012Cd01", 1, 0, 246, 0, ARR(RB_B2), ARR(RB_O), 0, 0, 0, 0, ARR(RB_S), ARR(RB_T), ARR(RB_L)},
     {"THE OLD MILL", "0123AB01C2D310B2A3C0121D201B0A2C3D102", 1, 0, 0, 0, ARR(MI_B), ARR(MI_O), 0, 0, 0, 0, ARR(MI_S), ARR(MI_T), ARR(MI_L)},
     {"THE HOLLOW", "012A3B0C1D20]   [0B13A2A] [0B++++[0120", 2, 1, 0, 0, 0, 0, ARR(HO_O), ARR(HO_P), 0, 0, ARR(HO_S), ARR(HO_T), ARR(HO_L)},
@@ -176,7 +180,8 @@ static const room_t ROOMS[12] = {
     {"THE SHORE", "0123A0B12C3D0123", 1, 0, 0, 0, 0, 0, ARR(SH_O), 0, 0, 0, 0, ARR(SH_S), ARR(SH_T), ARR(SH_L)},
     {"THE LISTENING STONES", "012A3B0C1D203+++[1A]---02B1C0A3D2012", 2, 1, 0, 0, ARR(LS_B), ARR(LS_O), 0, 0, 0, 0, ARR(LS_S), ARR(LS_T), ARR(LS_L)},
     {"THE HELD BREATH", "012A3B0C1D20+++[1+++[A2]------0B13A2D0C1B20", 3, 2, 0, 0, ARR(HB_B), ARR(HB_O), 0, 0, 0, 0, ARR(HB_S), ARR(HB_T), ARR(HB_L)},
-    {"WOOF'S HOLE", "++012]--0B3A1C02", 0, 0, 0, 0, ARR(CV_B), ARR(CV_O), 0, 0, 0, 0, ARR(CV_S), ARR(CV_T), ARR(CV_L)}};
+    {"WOOF'S HOLE", "++012]--0B3A1C02", 0, 0, 0, 0, ARR(CV_B), ARR(CV_O), 0, 0, 0, 0, ARR(CV_S), ARR(CV_T), ARR(CV_L)},
+    {"THE DEEP HALL", "+++++1]-------------------abefabefab+++++++++++++++++++[1", 4, 3, 246, 0, ARR(HL_B), 0, 0, 0, 0, 0, 0, ARR(HL_S), ARR(HL_T), ARR(HL_L)}};
 #define CAVE 14
 #define ROOM (&ROOMS[place - 3])
 
@@ -212,7 +217,7 @@ static void room_earth(float cx, float cy)
         int id = pc_[i].s, cl = id == 5 || id == 9;
         float x = (float)(i * KIT_W), y = (float)(pc_[i].y - KIT_0);
         if (id == 255) continue;
-        uw_y = !cl && id < 5 && (float)pc_[i].y < RIVER_Y ? 9999 : keep;         /* dry land is dry all the way down */
+        uw_y = !cl && id < 5 && (float)pc_[i].y < RIVER_Y && place != 15 ? 9999 : keep;         /* dry land is dry all the way down */
         if (cl) {                        /* and its foot, down in a deep bed */
             int j = i + (pc_[i].flip ? 1 : -1);
             float q = pc_[i].flip ? x + (float)KIT_W - 9.0f : x;

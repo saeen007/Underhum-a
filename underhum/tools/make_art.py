@@ -7,6 +7,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); rnd = random.Random(7)
 stamps = []                                                       # name, Art
 
 def add(name, art): stamps.append((name, art)); return art
+def calm(A, q=2):
+    """fewer shades: it packs smaller, and at this size nobody misses them"""
+    A.sh = (np.round(ndi.gaussian_filter(A.sh, .45) * 31 / q) * q / 31).astype(np.float32); return A
 def gy(h, a, b): return np.linspace(a, b, h, dtype=np.float32)[:, None]
 
 # ------------------------------------------------------------------ the far layer: Oum, asleep. A ridge, until you know.
@@ -357,6 +360,68 @@ def lotus():
     A.fill(lambda c: (c.arc(20, 11, 2.2, 0, 7), c.fill()), GOLD, .9); return A
 add('LOTUS', lotus())
 
+# ------------------------------------------------------------------ the deep hall: a round door as tall as three boys, and what has grown over it
+def gate():
+    """a millstone of a door: rings cut in it, and gold let into the middle one. The same whichever way it is turned, so it can roll"""
+    n = 94; A = Art(n, n); yy, xx = np.mgrid[0:n, 0:n] + .5; c0 = n / 2; d = np.hypot(xx - c0, yy - c0); lit = ((xx - c0) * .55 - (yy - c0) * .83) / 46; ns = noise(n, n, 12, 9, 611)
+    A.put(A.mask(lambda c: (c.arc(c0, c0, 46, 0, 7), c.fill())), ROCK, (.46 + .16 * lit + (ns - .5) * .26).astype(np.float32))
+    for r0, r1, up in ((46, 40, 1), (31, 27, 1), (14, 11, 1)):                       # raised rings: light on the side to the light, dark on the other
+        ring = np.clip(r0 - d, 0, 1) * np.clip(d - r1, 0, 1); A.put(ring.astype(np.float32), ROCK, (.60 + .26 * lit + (ns - .5) * .2).astype(np.float32), inside=True)
+        A.put((np.clip(1.4 - np.abs(d - r1 + .6), 0, 1)).astype(np.float32), ROCK, (.24 + .1 * -lit).astype(np.float32), inside=True)
+    for k in range(12):                                                             # spokes between the rings
+        t = k * math.pi / 6; A.fill(lambda c: (c.set_line_width(2.2), c.move_to(c0 + 32 * math.cos(t), c0 + 32 * math.sin(t)), c.line_to(c0 + 39 * math.cos(t), c0 + 39 * math.sin(t)), c.stroke()), ROCK, .2, inside=True)
+    for k in range(8):                                                              # the hum, going out: gold
+        t = k * math.pi / 4 + .39
+        A.fill(lambda c: (c.set_line_width(2.4), c.arc(c0, c0, 20.5, t - .24, t + .24), c.stroke()), GOLD, .62 + .2 * math.cos(t + .9), inside=True)
+    A.fill(lambda c: (c.arc(c0, c0, 6.5, 0, 7), c.fill()), GOLD, .7, inside=True); A.fill(lambda c: (c.arc(c0 - .8, c0 + 1, 3.4, 0, 7), c.fill()), GOLD, .3, inside=True)
+    r = random.Random(5)
+    for k in range(4):                                                              # cracks
+        t = r.uniform(0, 6.28); x, y = c0 + 45 * math.cos(t), c0 + 45 * math.sin(t); q = [(x, y)]
+        for i in range(4): t2 = t + math.pi + r.uniform(-.8, .8); x += 5 * math.cos(t2); y += 5 * math.sin(t2); q.append((x, y))
+        A.fill(lambda c: (c.set_line_width(1), c.move_to(*q[0]), [c.line_to(*v) for v in q[1:]], c.stroke()), ROCK, .12, inside=True)
+    mo = (noise(n, n, 11, 8, 617) > .66).astype(np.float32) * np.clip((yy - 40) / 40, 0, 1) ** .5; A.put(ndi.gaussian_filter(mo, .6).astype(np.float32), MOSS, (.22 + .4 * noise(n, n, 4, 4, 619)).astype(np.float32), k=.85, inside=True)
+    return A
+add('GATE', calm(gate()))
+def portal():
+    """half of what it stands in: a pier, and stones round an arch (the other half is this one, turned)"""
+    w, h = 74, 142; A = Art(w, h); yy, xx = np.mgrid[0:h, 0:w] + .5; cy = 80; ns = noise(h, w, 12, 9, 623); r = random.Random(9)
+    A.put(A.mask(lambda c: (c.rectangle(4, 26, 22, 116), c.fill())), ROCK, (.34 + .3 * xx / 26 + (ns - .5) * .3).astype(np.float32))
+    for y in range(26, 142, 19): A.fill(lambda c: (c.rectangle(4, y, 22, 1.6), c.fill()), ROCK, .15); A.fill(lambda c: (c.rectangle(4, y + 1.6, 22, 1.4), c.fill()), ROCK, .66)
+    A.put(((np.hypot(xx - w, yy - cy) > 51) & (yy > 14) & (yy < cy) & (xx > 25)).astype(np.float32), ROCK, .16)
+    for k in range(8):                                                              # the stones of the arch
+        t0 = math.pi + k * math.pi / 14.6; t1 = t0 + math.pi / 14.6 - .03
+        A.fill(lambda c: (c.arc(w, cy, 67, t0, t1), c.arc_negative(w, cy, 50, t1, t0), c.close_path(), c.fill()), ROCK, (r.uniform(.42, .58) + .012 * (67 - np.hypot(xx - w, yy - cy)) + (ns - .5) * .3).astype(np.float32))
+    A.fill(lambda c: (c.set_line_width(1.6), c.arc(w, cy, 58.5, math.pi, math.pi * 1.5), c.stroke()), GOLD, .5, inside=True)
+    A.put(A.mask(lambda c: (c.move_to(0, 26), c.line_to(0, 16), c.line_to(30, 8), c.line_to(74, 3), c.line_to(74, 13), c.line_to(40, 19), c.line_to(30, 26), c.fill())), ROCK, (.62 + (ns - .5) * .3 - .012 * (yy - 10)).astype(np.float32))
+    A.put(A.mask(lambda c: (c.rectangle(0, 134, 34, 8), c.fill())), ROCK, (.55 + (ns - .5) * .3).astype(np.float32))
+    for x, y, rx in ((8, 14, 12), (30, 9, 14), (56, 5, 14), (14, 60, 6), (20, 104, 7)): clump(A, x, y, rx, 4, int(rx * 3), 5, .25, .95, r, MOSS)
+    for x, L in ((10, 44), (24, 30), (46, 20)): vine(A, x, 16, L, r, .25, .8)
+    return A
+add('PORTAL', calm(portal()))
+def strand(k):
+    """old weed, as thick as his arm: rooted at one foot of the door, drawn tight across it, holding on at the other side"""
+    w, h = ((120, 122), (120, 118), (124, 70))[k]; A = Art(w, h); r = random.Random(631 + k)
+    P = (((8, 118), (22, 88), (52, 66), (80, 40), (108, 6)), ((112, 114), (100, 84), (66, 62), (36, 34), (12, 6)), ((3, 34), (30, 48), (62, 52), (94, 46), (121, 30)))[k]
+    from scipy.interpolate import CubicSpline
+    t = np.linspace(0, 1, len(P)); X, Y = CubicSpline(t, [p[0] for p in P]), CubicSpline(t, [p[1] for p in P])
+    def off(a, amp, fr): return [(float(X(q)) + amp * math.sin(q * fr + a), float(Y(q)) + amp * math.cos(q * fr + a) * .8) for q in np.linspace(0, 1, 9)]
+    for i in range(16):                                                             # leaves behind
+        q = r.uniform(.04, .96); a = r.uniform(0, 6.28); bigleaf(A, float(X(q)), float(Y(q)), a, r.uniform(11, 18), 3.4, .16, .5, MOSS, bend=r.uniform(-5, 5))
+    tube(A, off(2.2, 3.6, 15), 6.5, 4.5, BARK, .10, .55, 640 + k, moss=.35)          # two ropes of it, twisted round each other
+    tube(A, off(5.3, 3.6, 15), 7.5, 5.0, MOSS, .14, .72, 650 + k)
+    for i in range(5): q = .1 + .19 * i + r.uniform(-.03, .03); x, y = float(X(q)), float(Y(q)); s = r.choice((-1, 1)); tube(A, [(x, y), (x + 5 * s, y - 7), (x + 9 * s, y - 3), (x + 7 * s, y + 3)], 2.2, .9, MOSS, .3, .85, 660 + i)      # tendrils
+    for i in range(15):                                                             # and leaves in front, where the light is
+        q = r.uniform(.02, .98); a = r.uniform(-2.8, .2); bigleaf(A, float(X(q)), float(Y(q)), a, r.uniform(8, 14), 2.9, .4, 1.0, MOSS, bend=r.uniform(-4, 4))
+    return A
+for k in range(3): add('STRAND%d' % k, calm(strand(k), 1))
+def fish(k):
+    A = Art(19, 11); b = (0, 1.6)[k]; yy, xx = np.mgrid[0:11, 0:19]
+    A.fill(lambda c: (c.move_to(6, 5.5), c.line_to(1, 2 + b), c.line_to(2.5, 5.5), c.line_to(1, 9 + b * .6), c.close_path(), c.fill()), GOLD, .6)
+    A.put(A.mask(lambda c: (c.move_to(4.5, 5.5), c.curve_to(8, .6, 15, 1, 18, 5.4), c.curve_to(15, 9.6, 8, 10, 4.5, 5.5), c.fill())), ROCK, (1.0 - .055 * yy).astype(np.float32))
+    A.fill(lambda c: (c.set_line_width(1.5), c.move_to(5, 5.5), c.curve_to(9, 4.2, 13, 4.2, 16, 5), c.stroke()), GOLD, .85, inside=True); A.fill(lambda c: (c.move_to(9, 2.4), c.line_to(11.5, 0), c.line_to(13, 2.2), c.fill()), GOLD, .7)
+    A.fill(lambda c: (c.arc(15, 4.3, .9, 0, 7), c.fill()), INK, 0.); return A
+add('FISH0', fish(0)); add('FISH1', fish(1))
+
 # ------------------------------------------------------------------ so near the eye that they are only shapes
 def soft(A, s):
     A.a = ndi.gaussian_filter(A.a, s); A.sh = (np.round(ndi.gaussian_filter(A.sh, (.6, 1.2)) * 31 / 2) * 2 / 31).astype(np.float32); return A
@@ -600,6 +665,11 @@ def pack(A):
                     out.append(0x40 | j - i - 1); out += bytes(int(v) for v in Q[i:j])
             i = j
     rows.append(len(out)); return rows, bytes(out)
+def even(rows, d):
+    """for the few stamps with a row of over 255 bytes: every row an even length (one more pixel skipped at its end), so half of it is what is kept"""
+    out = bytearray(); r = [0]
+    for a, b in zip(rows, rows[1:]): out += d[a:b] + (b'\0' if (b - a) & 1 else b''); r.append(len(out))
+    return r, bytes(out)
 
 def main():
     CH = 93; chunks = []; cy = []
@@ -607,17 +677,23 @@ def main():
         for i, x0 in enumerate(range(0, w, CH)):
             c = np.s_[:, x0:min(w, x0 + CH)]; rows_ = np.nonzero(g.a[c].max(1) > .05)[0]; y0 = int(rows_[0]) if len(rows_) else 0
             B = Art(min(CH, w - x0), g.h - y0); B.mat, B.sh, B.a = g.mat[c][y0:], g.sh[c][y0:], g.a[c][y0:]; chunks.append((tag + str(i), B)); cy.append(y0)
-    allst = stamps + chunks; data = bytearray(); rows = []; meta = []
+    for n, A in stamps:
+        if n in ('HILLS', 'TEMPLE', 'GIANT', 'ELDER', 'OUM', 'BANK', 'HUT'): calm(A)
+    allst = stamps + chunks; data = bytearray(); at8 = []; lens = bytearray(); meta = []        # where a row begins: every eighth is written out, the others are added up
     for n, A in allst:
-        r_, d = pack(A); meta.append((n, A.w, A.h, len(rows), len(data))); rows += r_; data += d
+        r_, d = pack(A); sh = int(max(b - a for a, b in zip(r_, r_[1:])) > 255)
+        if sh: r_, d = even(r_, d)
+        meta.append((n, A.w, A.h, len(lens), sh, len(data))); data += d
+        ln = [(b - a) >> sh for a, b in zip(r_, r_[1:])]; assert max(ln) < 256, n
+        at8 += r_[:-1][::8]; lens += bytes(ln + [0] * (-len(ln) % 8))
         assert len(d) < 65536, n
         print('%-10s %4d x %-4d %6d' % (n, A.w, A.h, len(d)))
-    print('all', len(data) + 2 * len(rows), 'bytes')
+    print('all', len(data) + 2 * len(at8) + len(lens), 'bytes')
     with open(os.path.join(HERE, '..', 'art.h'), 'w') as f:
         f.write('/* made by tools/make_art.py: do not edit */\n#pragma once\n#include <stdint.h>\n')
         f.write('enum { %s, NSTAMP };\n' % ', '.join('S_' + m[0] for m in meta))
-        f.write('typedef struct { uint16_t w, h, row; uint32_t at; } stamp_t;\nstatic const stamp_t STAMPS[NSTAMP] = {%s};\n' % ', '.join('{%d,%d,%d,%d}' % m[1:] for m in meta))
-        f.write('static const uint16_t STAMP_ROWS[%d] = {%s};\n' % (len(rows), ','.join(map(str, rows))))
+        f.write('typedef struct { uint16_t w, h, row, half; uint32_t at; } stamp_t;\nstatic const stamp_t STAMPS[NSTAMP] = {%s};\n' % ', '.join('{%d,%d,%d,%d,%d}' % m[1:] for m in meta))
+        f.write('static const uint16_t STAMP_ROW8[%d] = {%s};\nstatic const uint8_t STAMP_LEN[%d] = {%s};\n' % (len(at8), ','.join(map(str, at8)), len(lens), ','.join(map(str, lens))))
         f.write('#define GROUND_CH %d\n#define GROUND_N %d\n#define VGROUND_N %d\n#define SGROUND_N %d\n' % (CH, -(-W // CH), -(-VW // CH), -(-SW // CH)))
         f.write('static const uint16_t CHUNK_Y[%d] = {%s};\n' % (len(cy), ','.join(map(str, cy))))
         f.write('/* the ground a foot can feel, every 2 pixels; 400: none (the jungle\'s deep water) */\n')

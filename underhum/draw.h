@@ -68,7 +68,12 @@ static void stamp(int id, float xf, float yf, int layer, int flip, const sway_t 
             float k = w->hang ? (float)row / (float)h : 1.0f - (float)row / (float)h;
             shift = w->amp * k * (fm_sinf(draw_t * 1.1f + w->ph + k * 1.3f) + 0.35f * fm_sinf(draw_t * 2.7f + w->ph * 2.0f));
         }
-        d = STAMP_DATA + s->at + STAMP_ROWS[s->row + row]; e = STAMP_DATA + s->at + STAMP_ROWS[s->row + row + 1];
+        {                                /* every eighth row's place is written down; from there on, add */
+            const uint8_t *l = STAMP_LEN + s->row + (row & ~7), *m = STAMP_LEN + s->row + row;
+            uint32_t n = 0;
+            while (l < m) n += *l++;
+            d = STAMP_DATA + s->at + STAMP_ROW8[(s->row + row) >> 3] + (n << s->half); e = d + ((uint32_t)*m << s->half);
+        }
         if (one) {
             px += (int)(shift + 64.5f) - 64;
             if (flip) px += wd - 1;

@@ -1,0 +1,697 @@
+# UNDERHUM: the deep hall: each shoal from its far side to its own strand of the weed, then the door, and out by the bells
+wait 900
+expect goto9 1
+wait 300
+expect hall 1
+wait 1500
+key 4 down 100
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+key 0 down 100
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+key 4 down 100
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+key 23 up
+wait 120
+key 4 up
+wait 120
+key 0 down 100
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+key 4 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+wait 120
+key 23 down 100
+wait 120
+key 4 up
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 down 100
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+wait 120
+wait 120
+key 23 up
+key 4 down 100
+wait 120
+wait 120
+key 26 down 100
+wait 120
+wait 120
+key 26 up
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+key 23 up
+wait 120
+key 4 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+wait 120
+key 4 down 100
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+key 23 up
+key 26 down 100
+wait 120
+wait 120
+wait 120
+key 4 up
+key 26 up
+key 0 down 100
+key 23 down 100
+wait 120
+key 23 up
+wait 120
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 0 up
+key 4 down 100
+wait 120
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+key 23 up
+key 0 down 100
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 down 100
+wait 120
+key 4 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+wait 2500
+key 4 down 100
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+wait 120
+key 4 up
+key 4 down 100
+key 26 down 100
+wait 120
+key 4 up
+wait 120
+wait 120
+key 0 down 100
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+key 0 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 down 100
+wait 120
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+key 26 down 100
+wait 120
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 down 100
+wait 120
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+key 26 down 100
+wait 120
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+key 23 up
+key 4 down 100
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+key 26 down 100
+wait 120
+wait 120
+wait 120
+key 26 up
+wait 120
+wait 120
+key 26 down 100
+wait 120
+key 26 up
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+wait 120
+wait 120
+key 4 down 100
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+key 4 up
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 down 100
+wait 120
+wait 120
+key 23 up
+wait 120
+key 26 down 100
+wait 120
+wait 120
+key 26 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+key 23 up
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+key 4 up
+wait 120
+key 0 down 100
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+key 4 down 100
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+key 26 down 100
+wait 120
+key 4 up
+wait 120
+wait 120
+key 0 down 100
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+key 26 up
+wait 1500
+key 4 down 100
+key 26 down 100
+wait 120
+wait 120
+key 4 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 0 down 100
+wait 120
+key 0 up
+wait 120
+key 26 up
+wait 2000
+key 4 down 100
+key 26 down 100
+wait 120
+key 26 up
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+key 23 down 100
+wait 120
+wait 120
+key 0 down 100
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+key 0 down 100
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 0 up
+key 23 up
+wait 120
+wait 120
+key 23 down 100
+wait 120
+key 0 down 100
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+key 0 down 100
+key 26 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+key 26 up
+wait 120
+wait 120
+key 23 down 100
+wait 120
+wait 120
+key 23 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 1200
+wait 1800
+wait 3500
+key 4 down 100
+key 23 down 100
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 up
+wait 120
+wait 120
+key 0 down 100
+wait 120
+wait 120
+wait 120
+key 0 up
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+wait 120
+key 4 down 100
+wait 120
+key 4 up
+wait 120
+wait 120
+wait 120
+wait 120
+key 23 up
+wait 1500
+expect open 1
+expect where 2
+expect past1790 1

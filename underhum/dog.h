@@ -40,6 +40,7 @@ static void dog_run(float dt, float v)           /* off to the west */
 }
 static void dog_step(float dt)
 {
+    if (place == 15) return;             /* no water for a small dog: it goes round */
     float dx = N.x - dg.x, ad = fm_fabsf(dx), dy = N.y - dg.y, want = 0.0f, tall = 999.0f, f;
     int i, wet = RIVER_Y < 900.0f && place != 1, firm = N.st == N_GROUND || N.st == N_PULL || (N.st == N_SWIM && N.y < FLOAT_Y + 14.0f), no = 0;
     if (still_t > 0.0f) return;                  /* it too */
