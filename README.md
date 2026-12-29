@@ -6,7 +6,7 @@ A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. O
 
 This is **Part One, version 1.0**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
 
-**[Play it in the browser](https://saeen007.github.io/Underhum-a/play/)** · **[Cheat sheet](https://saeen007.github.io/Underhum-a/cheatsheet/)** · **[Download](https://github.com/saeen007/Underhum-a/releases/latest)**
+**[Play it in the browser](https://saeen007.github.io/Underhum-a/play/)** · **[Trailer](https://github.com/saeen007/Underhum-a/blob/main/docs/underhum_trailer.mp4)** · **[Cheat sheet](https://saeen007.github.io/Underhum-a/cheatsheet/)** · **[Download](https://github.com/saeen007/Underhum-a/releases/latest)**
 
 ## Install
 
