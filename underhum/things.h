@@ -122,6 +122,7 @@ static int crate_go(int i, float d)      /* along, if there is room */
 {
     if (still_t > 0.0f) return 0;
     float nx = ob[i].x + d, e = nx + (d > 0.0f ? CR_W : -CR_W);
+    if (place == 2 && (nx > 594.0f || nx < 496.0f)) return 0;                       /* always afloat, and out of the boat's way */
     if (place == 14 && d > 0.0f && nx > 318.0f) return 0;                          /* never to the edge: it would shut the way up */
     if (nx < 30.0f || nx > world_w - 40.0f || ground(e) < ob[i].y - (ob[i].y > RIVER_Y + 4.0f && ob[i].y < RIVER_Y + 24.0f ? 18.0f : 6.0f) || thing_block(e, ob[i].y - CR_H + 1.0f, ob[i].y - 3.0f, 1, i)) return 0;
     ob[i].x = nx; return 1;
@@ -226,7 +227,7 @@ static void things_step(float dt, uint32_t hit)
             float f = crate_floor(i, ob[i].x, ob[i].y - 2.0f), top = RIVER_Y + 11.0f;
             if (RIVER_Y < 900.0f && f > top + 1.0f && ob[i].y > top - 3.0f) {                     /* it floats */
                 ob[i].vy += ((top + 0.8f * fm_sinf(draw_t * 1.4f + ob[i].x) - ob[i].y) * 26.0f - ob[i].vy * 5.0f) * dt;
-                if (ob[i].vy < 0.0f && thing_block(ob[i].x, ob[i].y - CR_H - 2.0f, ob[i].y - CR_H + 3.0f, 0, -1)) ob[i].vy = 0.0f;       /* stone above holds it down */
+                if (ob[i].vy < 0.0f && (thing_block(ob[i].x - 14.0f, ob[i].y - CR_H - 2.0f, ob[i].y - CR_H + 3.0f, 0, -1) || thing_block(ob[i].x + 14.0f, ob[i].y - CR_H - 2.0f, ob[i].y - CR_H + 3.0f, 0, -1))) ob[i].vy = 0.0f;       /* stone above holds it down */
                 ob[i].y += ob[i].vy * dt;
             } else if (ob[i].y < f - 0.6f) {
                 ob[i].vy += 700.0f * dt; ob[i].y += ob[i].vy * dt;
@@ -250,10 +251,10 @@ static void things_step(float dt, uint32_t hit)
             if (ob[i].y > kill_y + 60.0f) { ob[i].x = (float)o->x; ob[i].y = obj_y(i); ob[i].vy = 0.0f; if (held_now == i) held_now = -1; }
             break; }
         case O_PLATE: {
-            int on = (N.st == N_GROUND && fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 7.0f) || ec_on_plate(i);
-            for (k = 0; k < nod; k++) if (od_[k].t == O_CRATE && fm_fabsf(ob[k].x - ob[i].x) < 24.0f && fm_fabsf(ob[k].y - ob[i].y) < 6.0f) on = 1;
+            int on = (!o->b && N.st == N_GROUND && fm_fabsf(dx) < 20.0f && fm_fabsf(N.y - ob[i].y) < 7.0f) || ec_on_plate(i);
+            for (k = 0; k < nod; k++) if (od_[k].t == O_CRATE && fm_fabsf(ob[k].x - ob[i].x) < 24.0f && fm_fabsf(ob[k].y - (o->b ? CR_H : 0.0f) - ob[i].y) < 6.0f) on = 1;     /* (b: it looks down, and is pressed from below) */
                 else if (od_[k].t == O_TALL && fm_fabsf(ob[k].x - ob[i].x) < 22.0f && fm_fabsf(ob[k].y - ob[i].y) < 8.0f) on = 1;         /* somebody tall is somebody heavy */
-            if (on && !ob[i].on) { snd(SND_TRI, 98.0f, 0.3f, 160.0f, 0.0f); if (fm_fabsf(dx) < 60.0f && fm_fabsf(N.y - ob[i].y) < 60.0f) peek_at(i); }
+            if (on && !ob[i].on) { snd(SND_TRI, 98.0f, 0.3f, 160.0f, 0.0f); if (o->b || (fm_fabsf(dx) < 60.0f && fm_fabsf(N.y - ob[i].y) < 60.0f)) peek_at(i); }
             if (!on && ob[i].on && !o->a) snd(SND_TRI, 74.0f, 0.2f, 160.0f, 0.0f);
             ob[i].on = on || (o->a && ob[i].on); ob[i].k += ((ob[i].on ? 1.0f : 0.0f) - ob[i].k) * fm_minf(1.0f, dt * 9.0f);
             if (ob[i].on) s |= o->out;
@@ -443,7 +444,7 @@ static void things_draw(float cx, float cy)                                  /* 
         if (x < -110.0f || x > 350.0f) continue;
         switch (od_[i].t) {
         case O_LIFT: { float w = (float)od_[i].b * 0.5f, r = ob[i].t > 0.0f ? 3.0f * fm_fabsf(fm_sinf(ob[i].t * 14.0f)) : 0.0f; y += r; deck(ob[i].x - w, ob[i].x + w, ob[i].y + r, cx, cy); limb(x - w + 3.0f, y + 3.0f, 1.6f, x + w - 3.0f, y + 3.0f, 1.6f, RGB(180, 116, 34), RGB(255, 222, 128)); break; }
-        case O_PLATE: { float dn = 2.4f * ob[i].k; limb(x - 17.0f, y - 1.6f + dn, 2.0f, x + 17.0f, y - 1.6f + dn, 2.0f, RGB(176, 112, 32), RGB(255, 226, 140)); glow(x, y - 4.0f, 26.0f, RGB(255, 214, 120), 0.14f + 0.5f * ob[i].k); break; }
+        case O_PLATE: { float dn = 2.4f * ob[i].k; if (od_[i].b) dn = 3.6f - dn; limb(x - 17.0f, y - 1.6f + dn, 2.0f, x + 17.0f, y - 1.6f + dn, 2.0f, RGB(176, 112, 32), RGB(255, 226, 140)); glow(x, y - 4.0f, 26.0f, RGB(255, 214, 120), 0.14f + 0.5f * ob[i].k); break; }
         case O_LEVER: { float a = -0.7f + 1.4f * ob[i].k; limb(x - 5.0f, y - 2.0f, 2.6f, x + 5.0f, y - 2.0f, 2.6f, RGB(48, 56, 58), RGB(160, 176, 150)); limb(x, y - 3.0f, 1.5f, x + 19.0f * fm_sinf(a), y - 3.0f - 19.0f * fm_cosf(a), 1.3f, RGB(92, 66, 44), RGB(214, 168, 104)); ell(x + 20.0f * fm_sinf(a), y - 3.0f - 20.0f * fm_cosf(a), 3.2f, 3.2f, RGB(255, 208, 104), 32); glow(x, y - 14.0f, 22.0f, RGB(255, 214, 120), 0.25f); break; }
         case O_CRATE: stamp(S_CRATE, x - 19.0f, y - 35.0f, L_PLAY, 0, 0); break;
         case O_MIRROR: mirror_draw(i, x, y); break;

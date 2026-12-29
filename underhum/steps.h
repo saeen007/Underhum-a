@@ -23,7 +23,7 @@ static void steps_begin(void)
     T.spin[0] = T.spin[1] = T.turn = T.press = T.shake = T.dark = T.since_all = 0.0f;
     T.rung = T.open = T.all = T.hair = 0;
     gate_up = slab_up = 0.0f; rise_y = 460.0f;
-    ferry.x = 650.0f; ferry.tied = 0; ferry.vx = 0.0f; ferry_lo = 520.0f; ferry_hi = 857.0f;
+    ferry.x = 650.0f; ferry.tied = 0; ferry.vx = 0.0f; ferry_lo = 620.0f; ferry_hi = 857.0f;
     V.shell = 1; V.still = V.seen = 0; V.cine = 0.0f; V.since = 0.0f;
     for (int i = 0; i < NBUB; i++) V.bl[i] = 0.0f;
     for (int i = 0; i < NFISH; i++) { V.fx[i] = 1440.0f + 22.0f * (float)i; V.fy[i] = 322.0f + (float)(i * 29 % 30); V.fv[i] = i & 1 ? 9.0f : -9.0f; V.fw[i] = 0.0f; }

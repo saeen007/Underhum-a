@@ -8,8 +8,8 @@ wait 100
 expect runX1060 1
 wait 4000
 expect past900 0
-expect at1950 1
-expect toX1950 1
+expect at2062 1
+expect toX2062 1
 wait 3600
 expect has1 1
 expect runX2250 1

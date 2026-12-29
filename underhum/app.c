@@ -149,6 +149,10 @@ static int dog_off;                      /* he is drawn again, over the stillnes
 #include "dog.h"
 static const odef_t GR_O[] = {{O_ECHO, 2120, 126, 0, 0, 0, 1}, {O_DOOR, 2244, 129, 96, 0, 1, 0}};         /* the Green's last: a stone that sings three notes */
 static const box_t GR_B[] = {{2220, -63, 48, 96, B_STONE}};
+/* the Drowned Steps' first: the gate on the wall opens to a plate that looks down, under a stone in the water. What floats, presses it, when the water is high;
+ * but it only gets in under there when the water is low */
+static const odef_t ST_O[] = {{O_CRATE, 504, 261, 0, 0, 0, 0}, {O_PLATE, 554, 180, 0, 1, 0, 1}, {O_DOOR, 947, 126, 96, 0, 1, 0}};
+static const box_t ST_B[] = {{530, 108, 48, 72, B_STONE}, {923, -138, 48, 168, B_STONE}};
 static void go_to(int where)             /* a place: its ground, its colours, its things */
 {
     int i;
@@ -174,7 +178,7 @@ static void go_to(int where)             /* a place: its ground, its colours, it
     }
     world_w = (float)(where == 2 ? WALK_STEPS_W : where ? WALK_GREEN_W : WALK_VILLAGE_W);
     colours(where ? where + 1 : 0);
-    if (where == 2) { voice_x = 2338.0f; voice_g = 149.0f; horn_inc = 8503000u; steps_begin(); }
+    if (where == 2) { voice_x = 2338.0f; voice_g = 149.0f; horn_inc = 8503000u; steps_begin(); things_set(ST_B, 2, ST_O, 3); }
     else village_begin();
     if (where == 1) {
         river_y = 234.0f;
@@ -287,11 +291,11 @@ static void green_tip(const char **t)
 }
 static void steps_tip(const char **t)
 {
-    static const char *const W[8][4] = {
+    static const char *const W[9][4] = {
         {"THE WALL IS TOO HIGH", "THE WHEEL MOVES THE WATER", "RAISE IT, GRAB THE BOAT", "TO THE WALL, CLIMB"}, {"THERE IS ANOTHER WHEEL", "WHAT DOES LOW WATER OPEN?", "TURN IT. THE GATE BELOW", "THE TEMPLE OPENS"}, {"UNDER THE TEMPLE", "BUBBLES ARE AIR", "DIVE THROUGH THE GATE", "AND FOLLOW THE TUNNEL"},
         {"THE FISH LOVE YOUR LAMP", "THE PLATE WANTS WEIGHT", "WAIT DOWN AT THE GOLD PLATE", "UNTIL THE FISH GATHER"}, {"THREE BELLS", "THE WALL BEHIND YOU KNOWS", "GRAB THE MIDDLE ONE, THE BIG", "ONE, THEN THE SMALL ONE"}, {"A STONE HAS RISEN", "", "CLIMB IT, THEN THE BANK", ""},
-        {"A GREAT HORN, JAMMED", "", "HOLD GRAB AT THE WEDGE", ""}, {"", "", "", ""}};
-    int k = N.x < 1000.0f ? 0 : N.x < 1330.0f ? (T.level > 220.0f ? 2 : 1) : N.x < 1790.0f ? (N.x < 1480.0f ? 2 : T.open ? 2 : 3) : N.x < 2198.0f ? (T.all ? 5 : 4) : 6;
+        {"A GREAT HORN, JAMMED", "", "HOLD GRAB AT THE WEDGE", ""}, {"THE GATE'S PLATE LOOKS DOWN", "WHAT COULD PRESS IT FROM BELOW?", "LOW WATER: FLOAT THE CRATE UNDER", "THE PLATE, THEN RAISE THE WATER"}, {"", "", "", ""}};
+    int k = N.x < 1000.0f ? (sig_ & 1 || N.y < 130.0f ? 0 : 7) : N.x < 1330.0f ? (T.level > 220.0f ? 2 : 1) : N.x < 1790.0f ? (N.x < 1480.0f ? 2 : T.open ? 2 : 3) : N.x < 2198.0f ? (T.all ? 5 : 4) : 6;
     for (int i = 0; i < 4; i++) t[i] = W[k][i];
 }
 static void cave_tip(const char **t);
@@ -470,7 +474,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 40"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 41"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -857,6 +861,7 @@ static float want_zoom(void)
     if (place == 2) {
         if (g.voice) return g.done_t < 4.6f ? 2.0f : 0.74f;
         if (g.shot < 3.2f) return 0.76f;
+        if (x < 600.0f && (T.shake > 0.0f || x > 420.0f || fm_fabsf(x - 282.0f) < 26.0f)) return 0.76f;             /* the wheel, the crate and the arch */
         if (T.shake > 0.3f && !(T.open && slab_up < 1.0f)) return 0.76f;                 /* something big is moving */
         if (T.dark > 0.4f) return 1.35f;
         if (N.st == N_SWIM) return x > 1790.0f ? (N.y > FLOAT_Y + 14.0f ? 0.95f : 0.80f) : N.y > FLOAT_Y + 14.0f ? 1.15f : 0.9f;
@@ -912,6 +917,7 @@ static void camera(float dt)
     }
     if (!place && (V.act == 6 || V.act == 7 || V.act == 9)) tx = 307.0f - 120.0f;
     if (place == CAVE && N.x < 400.0f && cave.st < 4) tx = cave.hold > 0.0f ? 176.0f : fm_minf(tx, N.x - 150.0f);         /* the hole, and what comes down before it */
+    if (place == 2 && N.st == N_GROUND && fm_fabsf(N.x - 282.0f) < 26.0f) tx = 304.0f;
     if (place == 13 && N.x > 1990.0f && N.x < 2100.0f && N.y > 200.0f) { tx = 2058.0f; ty = 28.0f; }             /* at the second bell: both lifts, and all three floors */
     if (V.look > 0.0f && !place) { a = fm_minf(1.0f, dt * 3.0f); tx = STAKE_X - 120.0f; ty = V.look > 0.7f ? 232.0f : ty; }
     if (g.voice) { ty -= 26.0f * fm_minf(1.0f, g.done_t * 0.5f); }
@@ -1316,6 +1322,8 @@ static void steps_scene(void)
     }
     for (i = 0; i < 2; i++) { wheel(WHEEL_X[i] - cx, ground(WHEEL_X[i]) - 24.0f - cy, T.spin[i]); if (T.level == river_y) glow(WHEEL_X[i] - cx, ground(WHEEL_X[i]) - 24.0f - cy, 26.0f, RGB(255, 214, 120), 0.28f); }
     if (cx > 1600.0f) bells_draw(cx, cy);
+    stamp(S_PILLAR, 531.0f - cx, 170.0f - cy, L_PLAY, 0, 0);
+    things_draw(cx, cy);
     stamp(S_BOAT, ferry.x - 42.0f - cx, ferry.y - 10.0f - cy, L_PLAY, 0, 0);
     fish_draw(cx, cy);
     him(cx, cy);
@@ -1561,7 +1569,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 40", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 41", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
