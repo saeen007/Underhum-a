@@ -1653,7 +1653,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 46", RGB(150, 190, 186));
+            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 47", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {

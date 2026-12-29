@@ -80,18 +80,36 @@ static void hall_far(float cx, float cy) /* what stood here: far off in the wate
     for (i = 0; i < 4; i++) { static const int16_t X[4] = {250, 420, 640, 700}; stamp(S_PILLAR, (float)X[i] - px, 150.0f + (float)(i * 37 % 60) - py, L_UFAR, i & 1, 0); stamp(S_PILLAR, (float)X[i] - px, 312.0f + (float)(i * 37 % 60) - py, L_UFAR, i & 1, 0); }
     stamp(S_TEMPLE, 440.0f - px, 306.0f - py, L_UFAR, 0, 0); stamp(S_TEMPLE, 120.0f - px, 322.0f - py, L_UFAR, 1, 0);
 }
+static float door_lit(void) { return (0.70f + 0.10f * (shoal[0].eat + shoal[1].eat + shoal[2].eat)) * (0.92f + 0.08f * fm_sinf(draw_t * 1.7f)); }      /* there is light behind it: more, the less weed is left */
 static void hall_back(float cx, float cy)
 {
     static const int16_t P[6][2] = {{330, 222}, {330, 392}, {698, 424}, {792, 424}, {1112, 262}, {1112, 414}};
-    float x = DOOR_X - cx, y = 422.0f - cy, r = 112.0f * hall.roll, a = r / 46.0f;
+    float x = DOOR_X - cx, y = 422.0f - cy, r = 112.0f * hall.roll, a = r / 46.0f, lit;
+    col_t e, f;
     int i, k;
     for (i = 0; i < 6; i++) stamp(S_PILLAR, (float)P[i][0] - cx, (float)P[i][1] - cy, L_PLAY, i & 1, 0);
     if (x < -260.0f || x > 500.0f) return;
-    ell(x, y + 80.0f, 51.0f, 51.0f, RGB(2, 10, 18), 32);                      /* the way in: dark, until there is light at its end */
-    for (k = 0; k < 11; k++) limb(x - 45.0f + 9.0f * (float)k, y + 86.0f, 5.5f, x - 45.0f + 9.0f * (float)k, y + 136.0f, 5.5f, RGB(2, 10, 18), RGB(2, 10, 18));
-    if (hall.roll > 0.0f) for (k = 0; k < 3; k++) glow(x, y + 96.0f, 20.0f + 16.0f * (float)k, RGB(255, 222, 140), 0.55f * hall.roll);
+    lit = door_lit();
+    glow(x, y + 84.0f, 118.0f, RGB(255, 190, 90), 0.30f * lit);                 /* seen from far off */
+    f = cmix((col_t){2, 10, 18}, (col_t){255, 246, 200}, lit);
+    for (k = 0; k < 6; k++) {                                                  /* hot by the stone, and fading outward */
+        float w = 52.0f - 1.6f * (float)k; int m;
+        e = cmix((col_t){96, 44, 10}, (col_t){255, 232, 150}, 0.2f * (float)k); e = cmix((col_t){2, 10, 18}, e, lit);
+        ell(x, y + 82.0f, w, k ? 50.0f - 3.4f * (float)k : 52.0f, c565(e), 32);
+        for (m = -1; m < 2; m += 2) limb(x + (float)m * (w - 5.0f), y + 84.0f, 5.0f, x + (float)m * (w - 5.0f), y + 136.0f - 7.0f * (float)k, 5.0f, c565(e), c565(e));
+        if (k < 3) limb(x - w + 6.0f, y + 134.0f - (float)k, 6.0f, x + w - 6.0f, y + 134.0f - (float)k, 6.0f, c565(e), c565(e));
+    }
     stamp(S_PORTAL, x - 74.0f, y, L_PLAY, 0, 0); stamp(S_PORTAL, x, y, L_PLAY, 1, 0);
     stamp(S_GATE, x - 47.0f + r, y + 46.0f, L_PLAY, 0, 0);
+    {                                                                         /* and through the old cracks in the stone, which turn with it */
+        static const int8_t C[8][4] = {{-7, -40, -11, -27}, {-11, -27, -4, -17}, {33, -23, 23, -15}, {23, -15, 19, -4}, {-41, 9, -28, 6}, {-28, 6, -19, 13}, {17, 37, 13, 25}, {13, 25, 19, 16}};
+        float co = fm_cosf(a), si = fm_sinf(a), gx = x + r, gy = y + 93.0f;
+        for (k = 0; k < 8; k++) {
+            float ax = (float)C[k][0], ay = (float)C[k][1], bx = (float)C[k][2], by = (float)C[k][3];
+            limb(gx + ax * co - ay * si, gy + ax * si + ay * co, k & 1 ? 0.8f : 1.3f, gx + bx * co - by * si, gy + bx * si + by * co, k & 1 ? 0.4f : 0.8f, c565(f), c565(f));
+            if (!(k & 1)) glow(gx + ax * co - ay * si, gy + ax * si + ay * co, 15.0f, RGB(255, 200, 100), 0.5f * lit);
+        }
+    }
     if (hall.roll > 0.0f) for (k = 0; k < 5; k++) { float t = a + 1.2566f * (float)k; ell(x + r + 35.5f * fm_cosf(t), y + 93.0f + 35.5f * fm_sinf(t), 3.0f, 3.0f, RGB(10, 30, 38), 24); }
 }
 static void hall_front(float cx, float cy)
@@ -111,6 +129,16 @@ static void hall_front(float cx, float cy)
         if (shoal[i].eat > 0.0f && cut > by0) by0 = cut;
         if (by0 < by1) stamp(S_STRAND0 + i, x + (float)O[i][0] + j, top, L_PLAY, 0, 0);
         by0 = keep;
+    }
+    if (x > -200.0f && x < 440.0f) {                                          /* the light spills out into the water, in slow shafts */
+        static const int8_t R[7][2] = {{-49, -22}, {-37, -38}, {-19, -49}, {2, -53}, {22, -48}, {39, -36}, {50, -20}};
+        float lit = door_lit();
+        for (i = 0; i < 7; i++) {
+            float w = lit * (0.55f + 0.45f * fm_sinf(draw_t * 0.9f + 2.1f * (float)i));
+            int n = i > 1 && i < 5 ? 8 : 4;
+            for (k = 0; k < n; k++) { float d = 0.92f + 0.27f * (float)k; glow(x + (float)R[i][0] * d, y + 86.0f + (float)R[i][1] * d, 13.0f + 5.0f * (float)k, RGB(255, 206, 110), w * 0.62f * (1.0f - (float)k / (float)n)); }
+        }
+        glow(x, y + 88.0f, 92.0f, RGB(255, 184, 84), 0.20f * lit);
     }
     for (i = 0; i < 7; i++) if (REST[i][1] > 500.0f) for (k = 0; k < 4; k++) {                      /* tall weed, thick enough to feel safe in */
         sway_t w = {6.0f, (float)(i * 3 + k), 0, 0.0f};
