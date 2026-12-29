@@ -6,11 +6,11 @@ A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. O
 
 This is **Part One, version 1.0**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
 
-**[Play it in the browser](https://saeen007.github.io/Underhum/play/)** · **[Cheat sheet](https://saeen007.github.io/Underhum/cheatsheet/)** · **[Download](https://github.com/saeen007/Underhum/releases/latest)**
+**[Play it in the browser](https://saeen007.github.io/Underhum-a/play/)** · **[Cheat sheet](https://saeen007.github.io/Underhum-a/cheatsheet/)** · **[Download](https://github.com/saeen007/Underhum-a/releases/latest)**
 
 ## Install
 
-1. Download `underhum-1.0.fwsc` from the [latest release](https://github.com/saeen007/Underhum/releases/latest).
+1. Download `underhum-1.0.fwsc` from the [latest release](https://github.com/saeen007/Underhum-a/releases/latest).
 2. Connect the FM-1 to a computer with a USB cable that carries data, and open [The Firmware Hub](https://thefirmwarehub.com) in Chrome or Edge.
 3. Install the file, and leave the cable in until the FM-1 starts again.
 

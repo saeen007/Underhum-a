@@ -80,13 +80,13 @@ release() {                                # ./sync.sh release X.Y: the package,
   if ! command -v gh >/dev/null; then
     echo "no gh here: make the release on GitHub (Releases, Draft a new release, tag v$v), attach releases/underhum-$v.fwsc"; return 0
   fi
-  if gh release view "v$v" -R saeen007/Underhum >/dev/null 2>&1; then echo "the release v$v exists already"
+  if gh release view "v$v" -R saeen007/Underhum-a >/dev/null 2>&1; then echo "the release v$v exists already"
   else
-    gh release create "v$v" "$HERE/releases/underhum-$v.fwsc" -R saeen007/Underhum -t "UNDERHUM $v" \
+    gh release create "v$v" "$HERE/releases/underhum-$v.fwsc" -R saeen007/Underhum-a -t "UNDERHUM $v" \
        $( [ -f "$notes" ] && echo -F "$notes" || echo -n "--generate-notes" ) && echo "released v$v"
   fi
-  gh api repos/saeen007/Underhum/pages >/dev/null 2>&1 \
-    || gh api -X POST repos/saeen007/Underhum/pages -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null 2>&1 \
+  gh api repos/saeen007/Underhum-a/pages >/dev/null 2>&1 \
+    || gh api -X POST repos/saeen007/Underhum-a/pages -f 'source[branch]=main' -f 'source[path]=/docs' >/dev/null 2>&1 \
     || echo "switch GitHub Pages on by hand: the repository's Settings, Pages, branch main, folder /docs"
 }
 
@@ -98,7 +98,7 @@ case "${1:-}" in
          mkdir -p "$APP/build/host/out"
          for t in village reeds mill play hollow canopy court knob moves steps zoom hang lake mirrors workshop; do "$APP/build/host/underhum_host" "$APP/tests/$t.txt" "$APP/build/host/out"; done ;;
   watch) check_fm1
-         echo "watching github.com/saeen007/Underhum every ${EVERY:-60} s (Ctrl+C to stop)"
+         echo "watching github.com/saeen007/Underhum-a every ${EVERY:-60} s (Ctrl+C to stop)"
          pull; copy; build && push_build || true
          while sleep "${EVERY:-60}"; do
            git -C "$HERE" fetch -q || continue

@@ -12,4 +12,4 @@ One dusk, the mountain above Nilo's village stops humming, and everyone he knows
 
 **Install:** open [The Firmware Hub](https://thefirmwarehub.com) in Chrome or Edge, connect the FM-1 by USB and install `underhum-1.0.fwsc`. UNDERHUM does not use other firmwares' projects or samples: back them up first.
 
-**Try it first:** [play it in the browser](https://saeen007.github.io/Underhum/play/).
+**Try it first:** [play it in the browser](https://saeen007.github.io/Underhum-a/play/).
