@@ -6,6 +6,7 @@
 #include "plat.h"
 
 #define APP_BIG_FONT FONT_M              /* the name as it starts: FONT_L would be 20 KB for one word */
+#define APP_SYS_TEXT                     /* the platform's own screens write with FONT_S and FONT_M (app.c): FONT_B was 9 KB for one line */
 #define APP_NAME "UNDERHUM"
 #define APP_SPLASH_RGB RGB(255, 150, 60)
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */

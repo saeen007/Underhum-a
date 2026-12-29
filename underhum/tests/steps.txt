@@ -138,20 +138,315 @@ wait 900
 expect past1400 1
 expect past1690 0
 shot b2.png
-# the fish follow; over the plate
-wait 1800
+# the fish are shy, and the weed holds the gate's chain. Rushing about does nothing (on the keys)
 turn SELECT -3 40
-wait 200
-expect dive1540 1
-wait 2500
-turn SELECT 1 40
-wait 1100
-turn SELECT -1 40
+wait 300
+expect walkby2 1
+expect dive1420 1
+key 1 down 100
+key 4 down 100
+wait 6000
+key 4 up
+key 1 up
+wait 5000
+expect open 0
+# each shoal from its far side, gently, and then left in peace
+expect dive1420 1
+wait 100
+key 0 down 100
 key 23 down 100
-wait 4600
-shot b3.png
-expect open 1
+wait 100
+key 0 up
+wait 100
 key 23 up
+key 4 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 23 up
+wait 100
+key 4 up
+shot g0.png
+key 0 down 100
+key 26 down 100
+wait 100
+wait 100
+wait 100
+key 26 up
+wait 100
+wait 100
+key 23 down 100
+wait 100
+wait 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 0 up
+wait 100
+key 23 up
+wait 3500
+shot g1.png
+key 4 down 100
+key 26 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 4 up
+wait 100
+wait 100
+key 26 up
+key 26 down 100
+wait 100
+key 0 down 100
+wait 100
+key 26 up
+wait 100
+wait 100
+key 0 up
+key 4 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 4 up
+key 4 down 100
+key 23 down 100
+wait 100
+key 4 up
+wait 100
+wait 100
+wait 100
+key 23 up
+shot g2.png
+key 0 down 100
+key 23 down 100
+wait 100
+wait 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+key 26 down 100
+wait 100
+wait 100
+key 26 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 23 up
+wait 100
+key 0 up
+wait 3500
+key 4 down 100
+key 23 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 up
+wait 100
+wait 100
+key 26 down 100
+wait 100
+wait 100
+wait 100
+key 26 up
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 down 100
+wait 100
+wait 100
+wait 100
+key 23 up
+wait 100
+wait 100
+wait 100
+key 4 up
+key 4 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 4 up
+shot g3.png
+key 23 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 23 up
+key 0 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 0 up
+shot g4.png
+key 4 down 100
+key 26 down 100
+wait 100
+wait 100
+wait 100
+wait 100
+key 26 up
+wait 100
+wait 100
+key 23 down 100
+wait 100
+key 4 up
+key 23 up
+wait 3500
+wait 1000
+shot g5.png
+expect open 1
+expect walkby0 1
 expect dive1660 1
 turn SELECT 3 40
 wait 3200

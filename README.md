@@ -2,7 +2,7 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 41**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
+This is **test 42**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
 
 | | Place | What is there |
 |---|---|---|
@@ -15,7 +15,7 @@ This is **test 41**: four chapters in fourteen places, up to the turn of the sto
 | 2.4 | The Canopy | Vines over nothing, and the first Voice |
 | 3.1 | The Sunken Court | A song that calls the wrong listener, and water that is right high and right low, but not at once |
 | 3.2 | The Held Breath | The dog runs ahead and gets stuck. Nilo learns the stillness: for five seconds nothing moves but him. Then three floors, two lifts that pass each other, and one ring to cross both |
-| 3.3 | The Drowned Steps | A crate the rising water presses against a plate, two wheels, fish that follow the lamp, three bells, and the second Voice |
+| 3.3 | The Drowned Steps | A crate the rising water presses against a plate, two wheels, three shoals of shy, hungry fish to herd to the weed that holds a gate, three bells, and the second Voice |
 | 4.1 | The Lake Below | A choir of jellyfish that becomes his stair, a dark tunnel from breath to breath, and a song for two |
 | 4.2 | The Hall of Mirrors | Polished shells that turn a sunbeam, over and under water, and a choir in a mirror |
 | 4.3 | The Workshop | The great wall, a bench he knows, a shell that floats, everything he has learned at once, the third Voice, and the lake coming in |

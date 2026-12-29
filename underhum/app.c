@@ -293,7 +293,7 @@ static void steps_tip(const char **t)
 {
     static const char *const W[9][4] = {
         {"THE WALL IS TOO HIGH", "THE WHEEL MOVES THE WATER", "RAISE IT, GRAB THE BOAT", "TO THE WALL, CLIMB"}, {"THERE IS ANOTHER WHEEL", "WHAT DOES LOW WATER OPEN?", "TURN IT. THE GATE BELOW", "THE TEMPLE OPENS"}, {"UNDER THE TEMPLE", "BUBBLES ARE AIR", "DIVE THROUGH THE GATE", "AND FOLLOW THE TUNNEL"},
-        {"THE FISH LOVE YOUR LAMP", "THE PLATE WANTS WEIGHT", "WAIT DOWN AT THE GOLD PLATE", "UNTIL THE FISH GATHER"}, {"THREE BELLS", "THE WALL BEHIND YOU KNOWS", "GRAB THE MIDDLE ONE, THE BIG", "ONE, THEN THE SMALL ONE"}, {"A STONE HAS RISEN", "", "CLIMB IT, THEN THE BANK", ""},
+        {"WEED HOLDS THE GATE'S CHAIN", "FISH EAT WEED, BUT FEAR LIGHT", "GET BEHIND EACH SHOAL, PUSH IT", "TO THE WEED, THEN BACK OFF"}, {"THREE BELLS", "THE WALL BEHIND YOU KNOWS", "GRAB THE MIDDLE ONE, THE BIG", "ONE, THEN THE SMALL ONE"}, {"A STONE HAS RISEN", "", "CLIMB IT, THEN THE BANK", ""},
         {"A GREAT HORN, JAMMED", "", "HOLD GRAB AT THE WEDGE", ""}, {"THE GATE'S PLATE LOOKS DOWN", "WHAT COULD PRESS IT FROM BELOW?", "LOW WATER: FLOAT THE CRATE UNDER", "THE PLATE, THEN RAISE THE WATER"}, {"", "", "", ""}};
     int k = N.x < 1000.0f ? (sig_ & 1 || N.y < 130.0f ? 0 : 7) : N.x < 1330.0f ? (T.level > 220.0f ? 2 : 1) : N.x < 1790.0f ? (N.x < 1480.0f ? 2 : T.open ? 2 : 3) : N.x < 2198.0f ? (T.all ? 5 : 4) : 6;
     for (int i = 0; i < 4; i++) t[i] = W[k][i];
@@ -474,7 +474,7 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 41"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 42"); g.msg_until = plat_ms() + 60000u; }
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -863,7 +863,7 @@ static float want_zoom(void)
         if (g.shot < 3.2f) return 0.76f;
         if (x < 600.0f && (T.shake > 0.0f || x > 420.0f || fm_fabsf(x - 282.0f) < 26.0f)) return 0.76f;             /* the wheel, the crate and the arch */
         if (T.shake > 0.3f && !(T.open && slab_up < 1.0f)) return 0.76f;                 /* something big is moving */
-        if (T.dark > 0.4f) return 1.35f;
+        if (T.dark > 0.4f) return 0.95f;
         if (N.st == N_SWIM) return x > 1790.0f ? (N.y > FLOAT_Y + 14.0f ? 0.95f : 0.80f) : N.y > FLOAT_Y + 14.0f ? 1.15f : 0.9f;
         return x < 540.0f ? 1.6f : x < 1000.0f ? 0.9f : x < 1390.0f ? 1.25f : x < 2196.0f ? 0.86f : g.wedge > 0.05f ? 1.5f : 1.05f;
     }
@@ -907,6 +907,7 @@ static void camera(float dt)
     ty = (N.st == N_AIR ? fm_minf(N.y, g.camy + 190.0f) : N.y) - 168.0f + g.pany;
     if (N.st == N_SWIM) { float dp = fm_maxf(0.0f, N.y - FLOAT_Y); ty = RIVER_Y - 172.0f + dp * 1.12f + g.pany; if (cam_z > 1.0f) ty += (cam_z - 1.0f) * 34.0f * fm_minf(1.0f, dp * 0.02f); }
     if (cam_z > 1.0f && N.st != N_SWIM) ty -= (cam_z - 1.0f) * 26.0f;
+    if (place == 2 && T.dark > 0.3f) ty += 34.0f * T.dark;
     if (V.cine > 0.0f && !place) {       /* she raises her arm to... what? */
         float t = CINE - V.cine;
         a = fm_minf(1.0f, dt * 2.3f);
@@ -1312,10 +1313,8 @@ static void steps_scene(void)
     if (cx > 600.0f && cx < 1060.0f) wall(900.0f, 134.0f, 2, 11, cx, cy);
     if (cx > 1080.0f && cx < 1860.0f) {  /* the temple he goes under: gate, slab, roof, and what is cut in its wall */
         for (i = 0; i < 4; i++) { float x = 1401.0f + (float)i * 3.6f - cx, up = 62.0f * gate_up; limb(x, 296.0f - cy, 1.3f, x, 364.0f - up - cy, 1.3f, RGB(92, 64, 34), RGB(232, 184, 96)); }
-        limb(PLATE_X - 24.0f - cx, 401.0f + 2.0f * T.press - cy, 2.2f, PLATE_X + 24.0f - cx, 401.0f + 2.0f * T.press - cy, 2.2f, RGB(176, 112, 32), RGB(255, 226, 140));
-        glow(PLATE_X - cx, 396.0f - cy, 30.0f, RGB(255, 214, 120), 0.18f + 0.6f * (T.open ? 1.0f : T.press));
-        for (i = 0; i < 3; i++) stamp(i & 1 ? S_STONE : S_STONE2, 1680.0f - cx, 294.0f + 24.0f * (float)i - 66.0f * slab_up - cy, L_PLAY, 0, 0);
-        wall(ROOF_X0, ROOF_Y0, 8, 10, cx, cy);
+        for (i = 0; i < 3; i++) stamp(i & 1 ? S_STONE : S_STONE2, 1728.0f - cx, 294.0f + 24.0f * (float)i - 66.0f * slab_up - cy, L_PLAY, 0, 0);
+        wall(ROOF_X0, ROOF_Y0, 8, 8, cx, cy); wall(ROOF_X0, 252.0f, 2, 2, cx, cy); wall(1592.0f, 252.0f, 4, 2, cx, cy); limb(1498.0f - cx, 254.0f - cy, 2.4f, 1590.0f - cx, 254.0f - cy, 2.4f, RGB(120, 190, 186), RGB(206, 240, 226));
         for (i = 0; i < 8; i++) stamp(S_CAP, ROOF_X0 + 48.0f * (float)i - cx, ROOF_Y0 - 9.0f - cy, L_PLAY, i & 1, 0);
         for (i = 0; i < 3; i++) { int k = ORDER[i]; carved(1694.0f + 34.0f * (float)i - cx, 176.0f - cy, k == 0 ? 14.0f : k == 1 ? 10.0f : 7.0f, T.all ? 1.0f : T.rung > i ? 1.0f : 0.12f + 0.08f * fm_sinf(draw_t * 1.5f + (float)i)); }
         limb(1674.0f - cx, 202.0f - cy, 1.2f, 1776.0f - cx, 202.0f - cy, 1.2f, RGB(120, 80, 34), RGB(214, 160, 76)); limb(1674.0f - cx, 150.0f - cy, 1.2f, 1776.0f - cx, 150.0f - cy, 1.2f, RGB(120, 80, 34), RGB(214, 160, 76));
@@ -1325,7 +1324,6 @@ static void steps_scene(void)
     stamp(S_PILLAR, 531.0f - cx, 170.0f - cy, L_PLAY, 0, 0);
     things_draw(cx, cy);
     stamp(S_BOAT, ferry.x - 42.0f - cx, ferry.y - 10.0f - cy, L_PLAY, 0, 0);
-    fish_draw(cx, cy);
     him(cx, cy);
     if (g.voice && g.done_t > 0.4f && g.done_t < 5.4f) hair(cx, cy);
     MANY(SFRONT_, L_PLAY);
@@ -1335,7 +1333,7 @@ static void steps_scene(void)
         for (i = 0; i < 7; i++) { static const int16_t L[7][2] = {{470, 0}, {566, 1}, {740, 0}, {1070, 1}, {1330, 0}, {1880, 1}, {2040, 0}}; if (ground((float)L[i][0] + 20.0f) > RIVER_Y + 6.0f) stamp(L[i][1] ? S_PADS : S_LOTUS, (float)L[i][0] - cx + 2.0f * fm_sinf(draw_t * 0.5f + (float)i), RIVER_Y - cy - (L[i][1] ? 3.0f : 15.0f), L_PLAY, i & 1, 0); }
     }
     rings(wyu, cx);
-    darkness(cx, cy);
+    darkness(cx, cy); shy_draw(cx, cy);
     if (wy > 40) pollen(cx, cy);
     breath(cx, cy);
     uw_y = 9999;
@@ -1569,7 +1567,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 41", RGB(150, 190, 186));
+            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 42", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1692,7 +1690,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"eat", (int)(T.eat[0] * 9.0f) * 100 + (int)(T.eat[1] * 9.0f) * 10 + (int)(T.eat[2] * 9.0f)}, {"near", T.hits}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "duet", 4)) { au_duet = atoi(what + 4); *got = 1; return 1; }
     if (!strcmp(what, "dogbad")) { *got = dog_bad; return 1; }
@@ -1719,6 +1717,7 @@ int app_expect(const char *what, int *got)
     if (!strncmp(what, "hush", 4)) { V.shell = V.still = V.seen = 1; V.since = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
+    if (!strncmp(what, "shy", 3)) { float sx = 0.0f, sy = 0.0f; for (int k = 0; k < 4; k++) { sx += shy[(what[4] - '0') * 4 + k].x; sy += shy[(what[4] - '0') * 4 + k].y; } *got = (int)((what[3] == 'x' ? sx : sy) * 0.25f); return 1; }
     if (!strncmp(what, "put", 3)) { int o = atoi(what + 3); const char *u = strchr(what, '_'); ob[o].x = (float)atoi(u + 1); ob[o].y = ground(ob[o].x); *got = 1; return 1; }
     if (!strncmp(what, "oh", 2)) { *got = (int)ob[atoi(what + 2)].y; return 1; }
     if (!strncmp(what, "ox", 2)) { *got = (int)ob[atoi(what + 2)].x; return 1; }
@@ -1733,3 +1732,9 @@ int app_expect(const char *what, int *got)
     (void)what; (void)got;
     return 0;
 }
+
+/* what the platform's own screens write with: 0 the body, 1 a heading, 2 the big one */
+static const felucca_font_t *app_face(int face) { return face == 2 ? &APP_BIG_FONT : &FONT_S; }
+__attribute__((unused)) static int32_t app_sys_h(int face) { return app_face(face)->h; }
+__attribute__((unused)) static int32_t app_sys_w(int face, const char *s) { return text_w(app_face(face), s); }
+__attribute__((unused)) static void app_sys_text(int32_t x, int32_t y, int face, const char *s, uint16_t c) { cv_text(x, y, app_face(face), s, c); }
