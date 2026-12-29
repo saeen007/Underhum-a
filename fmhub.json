@@ -1,0 +1,15 @@
+{
+  "what": "A side-view puzzle adventure. One dusk the mountain above Nilo's village stops humming and everyone stands still. Walk, climb, swim and hum on the FM-1's real keys through four chapters of painted jungle, ruins and lake, with his dog Woof beside him. Hints only when you ask.",
+  "author": "Junaid Syed",
+  "kinds": [
+    "other"
+  ],
+  "devices": [
+    "m-vave-fm-1"
+  ],
+  "play": "https://saeen007.github.io/Underhum/play/",
+  "cheat": "https://saeen007.github.io/Underhum/cheatsheet/",
+  "image": "docs/card.png",
+  "color": "#FF8A2A",
+  "sounds": "none"
+}

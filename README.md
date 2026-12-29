@@ -2,7 +2,23 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 49**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
+![The title page](docs/img/title.png)
+
+This is **Part One, version 1.0**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
+
+**[Play it in the browser](https://saeen007.github.io/Underhum/play/)** · **[Cheat sheet](https://saeen007.github.io/Underhum/cheatsheet/)** · **[Download](https://github.com/saeen007/Underhum/releases/latest)**
+
+## Install
+
+1. Download `underhum-1.0.fwsc` from the [latest release](https://github.com/saeen007/Underhum/releases/latest).
+2. Connect the FM-1 to a computer with a USB cable that carries data, and open [The Firmware Hub](https://thefirmwarehub.com) in Chrome or Edge.
+3. Install the file, and leave the cable in until the FM-1 starts again.
+
+To go back, or on to another firmware, install that one the same way.
+
+UNDERHUM is a game: it does not read, play or change the projects, sounds or samples of other firmwares. **Back them up before you install it.** It keeps only its own settings, how far you have come and the carvings you have found.
+
+## The places
 
 | | Place | What is there |
 |---|---|---|
@@ -52,4 +68,10 @@ The first three white keys at the left end (left, duck, right) walk him in every
 
 The art is painted by code: `python3 underhum/tools/make_art.py` (needs numpy, scipy, Pillow and cairocffi) writes `underhum/art.h`.
 
-GPL-3.0-or-later. Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal. By Junaid Syed.
+## Sound
+
+Every sound and all the music are made by the FM-1 as you play. There are no samples or recordings in it.
+
+## Credits
+
+By Junaid Syed. GPL-3.0-or-later. Built on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal. The type is Barlow, by Jeremy Tribby (SIL Open Font License).
