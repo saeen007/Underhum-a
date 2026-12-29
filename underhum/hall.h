@@ -90,7 +90,6 @@ static void hall_back(float cx, float cy)
     for (i = 0; i < 6; i++) stamp(S_PILLAR, (float)P[i][0] - cx, (float)P[i][1] - cy, L_PLAY, i & 1, 0);
     if (x < -260.0f || x > 500.0f) return;
     lit = door_lit();
-    glow(x, y + 84.0f, 118.0f, RGB(255, 190, 90), 0.30f * lit);                 /* seen from far off */
     f = cmix((col_t){2, 10, 18}, (col_t){255, 246, 200}, lit);
     for (k = 0; k < 6; k++) {                                                  /* hot by the stone, and fading outward */
         float w = 52.0f - 1.6f * (float)k; int m;
@@ -131,14 +130,11 @@ static void hall_front(float cx, float cy)
         by0 = keep;
     }
     if (x > -200.0f && x < 440.0f) {                                          /* the light spills out into the water, in slow shafts */
-        static const int8_t R[7][2] = {{-49, -22}, {-37, -38}, {-19, -49}, {2, -53}, {22, -48}, {39, -36}, {50, -20}};
+        static const int16_t R[5][4] = {{-40, 52, -84, -44}, {-22, 41, -42, -88}, {0, 37, 4, -116}, {23, 41, 48, -84}, {41, 53, 88, -40}};
         float lit = door_lit();
-        for (i = 0; i < 7; i++) {
-            float w = lit * (0.55f + 0.45f * fm_sinf(draw_t * 0.9f + 2.1f * (float)i));
-            int n = i > 1 && i < 5 ? 8 : 4;
-            for (k = 0; k < n; k++) { float d = 0.92f + 0.27f * (float)k; glow(x + (float)R[i][0] * d, y + 86.0f + (float)R[i][1] * d, 13.0f + 5.0f * (float)k, RGB(255, 206, 110), w * 0.62f * (1.0f - (float)k / (float)n)); }
-        }
-        glow(x, y + 88.0f, 92.0f, RGB(255, 184, 84), 0.20f * lit);
+        for (i = 0; i < 5; i++) shaft(x + (float)R[i][0], y + (float)R[i][1], x + (float)R[i][2], y + (float)R[i][3], 7.0f, i == 2 ? 25.0f : 17.0f, RGB(255, 214, 124), lit * (0.52f + 0.24f * fm_sinf(draw_t * 0.9f + 2.1f * (float)i)));
+        glow(x - 50.0f, y + 82.0f, 30.0f, RGB(255, 206, 110), 0.4f * lit); glow(x + 50.0f, y + 82.0f, 30.0f, RGB(255, 206, 110), 0.4f * lit);
+        glow(x, y + 88.0f, 72.0f, RGB(255, 184, 84), 0.22f * lit);
     }
     for (i = 0; i < 7; i++) if (REST[i][1] > 500.0f) for (k = 0; k < 4; k++) {                      /* tall weed, thick enough to feel safe in */
         sway_t w = {6.0f, (float)(i * 3 + k), 0, 0.0f};

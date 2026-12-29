@@ -227,6 +227,30 @@ static void hline(float x0, float x1, float yf, uint16_t col, uint32_t a)       
     }
 }
 
+/* a beam going up from x0, y0 to x1, y1: it widens, and fades; its edges are soft */
+static void shaft(float x0, float y0, float x1, float y1, float w0, float w1, uint16_t col, float k)
+{
+    uint32_t cs = spread(col);
+    int y, ya, yb;
+    float ih;
+    x0 = zx(x0); x1 = zx(x1); y0 = zy(y0); y1 = zy(y1); w0 *= Z; w1 *= Z; ih = 1.0f / (y0 - y1 + 0.01f);
+    ya = y1 < (float)by0 ? by0 : (int)y1; yb = y0 > (float)by1 ? by1 : (int)y0;
+    for (y = ya; y < yb; y++) {
+        float t = (y0 - (float)y) * ih, w = w0 + (w1 - w0) * t, c = x0 + (x1 - x0) * t, iw = 1.0f / w, f = k * (1.0f - t) * (1.0f - t * 0.4f) * 32.0f;
+        int xa = (int)(c - w), xb = (int)(c + w) + 1, x;
+        if (y0 - (float)y < 6.0f) f *= (y0 - (float)y) * (1.0f / 6.0f);
+        if (xa < 0) xa = 0;
+        if (xb > SCR) xb = SCR;
+        for (x = xa; x < xb; x++) {
+            float q = ((float)x - c) * iw;
+            uint32_t a;
+            q = 1.0f - q * q; if (q <= 0.0f) continue;
+            a = (uint32_t)(f * q * q + (((x ^ y) & 1) ? 0.5f : 0.0f));
+            if (a) cv_px[y * SCR + x] = mixs(cv_px[y * SCR + x], cs, a);
+        }
+    }
+}
+
 /* three slanting beams through the leaves */
 static void beams(float camx)
 {
