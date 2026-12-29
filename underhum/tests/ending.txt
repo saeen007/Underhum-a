@@ -1,0 +1,17 @@
+# UNDERHUM: the end of Part One: the eye, the words, the dark, and home
+wait 900
+expect walkby2 1
+expect goto13 1
+wait 300
+expect at780 1
+key 4 down 100
+wait 1200
+key 4 up
+wait 28000
+expect state 1
+wait 7500
+expect state 0
+expect where 0
+tap PLAY
+wait 2500
+expect state 1

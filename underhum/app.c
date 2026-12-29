@@ -478,7 +478,9 @@ static void room_play(float dt)
         if (AT_(16.0f)) horn_on = 0;
         if (AT_(17.0f)) { snd(SND_SINE, 349.2f, 0.12f, 900.0f, 0.0f); }
         if (AT_(17.7f)) { snd(SND_SINE, 293.7f, 0.12f, 1600.0f, 0.0f); }
-        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF TEST 43"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(23.0f)) { app_say("THE MOUNTAIN IS ALIVE", "END OF PART ONE"); g.msg_until = plat_ms() + 60000u; }
+        if (AT_(29.5f)) { snd(SND_TRI, 73.4f, 0.30f, 2600.0f, 0.0f); snd(SND_SINE, 146.8f, 0.14f, 2600.0f, 0.0f); }           /* it hums; the light goes */
+        if (eye_t > 34.0f) { g.start = 0; set.last = 0; keep_it(); go_to(PATH[0]); begin(); g.fade = 0.0f; g.st = ST_TITLE; g.msg_until = 0; hum_note = -1; return; }          /* and home */
         T.shake = eye_t > 7.6f && eye_t < 12.0f ? 0.7f : fm_maxf(0.0f, T.shake - dt);
     }
     if (g.gone > 0.0f) {
@@ -490,7 +492,8 @@ static void room_play(float dt)
             for (i = 0; i < nod; i++) if (od_[i].t == O_TALL) { ob[i].st = 0; ob[i].x = (float)od_[i].a; ob[i].vx = -1.0f; } else if (od_[i].t == O_TREE) ob[i].t = 0.0f;
             snd(SND_SINE, 293.7f, 0.10f, 700.0f, 0.0f); snd(SND_SINE, 349.2f, 0.07f, 1500.0f, 0.0f);
         }
-    } else if (!g.to_next) g.fade = fm_maxf(0.0f, g.fade - dt * 0.8f);
+    } else if (eye_t > 29.5f) g.fade = fm_minf(1.0f, (eye_t - 29.5f) * 0.29f);
+    else if (!g.to_next) g.fade = fm_maxf(0.0f, g.fade - dt * 0.8f);
     voice_play(dt);
     if (place < CAVE && N.x > world_w - 26.0f) next_place();
     if (place == HALL) { hall_step(dt); if (hall.roll >= 1.0f && !g.side && fm_fabsf(N.x - DOOR_X) < 24.0f && N.y > 506.0f) { g.side = 4; g.go = 0; } }
@@ -1653,7 +1656,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 47", RGB(150, 190, 186));
+            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 48", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
