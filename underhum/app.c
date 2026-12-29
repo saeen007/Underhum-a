@@ -156,7 +156,7 @@ static const box_t ST_B[] = {{530, 108, 48, 72, B_STONE}, {923, -138, 48, 168, B
 static void go_to(int where)             /* a place: its ground, its colours, its things */
 {
     int i;
-    place = where; g.dark = 0; uw_y = 9999; kill_y = 380.0f; room_low = 62.0f;
+    place = where; g.dark = 0; uw_y = 9999; kill_y = 300.0f; room_low = 62.0f;
     eye_t = 0.0f; T.shake = 0.0f; voice_x = -9000.0f; voice_g = 126.0f; horn_inc = 7150000u; npods = nropes = 0; T.dark = 0.0f;
     things_set(0, 0, 0, 0);
     if (where >= 3) {
@@ -889,6 +889,25 @@ static float want_zoom(void)
     if (N.st == N_ROPE) return on_rope ? 0.72f : 0.84f;
     return x < 290.0f ? 1.65f : x < 590.0f ? 1.35f : x < 872.0f ? 1.65f : x < 1190.0f ? 0.88f : x < 1228.0f ? 1.3f : x < 1492.0f ? 0.78f : x < 1560.0f ? 1.3f : x < 1650.0f ? 0.84f : x < 1700.0f ? 1.3f : x < 1985.0f ? 0.72f : x < 2100.0f ? 1.6f : g.wedge > 0.05f ? 1.6f : 1.0f;
 }
+/* ducked at the edge of a drop, and still: he looks down. How far (0-1, eased), which way, and where that ends */
+#define THORNS_Y (place == 1 ? 238.0f : 268.0f)
+static struct { float k, t, foot; int side, once; } peer;
+static void peer_step(float dt)
+{
+    int s, i, on = 0;
+    if (N.st == N_GROUND && N.ducked && N.vx < 9.0f && N.vx > -9.0f && V.cine <= 0.0f)
+        for (s = 0; s < 2 && !on; s++) for (i = 8; i <= 32 && !on; i += 4) {
+            int d = s ? -N.dir : N.dir;
+            float x = N.x + (float)(d * i), g_ = ground(x), f;
+            if (stone_at(x, N.y - 16.0f, N.y - 3.0f)) break;
+            if (g_ > N.y + 7.0f && g_ < N.y + 30.0f && i < 32) continue;
+            f = thing_floor(x, N.y, g_, -1); if (f > RIVER_Y && f < 396.0f) f = RIVER_Y;
+            if (f > N.y + 34.0f) { on = 1; peer.side = d; peer.foot = f > 396.0f ? THORNS_Y + 34.0f : f; }
+        }
+    if (place == 1 && !peer.once && N.st == N_GROUND && N.x > 1236.0f && N.x < 1318.0f) { peer.once = 1; app_say("WHAT IS DOWN THERE?", "DUCK AT AN EDGE TO LOOK"); }
+    peer.t = on ? peer.t + dt : 0.0f;
+    if (peer.t > 0.3f) { peer.once = 1; peer.k = fm_minf(1.0f, peer.k + dt * 3.0f); } else if (!on) peer.k = fm_maxf(0.0f, peer.k - dt * 3.0f);
+}
 static void camera(float dt)
 {
     float tx, ty, a = fm_minf(1.0f, dt * 2.6f), zt, m, low;
@@ -901,7 +920,9 @@ static void camera(float dt)
     if (V.act == 9 && V.line == 1 && V.fall > 0.3f && !place) {              /* where it goes */
         shell_at(V.fall, &tx, &ty); a = fm_minf(1.0f, dt * 5.0f); g.camx += (tx - 112.0f - g.camx) * a; g.camy += (fm_minf(ty - 130.0f, 236.0f) - g.camy) * a; cam_z += (1.0f - cam_z) * fm_minf(1.0f, dt * 2.0f); return;
     }
+    peer_step(dt);
     zt = want_zoom();
+    if (peer.k > 0.0f) zt = fm_minf(zt, fm_maxf(0.8f, 240.0f / (peer.foot - N.y + 74.0f)));
     if (zt > 1.35f && (N.vx > 95.0f || N.vx < -95.0f)) zt = 1.35f;           /* running, he needs to see further */
     { int c = close_.on && V.cine <= 0.0f;
     zt = fm_clampf(c ? fm_maxf(2.0f, zt * 1.25f) : zt * g.zuser, 0.72f, 2.2f);
@@ -930,9 +951,13 @@ static void camera(float dt)
     if (V.look > 0.0f && !place) { a = fm_minf(1.0f, dt * 3.0f); tx = STAKE_X - 120.0f; ty = V.look > 0.7f ? 232.0f : ty; }
     if (g.voice) { ty -= 26.0f * fm_minf(1.0f, g.done_t * 0.5f); }
     if (N.st == N_GONE) { tx = g.camx; ty = g.camy; }
+    if (peer.k > 0.0f && N.st != N_GONE) {                                    /* his head at the top, the bottom of it at the bottom */
+        ty = fm_maxf(ty, fm_minf(peer.foot + 18.0f - 200.0f - 40.0f / cam_z, N.y - 36.0f - 200.0f + 200.0f / cam_z)); tx += (float)peer.side * 34.0f * peer.k;
+    }
     /* never past the ends of the world, however wide */
     m = cam_z < 1.0f ? 120.0f / cam_z - 120.0f : 0.0f;
     low = place >= 3 ? (RIVER_Y < 900.0f ? 190.0f : room_low) : place == 1 ? 62.0f : fm_minf(250.0f, (place ? 467.0f : 489.0f) - (200.0f + 40.0f / cam_z));
+    if (peer.k > 0.0f) low = fm_maxf(low, peer.foot + 18.0f - 200.0f - 40.0f / cam_z);
     tx = fm_clampf(tx, m, world_w - (float)SCR - m); ty = fm_clampf(ty, place == 10 ? -260.0f : -130.0f, low);
     if (fm_fabsf(tx - g.camx) > 260.0f && V.cine <= 0.0f && !V.seen) { g.camx = tx; g.camy = ty; }
     g.camx += (tx - g.camx) * a; g.camy += (ty - g.camy) * a * 0.9f;
@@ -1422,6 +1447,24 @@ static void oum_wakes(float cx, float cy)                                    /* 
     }
     Z = zof(L_PLAY);
 }
+/* the six gaps that he does not come back from: full of thorns, and red, so that nobody takes them for a way down */
+static void thorns(float cx, float cy)
+{
+    int i, k, i0 = (int)cx / 10 - 8;
+    if (zy(THORNS_Y - cy) > 240.0f) return;
+    for (i = i0 < 0 ? 0 : i0; i < i0 + 50; i++) {
+        uint32_t h = cell(i, 9);
+        float x = (float)(i * 10) + (float)(h & 7), y = THORNS_Y + 4.0f + (float)(h >> 3 & 31), lean = (float)((int)(h >> 7 & 31) - 15), px = x - cx, py = y + 74.0f - cy;
+        if (ground(x) < 396.0f || ground(x - 5.0f) < 396.0f || ground(x + 5.0f) < 396.0f) continue;
+        for (k = 1; k < 6; k++) {
+            float q = (float)k / 5.0f, nx = x + lean * q * q * 1.3f + 4.0f * fm_sinf(q * 4.0f + (float)i) - cx, ny = y + 74.0f * (1.0f - q) + (k == 5 ? 5.0f : 0.0f) - cy, s = k & 1 ? 1.0f : -1.0f;
+            uint16_t c = c565(cmix((col_t){38, 14, 30}, (col_t){176, 44, 52}, q * q));
+            limb(px, py, 4.4f - 3.2f * q, nx, ny, 4.0f - 3.2f * q, RGB(34, 12, 28), c);
+            if (k > 2) limb(nx, ny, 1.3f, nx + s * 6.0f, ny - 5.0f, 0.5f, c, RGB(240, 120, 92));
+            px = nx; py = ny;
+        }
+    }
+}
 static void room_scene(void)
 {
     const room_t *r = ROOM;
@@ -1473,6 +1516,7 @@ static void room_scene(void)
         float x = (float)(i * KIT_W + (int)(h & 31));
         if (h >> 9 & 3) stamp(h >> 8 & 1 ? S_KELP : S_KELP2, x - cx, ground(x + 20.0f) - (h >> 8 & 1 ? 100.0f : 59.0f) - cy, L_PLAY, (int)(h >> 7 & 1), &w); else stamp(S_CLAM, x - cx, ground(x + 10.0f) - 11.0f - cy, L_PLAY, 0, 0);
     }
+    if (place == 5 || place == 6) thorns(cx, cy);
     pods_draw(cx, cy);
     if (place == CAVE) cave_back(cx, cy);
     room_earth(cx, cy);
@@ -1545,8 +1589,8 @@ static void scene(void)                  /* the band by0 .. by1, back to front *
         int wy = (int)(zy(wyu) + 0.5f);
         if (zx(x1 - cx) < 0.0f || zx(x0 - cx) > 240.0f || wy >= SCR) continue;
         water((int)(zx(x0 - cx) + 4096.0f) - 4096, (int)(zx(x1 - cx) + 4096.0f) - 4096, wy, i, 0.0f);
-        stamp(S_PADS, x0 + (i ? 62.0f : 70.0f) - cx, wyu + 13.0f, L_PLAY, 0, 0);
-        if (!i) { stamp(S_PADS, x0 + 168.0f - cx, wyu + 32.0f, L_PLAY, 1, 0); stamp(S_PADS, x0 + 8.0f - cx, wyu + 42.0f, L_PLAY, 1, 0); }
+        if (i) thorns(cx, cy);
+        else { stamp(S_PADS, x0 + 70.0f - cx, wyu + 13.0f, L_PLAY, 0, 0); stamp(S_PADS, x0 + 168.0f - cx, wyu + 32.0f, L_PLAY, 1, 0); stamp(S_PADS, x0 + 8.0f - cx, wyu + 42.0f, L_PLAY, 1, 0); }
     }
     if (N.wade && g.st != ST_TITLE) {    /* rings on the water round his legs */
         float r = N.phase * 2.0f, px = N.x - cx;
@@ -1601,7 +1645,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 44", RGB(150, 190, 186));
+            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 45", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1725,7 +1769,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"page", menu.at}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"eat", (int)(T.eat[0] * 9.0f) * 100 + (int)(T.eat[1] * 9.0f) * 10 + (int)(T.eat[2] * 9.0f)}, {"near", T.hits}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"page", menu.at}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"eat", (int)(T.eat[0] * 9.0f) * 100 + (int)(T.eat[1] * 9.0f) * 10 + (int)(T.eat[2] * 9.0f)}, {"near", T.hits}, {"peer", (int)(peer.k * 10.0f)}, {"foot", (int)peer.foot}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "duet", 4)) { au_duet = atoi(what + 4); *got = 1; return 1; }
     if (!strcmp(what, "dogbad")) { *got = dog_bad; return 1; }

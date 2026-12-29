@@ -1,0 +1,44 @@
+# UNDERHUM: ducked and still at the edge of a drop, he looks down it; nowhere else. The gaps nobody comes back from are full of thorns
+wait 900
+expect goto3 1
+wait 500
+expect at1300 1
+wait 900
+shot ed0.png
+key 23 down 100
+wait 1500
+expect peer 10
+expect foot 272
+shot ed1.png
+key 23 up
+wait 900
+expect peer 0
+# in the middle of a field: nothing
+expect at1100 1
+key 23 down 100
+wait 1500
+expect peer 0
+key 23 up
+# the Hollow: the same thorns; he falls in, and is carried back
+expect goto4 1
+wait 300
+expect at1236 1
+key 23 down 100
+wait 1500
+expect peer 10
+expect foot 302
+shot ed2.png
+key 23 up
+# a drop that is only a drop: grass at the bottom
+expect goto8 1
+wait 300
+expect at1716 1
+wait 900
+key 23 down 100
+wait 1800
+expect peer 10
+expect foot 226
+shot ed3.png
+key 23 up
+wait 900
+expect peer 0
