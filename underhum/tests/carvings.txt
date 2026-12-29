@@ -1,0 +1,61 @@
+# UNDERHUM: the Carvings page, from the title: what was found, where the others are, and all of them together
+wait 1500
+shot k0.png
+tap GLO
+wait 300
+expect menu 2
+shot k1.png
+tap PLAY
+wait 300
+expect menu 0
+expect state 0
+expect carvings255 1
+tap GLO
+wait 300
+expect page 8
+shot k10.png
+turn SELECT -12 60
+wait 200
+expect page 0
+shot k2.png
+turn SELECT 1 60
+wait 200
+expect page 1
+shot k3.png
+turn SELECT 1 60
+wait 200
+expect page 2
+shot k4.png
+turn SELECT 1 60
+wait 200
+expect page 3
+shot k5.png
+turn SELECT 1 60
+wait 200
+expect page 4
+shot k6.png
+turn SELECT 1 60
+wait 200
+expect page 5
+shot k7.png
+turn SELECT 1 60
+wait 200
+expect page 6
+shot k8.png
+turn SELECT 1 60
+wait 200
+expect page 7
+shot k9.png
+tap PLAY
+wait 300
+expect menu 0
+expect goto2 1
+wait 300
+expect at1130 1
+wait 200
+expect goto1 1
+wait 300
+expect carvings0 1
+expect at2210 1
+wait 2500
+shot k11.png

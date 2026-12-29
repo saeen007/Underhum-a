@@ -81,7 +81,7 @@ static const put_t VNEAR_[] = {{S_NEARLEAF, -20, -20, 0, 103}, {S_NEARFROND, 330
 #define SET_OLD 0x55484D32u              /* before the keys were how one walks: kept, but for that */
 static struct { uint32_t magic; uint8_t reached, last, found, move; } set;        /* the furthest place reached; the one last played; carvings; how he is moved */
 enum { MOVE_TWIST, MOVE_TURN, MOVE_KEYS, NMOVE };
-static struct { int on, was; } menu;     /* the settings: open; what they opened over */
+static struct { int on, was, at; } menu; /* the settings (1), or the carvings (2): open; what they opened over; which carving */
 
 #define NPLACE 14
 /* the way he goes. 0 the village, 1 the Green, 2 the Steps; from 3 the rooms made of pieces */
@@ -762,7 +762,7 @@ static void play(float dt, uint32_t hit)
         char b[24], *e;
         for (i = 0; i < 8; i++) n += found >> i & 1;
         b[0] = 0; e = num(b, (uint32_t)n); *e = 0; put(b, sizeof b, " OF 8");
-        app_say("AN OLD CARVING", b); carved_new = -1; g.look_t = 4.5f; keep_it();
+        app_say(n == 8 ? "THE LAST CARVING" : "AN OLD CARVING", n == 8 ? "ALL ARE ON THE TITLE PAGE: GLO" : b); carved_new = -1; g.look_t = 4.5f; keep_it();
     }
     if (g.look_t > 0.0f) g.look_t -= dt;
     if (caught && g.gone <= 0.0f) { caught = 0; g.gone = 0.01f; N.st = N_GONE; held_now = -1; snd(SND_SINE, 220.0f, 0.14f, 900.0f, -40.0f); snd(SND_SINE, 349.2f, 0.10f, 1400.0f, 0.0f); }
@@ -809,6 +809,13 @@ static void input(float dt)
     int32_t d;
     poll();
     b = g.hit_b; k = g.hit_k; g.hit_b = g.hit_k = 0;
+    if (menu.on == 2) {
+        d = plat_enc(EN_SELECT); if (!d) d = ((k & K_RIGHT) ? 1 : 0) - ((k & K_LEFT) ? 1 : 0);
+        if (d) { menu.at = clamp(menu.at + (d > 0 ? 1 : -1), 0, found == 255u ? 8 : 7); snd(SND_TRI, 196.0f, 0.08f, 60.0f, 0.0f); }
+        if (b & (1u << B_SEL | 1u << B_PLAY | 1u << B_HOME | 1u << B_GLO)) menu.on = 0;
+        return;
+    }
+    if (g.st == ST_TITLE && !menu.on && (b >> B_GLO & 1u)) { menu.on = 2; menu.was = g.st; for (menu.at = 0; menu.at < 7 && !(found >> menu.at & 1u); menu.at++) ; if (!found) menu.at = 0; if (found == 255u) menu.at = 8; return; }
     if (menu.on) {
         d = plat_enc(EN_SELECT); if (!d) d = ((k & K_RIGHT) ? 1 : 0) - ((k & K_LEFT) ? 1 : 0);
         if (d) set.move = (uint8_t)clamp((int)set.move + (d > 0 ? 1 : -1), 0, NMOVE - 1);
@@ -1552,6 +1559,33 @@ static void scene(void)                  /* the band by0 .. by1, back to front *
     MANY(NEAR_, L_NEAR);
 }
 
+/* the carvings that were found, large, with a line each; and when there are all eight, what they are together */
+static int n_found(void) { int i, n = 0; for (i = 0; i < 8; i++) n += found >> i & 1; return n; }
+static void carvings(void)
+{
+    static const char *const W[9][2] = {{"THE HILL SLEEPS", ""}, {"THEY SANG TO IT", ""}, {"THEN CAME THE ROPES", ""}, {"IT WOKE, AND IT WEPT", ""}, {"THE TALL ONES CARRIED US", ""},
+        {"WE LIVED IN ITS BREATH", ""}, {"ONE OF US HELD OUT A HAND", ""}, {"IT WALKED HERE, OUT OF THE SEA", ""}, {"IT WAS NEVER A HILL", "AND IT IS STILL WAITING"}};
+    char b[40], *e;
+    int i, j, n = n_found(), k = menu.at, have = k == 8 || (found >> k & 1u);
+    dim_rows(0, 240, 31, RGB(6, 18, 24));
+    b[0] = 0; put(b, sizeof b, "CARVINGS  "); e = b; while (*e) e++; e = num(e, (uint32_t)n); *e = 0; put(b, sizeof b, " OF 8");
+    mid(12, &FONT_S, b, RGB(255, 246, 220));
+    if (have) {
+        wall(24.0f, 38.0f, 4, 5, 0.0f, 0.0f); dim_rows(38, 158, 15, RGB(20, 26, 30)); glow(120.0f, 98.0f, 96.0f, RGB(255, 196, 100), 0.3f);
+        carve_z = 2.3f;
+        carving(120.0f, 94.0f, k, 1.0f);
+        carve_z = 1.0f;
+        mid(168, &FONT_S, W[k][0], RGB(255, 214, 140)); mid(186, &FONT_S, W[k][1], RGB(255, 214, 140));
+    } else {
+        limb(24.0f, 38.0f, 1.0f, 216.0f, 38.0f, 1.0f, RGB(50, 70, 74), RGB(70, 92, 94)); limb(24.0f, 158.0f, 1.0f, 216.0f, 158.0f, 1.0f, RGB(50, 70, 74), RGB(70, 92, 94));
+        limb(24.0f, 38.0f, 1.0f, 24.0f, 158.0f, 1.0f, RGB(50, 70, 74), RGB(70, 92, 94)); limb(216.0f, 38.0f, 1.0f, 216.0f, 158.0f, 1.0f, RGB(50, 70, 74), RGB(70, 92, 94));
+        mid(90, &FONT_S, "NOT FOUND YET", RGB(120, 146, 146));
+        for (i = 0; i < NPLACE; i++) if (PATH[i] > 2) for (j = 0; j < ROOMS[PATH[i] - 3].nobj; j++) if (ROOMS[PATH[i] - 3].obj[j].t == O_CARVE && ROOMS[PATH[i] - 3].obj[j].a == k) {
+            b[0] = 0; put(b, sizeof b, "SOMEWHERE IN "); put(b, sizeof b, TITLES[i].chapter); mid(168, &FONT_S, b, RGB(150, 176, 172)); mid(186, &FONT_XS, TITLES[i].name, RGB(120, 146, 146)); }
+    }
+    for (i = 0; i < 8; i++) ell(64.0f + 16.0f * (float)i, 208.0f, i == k || k == 8 ? 4.6f : 3.0f, i == k || k == 8 ? 4.6f : 3.0f, found >> i & 1u ? RGB(255, 196, 100) : RGB(58, 78, 80), 32);
+    mid(224, &FONT_XS, "LEFT, RIGHT: LOOK   PLAY: DONE", RGB(150, 190, 186));
+}
 static void hud(void)
 {
     Z = 1.0f;
@@ -1567,7 +1601,7 @@ static void hud(void)
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
             mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(226, &FONT_XS, "SEL BUTTON: SETTINGS   TEST 43", RGB(150, 190, 186));
+            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   TEST 44", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1580,7 +1614,8 @@ static void hud(void)
         }
         if (g.st == ST_PAUSE && !menu.on) { dim_rows(88, 156, 24, RGB(2, 22, 26)); mid(100, &FONT_M, "PAUSED", RGB(255, 246, 220)); mid(130, &FONT_XS, "GLO: HINT   SEL BUTTON: SETTINGS", RGB(170, 206, 200)); if (ab.known) mid(144, &FONT_XS, "BLACK KEY NEXT TO DUCK: ABILITY", RGB(170, 206, 200)); }
     }
-    if (menu.on) {
+    if (menu.on == 2) carvings();
+    else if (menu.on) {
         static const char *const W[NMOVE][3] = {{"KNOB: TWIST TO GO", "ONE TWIST AND HE WALKS, ONE MORE", "AND HE RUNS. TWIST BACK TO STOP"},
             {"KNOB: KEEP TURNING", "HE WALKS WHILE YOU TURN SELECT.", "FASTER: HE RUNS. STOP: HE STOPS"}, {"KEYS", "WHITE KEYS, LEFT END: 1ST LEFT,", "2ND DUCK, 3RD RIGHT. TAP TWICE: RUN"}};
         dim_rows(0, 240, 27, RGB(4, 24, 30));
@@ -1662,7 +1697,7 @@ void app_frame(void)
     }
     g.us_draw = g.us_draw ? g.us_draw + ((int32_t)(us - g.us_draw) >> 3) : us;
     plat_glow(1);
-    plat_leds((menu.on ? 1u << B_PLAY | 1u << B_SEL : g.st == ST_TITLE ? 1u << B_PLAY | 1u << B_SEL : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? (ab.light || ec.mode == 1 ? K_ABIL : 0u) | (set.move == MOVE_KEYS ? K_LEFT | K_RIGHT : 0u) | 1u << 23 | K_JUMP | K_CLOSE | K_GRAB | K_HUM : 0u);
+    plat_leds((menu.on ? 1u << B_PLAY | 1u << B_SEL : g.st == ST_TITLE ? 1u << B_PLAY | 1u << B_SEL | 1u << B_GLO : 1u << B_GLO) | g.btn, g.st == ST_PLAY ? (ab.light || ec.mode == 1 ? K_ABIL : 0u) | (set.move == MOVE_KEYS ? K_LEFT | K_RIGHT : 0u) | 1u << 23 | K_JUMP | K_CLOSE | K_GRAB | K_HUM : 0u);
     ann_tick(plat_ms());
     if (ann_on() && ann_where()) ann_say(g.st == ST_TITLE ? TITLES[g.start].name : g.spoken, 0, ANN_NOW);
 }
@@ -1690,7 +1725,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"eat", (int)(T.eat[0] * 9.0f) * 100 + (int)(T.eat[1] * 9.0f) * 10 + (int)(T.eat[2] * 9.0f)}, {"near", T.hits}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"page", menu.at}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", T.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"eat", (int)(T.eat[0] * 9.0f) * 100 + (int)(T.eat[1] * 9.0f) * 10 + (int)(T.eat[2] * 9.0f)}, {"near", T.hits}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "duet", 4)) { au_duet = atoi(what + 4); *got = 1; return 1; }
     if (!strcmp(what, "dogbad")) { *got = dog_bad; return 1; }
@@ -1717,6 +1752,7 @@ int app_expect(const char *what, int *got)
     if (!strncmp(what, "hush", 4)) { V.shell = V.still = V.seen = 1; V.since = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
+    if (!strncmp(what, "carvings", 8)) { found = (uint16_t)atoi(what + 8); *got = 1; return 1; }
     if (!strncmp(what, "shy", 3)) { float sx = 0.0f, sy = 0.0f; for (int k = 0; k < 4; k++) { sx += shy[(what[4] - '0') * 4 + k].x; sy += shy[(what[4] - '0') * 4 + k].y; } *got = (int)((what[3] == 'x' ? sx : sy) * 0.25f); return 1; }
     if (!strncmp(what, "put", 3)) { int o = atoi(what + 3); const char *u = strchr(what, '_'); ob[o].x = (float)atoi(u + 1); ob[o].y = ground(ob[o].x); *got = 1; return 1; }
     if (!strncmp(what, "oh", 2)) { *got = (int)ob[atoi(what + 2)].y; return 1; }

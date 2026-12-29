@@ -2,7 +2,7 @@
 
 A side-view puzzle adventure for the M-VAVE FM-1. Nilo is a young river diver. One dusk the mountain above his village stops humming, and everyone he knows stands still. He sets out to start the song again.
 
-This is **test 43**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
+This is **test 44**: four chapters in fourteen places, up to the turn of the story. SELECT on the title page chooses where to start.
 
 | | Place | What is there |
 |---|---|---|
@@ -23,7 +23,7 @@ This is **test 43**: four chapters in fourteen places, up to the turn of the sto
 
 Woof, a small dog, goes with him. It is no part of any puzzle, but it hears the Tall Ones first.
 
-The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives the answer. Eight carvings are hidden along the way; together they tell the other half of the story.
+The game never gives a hint by itself. **GLO** gives a nudge; GLO again gives the answer. Eight carvings are hidden along the way; together they tell the other half of the story. **GLO** on the title page shows the ones you have found, and where the others are.
 
 ## Controls
 
