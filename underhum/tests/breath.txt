@@ -44,33 +44,322 @@ shot hb3c.png
 expect toX1800 1
 wait 7000
 expect yX226 1
-# the lift, caught half way
-expect toX1950 1
-wait 2500
-wait 1100
+# three floors. The bell's plate moves the low lift; the high one only stirs. Ring half way, up to the middle floor
+expect toX2062 1
+wait 5000
+expect toX1980 1
+wait 5000
+expect oh6 -26
+expect toX2062 1
+wait 2300
+wait 60
+wait 60
 tapkey 22
-wait 200
-expect runX2290 1
-wait 2700
-shot hb4.png
-expect toX2350 1
+wait 60
+key 4 down 100
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
 wait 60
 key 26 down 100
 wait 60
 key 26 up
+wait 500
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 250
+wait 60
+wait 60
+wait 60
+wait 60
+key 26 down 100
+wait 60
+key 26 up
+wait 400
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+key 4 up
+expect yX104 1
+shot hb4.png
+# the crate: off the edge, and on to the other plate
+key 24 down 100
+key 4 down 100
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+key 24 up
+key 4 up
+wait 600
+expect toX2302 1
 wait 1500
+key 0 down 100
+wait 60
+key 0 up
+key 24 down 100
+key 0 down 100
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+key 0 up
+key 24 up
+wait 500
+expect has2 1
 shot hb5.png
-expect toX2370 1
+# back, over it, to the bell: now both move. Ring when they are close, and cross
+key 0 down 100
 wait 100
 key 26 down 100
 wait 60
 key 26 up
-wait 2200
-expect yX106 1
+wait 900
+key 26 down 100
+wait 60
+key 26 up
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+key 0 up
+wait 3000
+expect toX2062 1
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+tapkey 22
+wait 60
+key 4 down 100
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+key 26 down 100
+wait 60
+key 26 up
+wait 500
+wait 250
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+key 26 down 100
+wait 60
+key 26 up
+wait 400
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 250
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+wait 60
+key 26 down 100
+wait 60
+key 26 up
+wait 500
 shot hb6.png
+wait 700
+key 4 up
+wait 4000
+expect yX-26 1
+shot hb6b.png
 expect runX2610 1
-wait 3500
-expect past2570 1
+wait 4500
+shot hb7.png
 key 4 down 100
 wait 9000
 key 4 up

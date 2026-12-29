@@ -99,7 +99,7 @@ static int thing_edge(float xx, float *ex, float *ey)                        /* 
         if (xx < x0 || xx > x1 || y > N.y - 14.0f || N.y - 40.0f > y + 3.0f || N.y - 40.0f < y - 9.0f) continue;      /* (only what his hands are at: a high wall must not hide the lift beside it) */
         *ex = N.dir > 0 ? x0 + 1.0f : x1 - 1.0f; *ey = y;
         if (N.dir > 0 ? N.x > x0 + 12.0f : N.x < x1 - 12.0f) {               /* already under it. A lift has a gap in its boards for that; a crate or a wall has not */
-            if (i < nbx || od_[i - nbx].t != O_LIFT) continue;
+            if (i < nbx ? bx_[i].kind != B_DECK || (N.dir > 0 ? N.x - x0 : x1 - N.x) > 30.0f : od_[i - nbx].t != O_LIFT) continue;
             *ex = fm_clampf(N.x + 6.0f * (float)N.dir, x0 + 9.0f, x1 - 9.0f);
         }
         if (thing_block(*ex + (float)N.dir * 8.0f, y - 30.0f, y - 2.0f, 1, -1)) continue;
@@ -201,6 +201,12 @@ static void peek_at(int i)
     if (best < 0) return;
     peek.t = 0.001f; peek.k = best; peek.x0 = ob[i].x; peek.y0 = ob[i].y - 8.0f;
 }
+static void stirs(int i, float dt)       /* it would, but this alone will not do: a gate or a lift that wants more than one thing */
+{
+    uint32_t in = od_[i].in & 0x7fffu; int part = (sig_ & in) && (sig_ & in) != in;
+    if (part && !ob[i].st) { ob[i].t = 0.9f; snd(SND_NOISE, 420.0f, 0.22f, 160.0f, 0.0f); }
+    ob[i].st = part; ob[i].t = fm_maxf(0.0f, ob[i].t - dt);
+}
 static void things_step(float dt, uint32_t hit)
 {
     if (peek.t > 0.0f) { peek.t += dt; if (peek.t > PEEK_T) peek.t = 0.0f; }
@@ -259,6 +265,7 @@ static void things_step(float dt, uint32_t hit)
             break;
         case O_DOOR: {
             float to = (sig_ & o->in) == o->in ? 1.0f : 0.0f, was = ob[i].k;
+            stirs(i, dt);
             if (to < ob[i].k && fm_fabsf(dx) < 18.0f && fm_fabsf(N.y - ob[i].y) < 60.0f) to = ob[i].k;       /* never down on him */
             ob[i].k = to > ob[i].k ? fm_minf(to, ob[i].k + dt * (o->b ? 0.01f * (float)o->b : 0.55f)) : fm_maxf(to, ob[i].k - dt * 0.8f);
             if (ob[i].k != was && squeak > 0.12f) snd(SND_NOISE, 280.0f + rf() * 160.0f, 0.2f, 90.0f, 0.0f);
@@ -266,6 +273,7 @@ static void things_step(float dt, uint32_t hit)
         case O_LIFT: {
             uint32_t in = o->in & 0x7fffu;
             float y0 = obj_y(i), to = (sig_ & in) == in ? (float)o->a : y0, d, m = 38.0f * dt;
+            stirs(i, dt);
             if (o->in >> 15 && to != y0 && !(N.st == N_GROUND && fm_fabsf(dx) < (float)o->b * 0.5f && fm_fabsf(N.y - ob[i].y) < 9.0f)) to = N.y > ob[i].y + 30.0f ? y0 : ob[i].y;     /* one that waits for him */
             d = to - ob[i].y;
             if (fm_fabsf(d) > 0.2f) { ob[i].y += d > m ? m : d < -m ? -m : d; if (squeak > 0.12f) snd(SND_TRI, 60.0f + rf() * 8.0f, 0.12f, 100.0f, 0.0f); }
@@ -419,7 +427,7 @@ static void things_draw(float cx, float cy)                                  /* 
     for (i = 0; i < nod; i++) if (od_[i].t == O_DOOR) {
         float x = ob[i].x - cx, y0 = door_low(i) - (float)od_[i].a - cy, y1 = door_low(i) - cy, s = 0.0f;
         if (x < -100.0f || x > 340.0f) continue;
-        if (peek.t > PEEK_GO && peek.k == i && (sig_ & od_[i].in) != od_[i].in) { float r = 3.0f * fm_fabsf(fm_sinf(peek.t * 14.0f)) * (peek.t < PEEK_GO + 0.8f ? 1.0f : 0.0f); y0 -= r; y1 -= r; }        /* it would, but this alone will not do */
+        if (ob[i].t > 0.0f) { float r = 3.0f * fm_fabsf(fm_sinf(ob[i].t * 14.0f)); y0 -= r; y1 -= r; }
         limb(x, y0 + 9.0f, 10.0f, x, y1 - 10.0f, 10.0f, RGB(38, 58, 62), RGB(126, 150, 132));
         for (k = 1; (float)k * 22.0f < (float)od_[i].a - 8.0f; k++) limb(x - 8.0f, y0 + (float)k * 22.0f, 0.8f, x + 8.0f, y0 + (float)k * 22.0f, 0.8f, RGB(20, 34, 40), RGB(20, 34, 40));
         s = (y0 + y1) * 0.5f; limb(x, s - 9.0f, 1.3f, x, s + 9.0f, 1.3f, RGB(186, 122, 40), RGB(255, 224, 132)); ell(x, s, 3.4f, 3.4f, RGB(255, 210, 110), 32);
@@ -434,7 +442,7 @@ static void things_draw(float cx, float cy)                                  /* 
         float x = ob[i].x - cx, y = ob[i].y - cy;
         if (x < -110.0f || x > 350.0f) continue;
         switch (od_[i].t) {
-        case O_LIFT: { float w = (float)od_[i].b * 0.5f; deck(ob[i].x - w, ob[i].x + w, ob[i].y, cx, cy); limb(x - w + 3.0f, y + 3.0f, 1.6f, x + w - 3.0f, y + 3.0f, 1.6f, RGB(180, 116, 34), RGB(255, 222, 128)); break; }
+        case O_LIFT: { float w = (float)od_[i].b * 0.5f, r = ob[i].t > 0.0f ? 3.0f * fm_fabsf(fm_sinf(ob[i].t * 14.0f)) : 0.0f; y += r; deck(ob[i].x - w, ob[i].x + w, ob[i].y + r, cx, cy); limb(x - w + 3.0f, y + 3.0f, 1.6f, x + w - 3.0f, y + 3.0f, 1.6f, RGB(180, 116, 34), RGB(255, 222, 128)); break; }
         case O_PLATE: { float dn = 2.4f * ob[i].k; limb(x - 17.0f, y - 1.6f + dn, 2.0f, x + 17.0f, y - 1.6f + dn, 2.0f, RGB(176, 112, 32), RGB(255, 226, 140)); glow(x, y - 4.0f, 26.0f, RGB(255, 214, 120), 0.14f + 0.5f * ob[i].k); break; }
         case O_LEVER: { float a = -0.7f + 1.4f * ob[i].k; limb(x - 5.0f, y - 2.0f, 2.6f, x + 5.0f, y - 2.0f, 2.6f, RGB(48, 56, 58), RGB(160, 176, 150)); limb(x, y - 3.0f, 1.5f, x + 19.0f * fm_sinf(a), y - 3.0f - 19.0f * fm_cosf(a), 1.3f, RGB(92, 66, 44), RGB(214, 168, 104)); ell(x + 20.0f * fm_sinf(a), y - 3.0f - 20.0f * fm_cosf(a), 3.2f, 3.2f, RGB(255, 208, 104), 32); glow(x, y - 14.0f, 22.0f, RGB(255, 214, 120), 0.25f); break; }
         case O_CRATE: stamp(S_CRATE, x - 19.0f, y - 35.0f, L_PLAY, 0, 0); break;

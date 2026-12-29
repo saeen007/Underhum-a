@@ -306,7 +306,7 @@ static void hint(void)
     else for (int i = 0; i < ROOM->ntip; i++) {
         const tip_t *h = &ROOM->tip[i];
         if (N.x > (float)h->x && !(h->done && (sig_ & h->done) == h->done)) { t[0] = h->n0; t[1] = h->n1; t[2] = h->a0; t[3] = h->a1; }
-        else if (N.x > (float)h->x) { t[0] = "THE WAY IS OPEN"; t[1] = "GO EAST"; t[2] = "WALK ON"; t[3] = "EAST"; }
+        else if (N.x > (float)h->x && !(i && h[-1].x == h->x)) { t[0] = "THE WAY IS OPEN"; t[1] = "GO EAST"; t[2] = "WALK ON"; t[3] = "EAST"; }
     }
     if (last == t[0] && plat_ms() < g.hint_until) {
         app_say(t[2], t[3]); last = 0;
@@ -912,6 +912,7 @@ static void camera(float dt)
     }
     if (!place && (V.act == 6 || V.act == 7 || V.act == 9)) tx = 307.0f - 120.0f;
     if (place == CAVE && N.x < 400.0f && cave.st < 4) tx = cave.hold > 0.0f ? 176.0f : fm_minf(tx, N.x - 150.0f);         /* the hole, and what comes down before it */
+    if (place == 13 && N.x > 1990.0f && N.x < 2100.0f && N.y > 200.0f) { tx = 2058.0f; ty = 28.0f; }             /* at the second bell: both lifts, and all three floors */
     if (V.look > 0.0f && !place) { a = fm_minf(1.0f, dt * 3.0f); tx = STAKE_X - 120.0f; ty = V.look > 0.7f ? 232.0f : ty; }
     if (g.voice) { ty -= 26.0f * fm_minf(1.0f, g.done_t * 0.5f); }
     if (N.st == N_GONE) { tx = g.camx; ty = g.camy; }
@@ -1710,6 +1711,7 @@ int app_expect(const char *what, int *got)
     if (!strncmp(what, "hush", 4)) { V.shell = V.still = V.seen = 1; V.since = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "log", 3) && what[3]) { wood.x = (float)atoi(what + 3); *got = 1; return 1; }
     for (unsigned i = 0; i < sizeof E / sizeof E[0]; i++) if (!strcmp(what, E[i].n)) { *got = E[i].v; return 1; }
+    if (!strncmp(what, "put", 3)) { int o = atoi(what + 3); const char *u = strchr(what, '_'); ob[o].x = (float)atoi(u + 1); ob[o].y = ground(ob[o].x); *got = 1; return 1; }
     if (!strncmp(what, "oh", 2)) { *got = (int)ob[atoi(what + 2)].y; return 1; }
     if (!strncmp(what, "ox", 2)) { *got = (int)ob[atoi(what + 2)].x; return 1; }
     if (!strncmp(what, "et", 2)) { ec.t = (float)atoi(what + 2) * 0.1f; ec.pop = 0; *got = ec.mode == 2; return 1; }

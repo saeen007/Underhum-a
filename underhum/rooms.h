@@ -95,16 +95,19 @@ static const tip_t CO_T[] = {
 static const look_t CO_L[] = {{330, 920, 42}, {1340, 2370, 41}};
 
 /* ---- the Held Breath: the bell stopped the mountain, and people crossed under the Tall Ones while it was still. The dog has run ahead,
- * and is stuck behind one. Then a climb; and a lift that is always too low or too high */
-static const box_t HB_B[] = {{2322, 106, 240, 120, B_STONE}};
+ * and is stuck behind one. Then a climb; and three floors: one lift goes up while the other comes down, but only for two weights,
+ * and the second weight is a crate that stands on the middle floor */
+static const box_t HB_B[] = {{2162, 104, 92, 6, B_DECK}, {2318, -26, 242, 252, B_STONE}, {2560, 100, 80, 126, B_STONE}};
 static const odef_t HB_O[] = {
     {O_MURAL, 250, 0, 3, 0, 0, 0}, {O_BELL, 430, 0, 0, 0, 0, 0}, {O_TALL, 600, 226, 860, 40, 0, 0},
-    {O_BELL, 1950, 0, 0, 0, 0, 0}, {O_PLATE, 1950, 0, 0, 0, 0, 1}, {O_LIFT, 2290, 224, 106, 58, 1, 0}};
-static const int16_t HB_S[] = {60, 1080, 1480, 1790, 2640};
+    {O_BELL, 2062, 0, 0, 0, 0, 0}, {O_PLATE, 2062, 0, 0, 0, 0, 1}, {O_LIFT, 2130, 224, 104, 58, 1, 0}, {O_LIFT, 2286, -26, 102, 58, 3, 0},
+    {O_CRATE, 2212, 104, 0, 0, 0, 0}, {O_PLATE, 2208, 0, 0, 0, 0, 2}};
+static const int16_t HB_S[] = {60, 1080, 1480, 1790, 2730};
 static const tip_t HB_T[] = {
-    {0, 0, "HE'S ON THE FAR SIDE", "THE BELL STOPS ALL BUT YOU", "RING IT WHEN SOMEBODY IS CLOSE,", "AND RUN PAST"}, {960, 0, "UP, IN TWO STEPS", "", "CLIMB,", "AND ON EAST"}, {1740, 0, "THE LIFT IS TOO QUICK", "OR TOO HIGH", "RING WHEN THE LIFT IS HALF WAY.", "RUN, CLIMB ON, AND UP"},
-    {2400, 0, "THE WAY IS OPEN", "GO EAST", "WALK ON", "EAST"}};
-static const look_t HB_L[] = {{160, 345, 58}, {345, 1060, 41}, {1770, 2600, 41}};
+    {0, 0, "HE'S ON THE FAR SIDE", "THE BELL STOPS ALL BUT YOU", "RING IT WHEN SOMEBODY IS CLOSE,", "AND RUN PAST"}, {960, 0, "UP, IN TWO STEPS", "", "CLIMB,", "AND ON EAST"}, {1740, 0, "NOW THEY MOVE TOGETHER", "ONE UP, ONE DOWN", "RING WHEN THEY ARE CLOSEST,", "THEN CROSS BOTH, QUICKLY"},
+    {1740, 2, "THE TOP LIFT WANTS TWO WEIGHTS", "WHAT IS HEAVY, AND UPSTAIRS?", "RING AT HALF WAY, GO UP, PUSH IT", "OFF, AND ON TO THE OTHER PLATE"},
+    {2330, 0, "THE WAY IS OPEN", "GO EAST", "WALK ON", "EAST"}};
+static const look_t HB_L[] = {{160, 345, 58}, {345, 1060, 41}, {1770, 1920, 41}, {1920, 2640, 36}};
 
 /* ---- the Lake Below: a choir that becomes his stair, a way through the dark from breath to breath, and a song for two */
 static const box_t LK_B[] = {{1560, 106, 624, 192, B_STONE}, {2816, -38, 48, 168, B_STONE}};
