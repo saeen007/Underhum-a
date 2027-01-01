@@ -9,7 +9,7 @@ body{margin:0;background:#0b2f2c;color:#e4f1d8;font:500 17px/1.5 "Barlow Semi Co
 button{font:700 16px "Barlow Semi Condensed",system-ui,sans-serif;min-height:52px;padding:0 6px;border:0;border-radius:10px;background:#1d5a4b;color:#f4fae6;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button:active,button.on{background:#4f9a58}button:focus-visible{outline:3px solid #ff9c3e;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+.go button:disabled{opacity:.38;cursor:not-allowed}</style></head><body>
 <style>
 main{max-width:1120px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start;min-height:100vh}
 .set,.set *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.set{background:#061d1e;padding:12px;border-radius:18px;max-width:calc(100vh - 274px);min-width:min(100%,340px);width:100%;margin:0 auto}
@@ -39,8 +39,10 @@ let busy=0;const later=ms=>new Promise(r=>setTimeout(r,ms));
 async function pick(n){for(let i=0;i<14;i++){ex.web_enc(0,-1);await later(60)}for(let i=0;i<n;i++){ex.web_enc(0,1);await later(70)}await later(200)}
 /* what the FM-1 keeps (settings, carvings, how far he is), kept in this browser */
 let writes=-1;
+/* a stage opens when the one before it is done; the game itself keeps how far that is */
+const opened=n=>{for(let i=0;i<14;i++){const b=$(i?"go"+(i+1):"go");b.disabled=i>n;b.title=i>n?"Finish the stage before it first":""}};
 const recall=e=>{try{const s=localStorage.getItem("underhum");if(s){const u=Uint8Array.from(atob(s),c=>c.charCodeAt(0)).subarray(0,e.web_store_max());new Uint8Array(mem.buffer,e.web_store(0),u.length).set(u);e.web_store_set_len(0,u.length)}}catch(x){}writes=e.web_store_writes()};
-const remember=()=>{const w=ex.web_store_writes();if(w===writes)return;writes=w;try{const l=ex.web_store_len(0);if(l>0)localStorage.setItem("underhum",btoa(String.fromCharCode(...new Uint8Array(mem.buffer,ex.web_store(0),l))))}catch(x){}};
+const remember=()=>{const w=ex.web_store_writes();if(w===writes)return;writes=w;if(ex.web_store_len(0)>4)opened(new Uint8Array(mem.buffer,ex.web_store(0),5)[4]);try{const l=ex.web_store_len(0);if(l>0)localStorage.setItem("underhum",btoa(String.fromCharCode(...new Uint8Array(mem.buffer,ex.web_store(0),l))))}catch(x){}};
 async function start(n){
   if(busy)return;busy=1;
   if(ex){ac.resume();tap(HOME);await later(260);await pick(n);tap(PLAY);busy=0;return}
@@ -88,6 +90,7 @@ c.onpointerdown=e=>{if(!ex){start(0);return}drag=[e.clientX,e.clientY];c.setPoin
 c.onpointermove=e=>{if(!drag)return;const x=Math.trunc((e.clientX-drag[0])/14),y=Math.trunc((e.clientY-drag[1])/12);
   if(x){ex.web_enc(4,-x);drag[0]+=x*14}if(y){ex.web_enc(3,y);drag[1]+=y*12}};
 c.onpointerup=c.onpointercancel=()=>drag=null;
+{let n=0;try{const s=localStorage.getItem("underhum");if(s)n=atob(s).charCodeAt(4)||0}catch(x){}opened(n)}
 const p=new Image();p.onload=()=>{if(!ex)cv.drawImage(p,0,0)};p.src="data:image/png;base64,@@PNG@@";
 }
 </script></body></html>

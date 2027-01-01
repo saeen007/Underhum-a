@@ -324,6 +324,19 @@ static void hint(void)
 }
 
 static void next_place(void) { if (!g.to_next && path_at() < NPLACE - 1) { g.to_next = 1; g.go = 0; } }
+static float shut_t, open_t;             /* the title page says: not yet; or: all of them */
+static void keep_it(void);
+static void opens(uint32_t k, float dt)  /* a place opens when the one before it is done. Or all of them: his five notes, from low to high, on the title page */
+{
+    static int at; static float since;
+    int i;
+    shut_t = fm_maxf(0.0f, shut_t - dt); open_t = fm_maxf(0.0f, open_t - dt); since += dt;
+    if (since > 2.5f) at = 0;
+    for (i = 0; i < 5; i++) if (k >> HUMK[i] & 1u) { at = i == at ? at + 1 : i == 0; since = 0.0f; snd(SND_SINE, midi_hz(53.0f + (float)HUMK[i]), 0.14f, 500.0f, 0.0f); }
+    if (at < 5) return;
+    at = 0; set.reached = NPLACE - 1; keep_it(); open_t = 4.0f; shut_t = 0.0f;
+    for (i = 0; i < 5; i++) snd(SND_SINE, midi_hz(65.0f + (float)HUMK[i]), 0.07f, 900.0f + 300.0f * (float)i, 0.0f);
+}
 static void keep_it(void) { set.found = (uint8_t)found; (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
 static void eve_say(int k);
 static void leave(float dt)              /* the picture goes dark, and it is the next place */
@@ -837,9 +850,10 @@ static void input(float dt)
     }
     if ((b >> B_GLO & 1u) && g.st != ST_TITLE && g.gone <= 0.0f && V.cine <= 0.0f && V.cut <= 0.0f && (place || (V.act && V.act != 6 && V.act != 9))) hint();
     if ((b >> B_HOME & 1u) && g.st != ST_TITLE) { g.start = path_at(); keep_it(); go_to(PATH[g.start]); begin(); g.fade = 0.0f; g.st = ST_TITLE; g.msg_until = 0; hum_note = -1; }
-    if (g.st == ST_TITLE && (k & (K_LEFT | K_RIGHT))) { g.start = clamp(g.start + ((k & K_RIGHT) ? 1 : -1), 0, NPLACE - 1); if (PATH[g.start] != place) { go_to(PATH[g.start]); begin(); g.fade = 0.0f; g.st = ST_TITLE; } }
+    if (g.st == ST_TITLE) opens(k, dt);
+    if (g.st == ST_TITLE && (k & (K_LEFT | K_RIGHT))) { if ((k & K_RIGHT) && g.start >= set.reached) shut_t = 2.6f; g.start = clamp(g.start + ((k & K_RIGHT) ? 1 : -1), 0, set.reached); if (PATH[g.start] != place) { go_to(PATH[g.start]); begin(); g.fade = 0.0f; g.st = ST_TITLE; } }
     d = plat_enc(EN_SELECT); if (g.st == ST_PLAY) knob(dt, d);
-    else if (d && g.st == ST_TITLE) { g.start = clamp(g.start + (d > 0 ? 1 : -1), 0, NPLACE - 1); if (PATH[g.start] != place) { go_to(PATH[g.start]); begin(); g.fade = 0.0f; g.st = ST_TITLE; } }
+    else if (d && g.st == ST_TITLE) { if (d > 0 && g.start >= set.reached) shut_t = 2.6f; g.start = clamp(g.start + (d > 0 ? 1 : -1), 0, set.reached); if (PATH[g.start] != place) { go_to(PATH[g.start]); begin(); g.fade = 0.0f; g.st = ST_TITLE; } }
     d = plat_enc(EN_K2); if (d) g.panx = fm_clampf(g.panx + (float)d * 9.0f, -90.0f, 90.0f);
     d = plat_enc(EN_K1); if (d) g.pany = fm_clampf(g.pany - (float)d * 7.0f, -60.0f, 40.0f);
     d = plat_enc(EN_PRESET); if (d) g.numbers = d > 0;
@@ -1667,8 +1681,9 @@ static void hud(void)
         {
             char b[40];
             b[0] = 0; put(b, sizeof b, TITLES[g.start].chapter); put(b, sizeof b, "  "); put(b, sizeof b, TITLES[g.start].name);
-            mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start == NPLACE - 1 ? RGB(90, 90, 110) : RGB(255, 236, 190));
-            mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   V1.0", RGB(150, 190, 186));
+            mid(186, &FONT_S, b, RGB(255, 190, 110)); words(16, 186, &FONT_S, "<", g.start ? RGB(255, 236, 190) : RGB(90, 90, 110)); words(218, 186, &FONT_S, ">", g.start >= set.reached ? RGB(90, 90, 110) : RGB(255, 236, 190));
+            if (open_t > 0.0f || shut_t > 0.0f) mid(222, &FONT_XS, open_t > 0.0f ? "EVERY PLACE IS OPEN" : "FINISH THIS PLACE TO OPEN THE NEXT", RGB(255, 206, 130));
+            else mid(222, &FONT_XS, "SEL: SETTINGS   GLO: CARVINGS   V1.1", RGB(150, 190, 186));
         }
     } else {
         if (now < g.msg_until && !menu.on && g.msg[0][0] && g.fade < 0.5f) {
@@ -1777,6 +1792,8 @@ void app_init(void)
 }
 void app_ui_init(void)
 {
+    if (set.reached >= NPLACE) set.reached = NPLACE - 1;
+    if (set.last > set.reached) set.last = set.reached;                      /* 1.0 let one begin anywhere: what was not walked to is shut again */
     g.start = set.last; found = set.found;
     go_to(PATH[g.start]);
     for (int l = 0; l < NLAYER; l++)
@@ -1792,7 +1809,7 @@ void app_ui_init(void)
 int app_expect(const char *what, int *got)
 {
 #ifdef PLAT_HOST
-    struct { const char *n; int v; } E[] = {{"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"page", menu.at}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", hall.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"eat", (int)(shoal[0].eat * 9.0f) * 100 + (int)(shoal[1].eat * 9.0f) * 10 + (int)(shoal[2].eat * 9.0f)}, {"where", place}, {"homes", shoal[0].rest * 100 + shoal[1].rest * 10 + shoal[2].rest}, {"peer", (int)(peer.k * 10.0f)}, {"foot", (int)peer.foot}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
+    struct { const char *n; int v; } E[] = {{"start", g.start}, {"reached", set.reached}, {"river", (int)river_y}, {"eye", (int)eye_t}, {"move", set.move}, {"menu", menu.on}, {"page", menu.at}, {"zoom100", (int)(cam_z * 100.0f)}, {"state", g.st}, {"x", (int)N.x}, {"y", (int)N.y}, {"mode", N.st}, {"log", (int)wood.x}, {"wade", N.wade}, {"duck", N.ducked}, {"voice", g.voice}, {"pod", (int)(pods[0].open * 10.0f)}, {"run", N.run && N.vx * N.vx > 8100.0f}, {"vx", (int)N.vx}, {"sig", (int)sig_}, {"found", (int)found}, {"npc", npc}, {"hid", hidden()}, {"level", (int)river_y}, {"rung", T.rung}, {"all", T.all}, {"open", hall.open}, {"fish", T.hits}, {"rise", (int)rise_y}, {"zoom", (int)(cam_z * 100.0f + 0.5f)}, {"place", place}, {"shell", V.shell}, {"listen", listening()}, {"act", V.act}, {"quake", (int)(T.shake * 100.0f)}, {"told", plat_ms() < g.msg_until && g.msg[0][0] ? (int)g.msg[0][0] : 0}, {"peek", peek.t > 0.0f ? peek.k + 1 : 0}, {"camx", (int)g.camx}, {"eat", (int)(shoal[0].eat * 9.0f) * 100 + (int)(shoal[1].eat * 9.0f) * 10 + (int)(shoal[2].eat * 9.0f)}, {"where", place}, {"homes", shoal[0].rest * 100 + shoal[1].rest * 10 + shoal[2].rest}, {"peer", (int)(peer.k * 10.0f)}, {"foot", (int)peer.foot}, {"cave", cave.st}, {"place14", place == CAVE}, {"pairlit", (ch_[5].soft | ch_[5].lit) != 0}, {"pair5", ch_[5].at}, {"tilt", (int)(on_rope >= 0 ? ropes[on_rope].a * 57.3f : 0.0f)}, {"line", V.line}, {"look", V.look > 0.0f}, {"held", V.held}, {"tune", tune.n}, {"back", tune.back}, {"glow", V.glow > 0.3f}, {"cut", V.cut > 0.0f}, {"wave", V.wave}, {"still", V.still}, {"seen", V.seen}, {"tied", ferry.tied}, {"boat", (int)ferry.x}, {"onboat", N.on_boat}, {"breath", (int)(N.breath * 100.0f)}, {"spent", N.spent}, {"cine", V.cine > 0.0f}, {"rope", on_rope}, {"angle", on_rope < 0 ? 0 : (int)(ropes[on_rope].a * 100.0f)}, {"hands", (int)rope_s}, {"go", g.go}, {"rest", N.vx * N.vx < 16.0f}, {"gone", g.gone > 0.0f}, {"onlog", N.on_log}};
     if (!strncmp(what, "at", 2) && what[2] >= '0' && what[2] <= '9') { float x = (float)atoi(what + 2); nilo_put(x, ground(x), 1); on_rope = -1; g.go = 0; g.kn_ago = 9.0f; g.fade = 0.0f; g.camx = fm_clampf(x - 96.0f, 0, world_w - (float)SCR); g.camy = N.y - 168.0f; g.msg_until = 0; g.spoken_hint = 9; g.told = 255; g.shot = 9.0f; *got = 1; return 1; }
     if (!strncmp(what, "duet", 4)) { au_duet = atoi(what + 4); *got = 1; return 1; }
     if (!strcmp(what, "dogbad")) { *got = dog_bad; return 1; }

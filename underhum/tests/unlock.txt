@@ -1,0 +1,27 @@
+wait 1500
+tap HOME
+turn SELECT 3 300
+wait 300
+expect start 0
+shot l1.png
+tapkey 4
+wait 300
+expect start 0
+wait 3000
+tapkey 9
+tapkey 14
+tapkey 9
+tapkey 12
+tapkey 14
+tapkey 16
+wait 100
+expect reached 0
+tapkey 19
+wait 300
+expect reached 13
+shot l2.png
+tapkey 4
+tapkey 4
+wait 300
+expect start 2
+shot l3.png
