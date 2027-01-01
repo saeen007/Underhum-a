@@ -1,6 +1,12 @@
 # UNDERHUM on the knob: a twist walks, another runs, a twist back stops. (turn KNOB CLICKS MS-BETWEEN)
 wait 900
 expect walkby0 1
+tapkey 9
+tapkey 12
+tapkey 14
+tapkey 16
+tapkey 19
+wait 100
 turn SELECT 3
 tap PLAY
 wait 700
